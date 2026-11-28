@@ -4,6 +4,7 @@ import { bookingDates, todayInSeoul } from "../src/lib/travelDates";
 import { agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl, klookStayUrl } from "../src/services/booking";
 import { REGIONS_V1 } from "../src/data/regionsV1";
 import { DEFAULT_QUERY } from "../src/lib/flow";
+import { ALL_REGIONS } from "../src/services/regionScore";
 
 const now = new Date("2026-11-26T15:00:00Z"); // 한국 11/27 00:00
 const region = REGIONS_V1.find((r) => r.id === "NT")!;
@@ -77,9 +78,8 @@ test("잘못된 날짜는 예약 링크에 싣지 않는다", (t) => {
   assert.equal(inner(flightSearchUrl(region, q)).pathname, "/transport/flights/");
 });
 
-test("고비사막의 2028년 숙소 검색에도 입력한 날짜·일행·객실·알려진 자녀 나이를 정확히 전달한다", async (t) => {
+test("고비사막의 2028년 숙소 검색에도 입력한 날짜·일행·객실·알려진 자녀 나이를 정확히 전달한다", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now });
-  const { ALL_REGIONS } = await import("../src/services/regionScore");
   const gobi = ALL_REGIONS.find((r) => r.id === "mon-gobi")!;
   const q = { ...DEFAULT_QUERY, startDate: "2028-10-13", endDate: "2028-10-16", adults: 2, roomCount: 2,
     children: [{ band: "유아" as const, height: null, actualAge: 4 }, { band: "초등" as const, height: null, actualAge: 8 }] };
@@ -92,4 +92,26 @@ test("고비사막의 2028년 숙소 검색에도 입력한 날짜·일행·객�
   assert.equal(new URL(link).hostname, "www.tkqlhce.com");
   assert.equal(inner(agodaFlightUrl(gobi, q)).searchParams.get("departDate"), "2028-10-13");
   assert.equal(inner(agodaFlightUrl(gobi, q)).searchParams.get("arrivalTo"), "UBN");
+});
+
+test("아고다 항공에 성인 2명과 자녀 2명, 입력 날짜와 제휴 링크를 모두 전달한다", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const q = { ...DEFAULT_QUERY, startDate: "2027-05-13", endDate: "2027-05-17",
+    adults: 2, children: [{ band: "유아" as const, height: null, actualAge: 3 }, { band: "초등" as const, height: null, actualAge: 6 }] };
+  const berlin = ALL_REGIONS.find((r) => r.id === "ger-berlin")!;
+  const link = agodaFlightUrl(berlin, q);
+  const flight = inner(link);
+  for (const [key, value] of Object.entries({ adults: "2", children: "2", infants: "0", departureFrom: "ICN", arrivalTo: "BER", departDate: q.startDate, returnDate: q.endDate })) {
+    assert.equal(flight.searchParams.get(key), value);
+  }
+  assert.equal(new URL(link).hostname, "www.tkqlhce.com");
+});
+
+test("아고다 항공 연령 기준으로 유아와 12세 이상을 분리하고 나이를 모르는 자녀도 누락하지 않는다", () => {
+  const q = { ...DEFAULT_QUERY, startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
+    children: [{ band: "영아" as const, height: null, actualAge: 1 }, { band: "초등" as const, height: null, actualAge: 12 }, { band: "유아" as const, height: null }] };
+  const flight = inner(agodaFlightUrl(region, q));
+  assert.equal(flight.searchParams.get("adults"), "3");
+  assert.equal(flight.searchParams.get("children"), "1");
+  assert.equal(flight.searchParams.get("infants"), "1");
 });
