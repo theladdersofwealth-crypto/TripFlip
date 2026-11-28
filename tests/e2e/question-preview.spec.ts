@@ -92,8 +92,10 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(/\/results\?preview=1/);
     await expect(page.getByText("5박 6일", { exact: true })).toBeVisible();
     await first.getByRole("link", { name: /^자세히 보기/ }).click();
+    await expect(page).toHaveURL(/\/r\/.*preview=1/);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await page.getByRole("button", { name: "이 조건으로 확정", exact: true }).click();
-    await expect(page).not.toHaveURL(/preview=1/);
+    await expect(page).toHaveURL(/\/r\/[^?]+\?tab=([^&]+)$/);
     expect((await read()).query).toMatchObject(q);
     await expect(page.getByRole("link", { name: "예약 상태 체크하고 내 여행에 저장" })).toBeVisible();
   });
