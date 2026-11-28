@@ -83,3 +83,14 @@ test("직항 수집 표본이 없으면 혼합 구버전 가격이나 거리 추
     assert.equal(fare.budgetStatus, "unknown");
   } finally { setLiveSummary(null); }
 });
+
+test("동·중부유럽 상한 검색에서 직항 가격 미확인 후보를 예산 안 추천과 분리한다", async () => {
+  const { scoreRegions } = await import("../src/services/regionScore");
+  setLiveSummary(null);
+  const results = scoreRegions({ ...q, main: "관광", subs: [], startDate: "2027-05-13", endDate: "2027-05-17",
+    maxFlightHours: 8, preferredAreas: ["central-eastern-europe"], budgetMode: "cap", totalBudgetKrw: 10000000 });
+  const prague = results.find((r) => r.region.id === "cze-prague")!;
+  assert.equal(prague.status, "예산 확인 필요");
+  assert.equal(prague.stay.budgetStatus, "unknown");
+  assert.ok(results.filter((r) => r.status === "ranked").every((r) => r.stay.budgetStatus === "within"));
+});

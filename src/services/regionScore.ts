@@ -112,7 +112,7 @@ export interface ScoredPlace {
 
 export interface RegionResult {
   region: RegionV1;
-  status: "ranked" | "데이터 부족" | "조건 충족 장소 없음" | "볼거리 부족" | "예산 밖" | "물가 미확인";
+  status: "ranked" | "데이터 부족" | "조건 충족 장소 없음" | "볼거리 부족" | "예산 밖" | "물가 미확인" | "예산 확인 필요";
   /** 희망 비행시간 초과. 명시 지역 선택 시 경고만 표시. */
   overFlight: boolean;
   /** 인천→거점 편도 비행시간(추정, 시간). 좌표가 없으면 null */
@@ -425,11 +425,13 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   if (q.budgetMode === "cap") for (const r of results) {
     if (r.status !== "ranked") continue;
     if (r.stay.budgetStatus === "over") r.status = "예산 밖";
-    if (r.stay.budgetStatus === "unknown") r.status = "물가 미확인";
+
   }
 
   for (const r of results) {
-    if (r.status === "ranked" && !r.sightseeing.passes && !r.diningFit?.enough) r.status = "볼거리 부족";
+    if (r.status !== "ranked") continue;
+    if (!r.sightseeing.passes && !r.diningFit?.enough) r.status = "볼거리 부족";
+    else if (q.budgetMode === "cap" && r.stay.budgetStatus === "unknown") r.status = "예산 확인 필요";
   }
 
   // 전체 물가 구간·예산·볼거리 판정은 기존대로 모든 권역에서 먼저 계산한다.
