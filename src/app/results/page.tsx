@@ -82,6 +82,8 @@ export default function ResultsPage() {
     }
   };
   const ranked = results.filter((r) => r.status === "ranked").slice(0, 10);
+  const pendingBudget = results.filter((r) => r.status === "예산 확인 필요")
+    .sort((a, b) => b.score - a.score).slice(0, member ? 10 : Math.max(0, GUEST_OPEN - ranked.length));
   const split = wide && member && ranked.length > 0 && !previewOnly;
   const picked = ranked.some((r) => r.region.id === sel) ? sel! : ranked[0]?.region.id ?? null;
   const open = (id: string) => {
@@ -136,7 +138,7 @@ export default function ResultsPage() {
         {q.totalBudgetKrw != null && <span className="chip">1인 {budgetManwon(perTravelerKrw(q.totalBudgetKrw, membersOf(q).length))}만원 {q.budgetMode === "cap" ? "상한" : "목표"}</span>}
       </div>
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
-      {!ranked.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
+      {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
       {!member && ranked.length > 0 ? <div className="stack">
         <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {ranked.length > GUEST_OPEN && <GuestPreview count={ranked.length - GUEST_OPEN} startRank={GUEST_OPEN + 1} returnTo={draftPreview?"/results?preview=1":undefined} />}
@@ -144,6 +146,16 @@ export default function ResultsPage() {
         <RankCards ranked={ranked} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
       </div>}
+      {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
+        <h2 className="bold">예산 확인 필요</h2>
+        <p className="small muted">{ranked.length ? "아래 후보는" : "예산 상한을 확인한 추천은 아직 없어요. 아래 후보는"} 예상 총경비를 확인하지 못했어요. 예산을 넘었다는 뜻은 아니에요.</p>
+        {pendingBudget.map((r) => {
+          const label = `${r.region.name} · ${r.stay.flightKrw == null ? "직항 가격 미확인" : "총경비 미확인"}`;
+          return sharedPreview
+            ? <button type="button" key={r.region.id} className="btn" onClick={() => open(r.region.id)}>{label}</button>
+            : <Link key={r.region.id} className="btn" href={regionBookingHref(r.region.id, draftPreview)}>{label} <Icon name="next" /></Link>;
+        })}
+      </section>}
       </div>
       {split && picked && <aside className="pc-detail" aria-label="선택한 권역 상세"><RegionBoard id={picked} /></aside>}
     </main>
