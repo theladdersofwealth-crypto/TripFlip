@@ -15,7 +15,7 @@ import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { KRW_PER_USD } from "@/data/worldPrices";
 import { track } from "@/lib/analytics";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -52,6 +52,7 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
         <span>1인 왕복 <b>{s.flightKrw != null ? `약 ${man(s.flightKrw)}` : "미확인"}</b><small>항공사·시간 보기</small></span><Icon name="next" size={16} />
       </button>
       <a className="btn btn-teal btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>아고다 항공 <BookingAffiliateBadge /> <Icon name="link" /></a>
+      {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
       <div className="grid-2">
         <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>Aviasales <BookingAffiliateBadge /> <Icon name="link" /></a>
         <a className="btn btn-block" href={flightSearchUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...ext}>스카이스캐너 <Icon name="link" /></a>

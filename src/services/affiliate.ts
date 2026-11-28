@@ -116,11 +116,11 @@ export const CJ = {
  * 주소 형식은 형님이 11/25 준 샘플(왕복·이코노미·성인)에서 확인한 값만 쓴다:
  *   /ko-kr/flights/results?searchType=2&cabinType=Economy&adults=1&departureFrom=ICN&departureFromType=1
  *     &departDate=2026-11-26&arrivalTo=CXR&arrivalToType=1&returnDate=2026-12-02&sort=8
- * 편도·어린이·유아 인원 파라미터는 확인 못 해 넣지 않는다(어린이는 아고다 화면에서 직접 추가).
+ * 아고다 항공 검색 화면의 children(2~11세)과 infants(2세 미만)도 함께 전달한다.
  * 주의: 아고다 CJ 수수료(6%)는 숙박 완료 건 기준이라 항공은 수수료가 없을 수 있다.
  */
 export const AGODA_FLIGHTS_KO = "https://www.agoda.com/ko-kr/flights";
-export type AgodaFlightQuery = { from: string; to: string; startDate: string; endDate: string; adults: number };
+export type AgodaFlightQuery = { from: string; to: string; startDate: string; endDate: string; adults: number; children?: number; infants?: number };
 
 /** 왕복 검색 결과로 바로 열 수 있는지(공항코드 3글자·날짜 형식·귀국일이 출발일 뒤) */
 export function agodaFlightsPrefilled(o?: AgodaFlightQuery): o is AgodaFlightQuery {
@@ -136,6 +136,12 @@ export function agodaFlightsUrl(o?: AgodaFlightQuery, prog: CjProgram = CJ.agoda
     departureFrom: o.from.toUpperCase(), departureFromType: "1", departDate: dates.startDate,
     arrivalTo: o.to.toUpperCase(), arrivalToType: "1", returnDate: dates.endDate, sort: "8",
   });
+  const minorCount = (value?: number) => Math.min(9, Math.max(0, Math.floor(value ?? 0) || 0));
+  const children = minorCount(o.children), infants = minorCount(o.infants);
+  if (children || infants) {
+    params.set("children", String(children));
+    params.set("infants", String(infants));
+  }
   return cjLink(`${AGODA_FLIGHTS_KO}/results?${params}`, prog);
 }
 
