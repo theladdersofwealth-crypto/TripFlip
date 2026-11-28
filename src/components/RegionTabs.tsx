@@ -15,7 +15,7 @@ import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { KRW_PER_USD } from "@/data/worldPrices";
 import { track } from "@/lib/analytics";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -36,7 +36,7 @@ export function TabBar({ tab, onTab }: { tab: RegionTab; onTab: (t: RegionTab) =
 }
 
 /** 예약 탭: 항공 → 숙소 → 공항 픽업 → 투어. 제휴 링크가 첫 버튼. */
-export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void }) {
+export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void }) {
   const s = r.stay;
   const tier = q.stay;
   const [open, setOpen] = useState<"flight" | HotelPick | null>(null);
@@ -44,12 +44,16 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
   const hotels = hotelCandidates(r.region.id, tier);
   const estimated = !hotels.length && s.priceSource.hotel !== "live" && hotelEstimated(PILOT_TWIN_OF[r.region.id] ?? r.region.id);
   const id = r.region.id;
+  const agoda = agodaCityId(id);
   return <div className="stack" style={{ marginTop: 14 }}>
     <p className="small"><b>1인 평균 예상 경비 {s.totalKrw == null ? "미확인" : `약 ${man(s.totalKrw)}`}</b> <span className="xs muted">{s.partyTotalKrw == null ? "" : `· 일행 합계 약 ${man(s.partyTotalKrw)} `}· {s.nights}박 · {s.rooms}객실{s.roomEstimated ? " 가정" : ""} · 항공·숙소·식비</span></p>
+    {s.totalKrw == null && s.partialPerTravelerKrw != null && <p className="small">1인 숙소·식비 소계 약 {man(s.partialPerTravelerKrw)} · 항공 미포함</p>}
+    <p className="xs muted">현지 교통·입장료·보험 별도</p>
+    <p className="xs muted">도착 공항 {r.region.id === "mon-gobi" ? "울란바토르(UBN)" : r.region.airportCode.toUpperCase()} · 목적지 {r.region.name}{r.region.airportToBase !== "미확인" && r.region.airportToBase ? ` · 공항에서 ${r.region.airportToBase}` : " · 공항에서 목적지까지 이동 별도 확인"}</p>
     <section className="book-card">
       <div className="row"><Icon name="plane" size={20} /><b>항공</b></div>
       <button type="button" className="cost-row" onClick={() => setOpen("flight")}>
-        <span>1인 직항 왕복 <b>{s.flightKrw != null ? `약 ${man(s.flightKrw)}` : "미확인"}</b><small>항공사·시간 보기</small></span><Icon name="next" size={16} />
+        <span>{s.flightBasis === "median" ? "다른 달 직항 참고가" : "1인 직항 왕복"} <b>{s.flightKrw != null ? `약 ${man(s.flightKrw)}` : "미확인"}</b><small>{s.flightBasis === "median" ? "예산 미반영" : "항공사·시간 보기"}</small></span><Icon name="next" size={16} />
       </button>
       <a className="btn btn-teal btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>아고다 항공 <BookingAffiliateBadge /> <Icon name="link" /></a>
       {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
@@ -67,10 +71,12 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
         {(all ? hotels : hotels.slice(0, 3)).map((h) => <button type="button" key={h.name} className="hotel-pick" onClick={() => setOpen(h)}><span><b>{hotelKo(h.name)}</b><small>{[h.rating != null ? `★${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}개` : "", pickPrice(h)].filter(Boolean).join(" · ")}</small></span><Icon name="next" size={16} /></button>)}
         {hotels.length > 3 && !all && <button type="button" className="xs link-btn" onClick={() => setAll(true)}>숙소 더 보기 ({hotels.length}곳) ▾</button>}
       </div>}
-      <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다 {r.region.name} 호텔 <BookingAffiliateBadge /> <Icon name="link" /></a>
+      {agoda
+        ? <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다 {r.region.name} 호텔 <BookingAffiliateBadge /> <Icon name="link" /></a>
+        : <a className="btn btn-teal btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹닷컴에서 목적지 검색 <Icon name="link" /></a>}
       <div className="grid-2">
         <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 <BookingAffiliateBadge /> <Icon name="link" /></a>
-        <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹닷컴 <Icon name="link" /></a>
+        {agoda && <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹닷컴 <Icon name="link" /></a>}
       </div>
     </section>
     <section className="book-card">
@@ -86,7 +92,7 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
     </section>
     <EsimoaBookingCard country={r.region.country} />
     <Link href="/guide#booking" className="xs link-btn" style={{ alignSelf: "flex-start" }}>예약 안내</Link>
-    {onConfirmDraft
+    {onGuestSave ? <button type="button" className="btn btn-primary btn-block" onClick={onGuestSave}>로그인하고 일정 저장하기 <Icon name="next" /></button> : onConfirmDraft
       ? <button type="button" className="btn btn-primary btn-block" onClick={onConfirmDraft}>이 조건으로 확정하고 저장 단계로 <Icon name="next" /></button>
       : <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>}
     {open === "flight" && <FlightSheet region={r.region} q={q} flightKrw={s.flightKrw} onClose={() => setOpen(null)} />}

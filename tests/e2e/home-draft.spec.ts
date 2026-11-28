@@ -38,7 +38,6 @@ test("모바일에서 추천과 일정의 로고를 눌러도 날짜·설정 단
   await page.getByRole("button", { name: "다음", exact: true }).click();
   await page.getByLabel("숙소 선호", { exact: true }).selectOption("하이엔드");
   await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
   await page.getByRole("button", { name: "다음", exact: true }).click();
   const recommend = page.getByRole("button", { name: "트립플립 추천", exact: true });

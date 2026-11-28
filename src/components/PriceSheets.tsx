@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import type { RegionV1 } from "@/data/regionsV1";
 import { HOTEL_KO } from "@/data/hotelKo";
 import { KRW_PER_USD } from "@/data/worldPrices";
-import { liveFlightInfo, liveSummary, staticFlightInfo, STATIC_FLIGHT_COLLECTED_AT } from "@/lib/livePrices";
+import { bestFlightReference, liveSummary, STATIC_FLIGHT_COLLECTED_AT } from "@/lib/livePrices";
 import { loadFlightSamples } from "@/lib/flightSamples";
 import type { FlightSample } from "@/lib/flightSamples";
 import type { HotelPick } from "@/services/booking";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl } from "@/services/booking";
+import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl } from "@/services/booking";
 import { AFFILIATE_NOTE } from "@/lib/legal";
 import { PILOT_TWIN_OF } from "@/services/regionScore";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
@@ -39,8 +39,7 @@ export function hotelKo(name: string): string {
 
 export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV1; q: RegionQuery; flightKrw: number | null; onClose: () => void }) {
   const key = PILOT_TWIN_OF[region.id] ?? region.id;
-  const liveInfo = liveFlightInfo(key, q.startDate);
-  const info = liveInfo ?? staticFlightInfo(key, q.startDate);
+  const { info, source } = bestFlightReference(key, q.startDate);
   const month = Number(q.startDate.slice(5, 7));
   const [state, setState] = useState<"loading" | "fail" | { collectedAt: string; cheapest: FlightSample | null; near: FlightSample[] }>("loading");
   useEffect(() => {
@@ -48,13 +47,13 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
     loadFlightSamples(key, q.startDate, q.endDate).then((r) => alive && setState(r ?? "fail"));
     return () => { alive = false; };
   }, [key, q.startDate, q.endDate]);
-  const updated = liveInfo ? liveSummary()?.updatedAt : info ? STATIC_FLIGHT_COLLECTED_AT : null;
+  const updated = source === "live" ? liveSummary()?.updatedAt : info ? STATIC_FLIGHT_COLLECTED_AT : null;
   const basis = !info ? `${month}월 직항 왕복 자료를 확인하지 못했어요. 경유 가격은 대신 넣지 않아요.`
     : info.basis === "median" ? `${month}월 직항 자료가 없어, 다른 달의 직항 왕복 최저가 중간값을 참고로 넣었어요.`
-    : liveInfo ? `${month}월 직항 왕복 최저가를 최근 2주 동안 ${info.samples}번 모아 평균 낸 값이에요.`
+    : source === "live" ? `${month}월 직항 왕복 최저가 ${info.samples}개 표본의 ${info.method === "trim10" ? "상하위 10% 절사평균" : "평균"}이에요.`
     : `${month}월에 출발하는 직항 왕복의 최근 수집본 최저가예요.`;
   return (
-    <CenterModal open onClose={onClose} title={`✈️ 인천 ↔ ${region.name} 항공`}
+    <CenterModal open onClose={onClose} title={`✈️ 인천 ↔ ${region.airportCode.toUpperCase()} 항공`}
       foot={<>
         <a className="btn btn-primary btn-block" href={agodaFlightUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 항공 (한국어) <Icon name="link" /></a>
         {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
@@ -63,7 +62,7 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
         <a className="btn btn-block" href={flightSearchUrl(region, q)} target="_blank" rel="noopener noreferrer">스카이스캐너 한국어로 검색 <Icon name="link" /></a>
       </>}>
       <div className="sheet-box">
-        <span className="xs muted">경비에 넣은 값</span>
+        <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : "출발월 직항 기준"}</span>
         <b>{flightKrw == null ? "직항 가격 미확인" : `1인 직항 왕복 약 ${man(flightKrw)}`}</b>
         <span className="xs">{basis}</span>
         {info && <span className="xs muted">특정 날짜·항공사·시간을 골라 계산한 값이 아니라 &lsquo;그 달 최저가&rsquo; 기준이라, 원하는 시간대·항공사를 고르면 더 비쌀 수 있어요.{updated ? ` (${new Date(updated).getMonth() + 1}/${new Date(updated).getDate()} 수집)` : ""}</span>}
@@ -106,11 +105,12 @@ export function HotelSheet({ hotel, tier, region, q, onClose }: { hotel: HotelPi
   return (
     <CenterModal open onClose={onClose} title={`🏨 ${info?.[0] ?? name}`}
       foot={<>
-        <a className="btn btn-primary btn-block" href={hotelSearchUrl(region, q, name)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {region.name} 숙소 검색 (제휴) <Icon name="link" /></a>
-        <AgodaStaySummary region={region} query={q} />
+        {!klookDetail && <a className="btn btn-primary btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹닷컴에서 숙소 이름 검색 <Icon name="link" /></a>}
+        {agodaCityId(region.id) && <><a className="btn btn-block" href={hotelSearchUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 {region.name} 전체 숙소 검색 (제휴) <Icon name="link" /></a>
+        <AgodaStaySummary region={region} query={q} /></>}
         <p className="xs faint" style={{ textAlign: "center" }}>{AFFILIATE_NOTE}</p>
-        {klookDetail && <a className="btn btn-block" href={klookDetail} target="_blank" rel="noopener noreferrer sponsored">클룩에서 이 숙소 보기 (제휴 · 날짜·인원 입력됨) <Icon name="link" /></a>}
-        <a className="btn btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹닷컴에서 이 숙소 보기 (날짜·인원 입력됨) <Icon name="link" /></a>
+        {klookDetail && <a className="btn btn-primary btn-block" href={klookDetail} target="_blank" rel="noopener noreferrer sponsored">클룩에서 이 숙소 보기 (제휴 · 날짜·인원 입력됨) <Icon name="link" /></a>}
+        {klookDetail && <a className="btn btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹닷컴에서 숙소 이름 검색 <Icon name="link" /></a>}
         {ta && <a className="btn btn-block" href={`https://www.tripadvisor.co.kr/Hotel_Review-g${ta[1]}-d${ta[2]}.html`} target="_blank" rel="noopener noreferrer">트립어드바이저 사진·후기 <Icon name="link" /></a>}
         <a className="btn btn-block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`} target="_blank" rel="noopener noreferrer">구글 지도에서 위치 보기 <Icon name="link" /></a>
       </>}>

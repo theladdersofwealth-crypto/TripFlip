@@ -70,10 +70,10 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 }
 
 /** 추천 순위 카드 목록. onSelect가 있으면(PC 2단) 페이지 이동 대신 오른쪽 상세를 바꾼다 */
-export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpen, previewOnly = false, draftPreview = false }: { ranked: RegionResult[]; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; previewOnly?: boolean; draftPreview?: boolean }) {
+export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false }: { ranked: RegionResult[]; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
   const detailStyle = { color: "var(--teal-dark)", fontWeight: 700 };
-  const detailLabel = <>자세히 보기 · 예약·일정·관광지·음식점 <Icon name="next" size={16} /></>;
+  const detailLabel = <>자세히 보기 · {guest ? "추천 이유·예약" : "예약·일정·관광지·음식점"} <Icon name="next" size={16} /></>;
   return <>
         {ranked.map((r, i) => (
           <article key={r.region.id} className={`rank-card reveal ${i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => go(r.region.id)}>
@@ -87,18 +87,20 @@ export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpe
               <div className="rank-hero-sub">{r.region.country} · {r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`} · 적합도 추정</div>
             </div>
             <div className="rank-brief">
-              <span className="small">{r.themes?.length ? r.themes.slice(0, 2).map((t) => `${t.icon} ${t.names[0]}`).join(" · ") : r.reasons[0] ?? ""}</span>
+              <span className="small">{r.reasons[0] ?? "추천 근거는 상세에서 확인할 수 있어요."}</span>
             </div>
             <div className="rank-brief">
               <b className="small">1인 평균 {r.stay.totalKrw == null ? "경비 미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>
               <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
             </div>
+            {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted">1인 숙소·식비 약 {Math.round(r.stay.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 별도</span>}
+            {r.stay.partyTotalKrw != null && <span className="xs muted">항공·숙소·식비 추정 · 교통·입장료·보험 별도</span>}
             {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원</span>}
             {(r.flags.some((f) => f.includes("적합도를")) || r.overFlight || r.weather.judge === "스콜성 우기") && <span className="xs warn">⚠ {[r.flags.some((f) => f.includes("적합도를")) ? "일부 추정값" : "", r.overFlight ? "희망 비행시간 초과" : "", r.weather.judge === "스콜성 우기" ? "스콜성 우기" : ""].filter(Boolean).join(" · ")}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}
             {r.sightseeing.relaxed && <span className="xs muted">여유로운 일정 중심</span>}
-            {previewOnly ? (
+            {previewOnly || guest ? (
               <button type="button" className="row small" style={{ ...detailStyle, background: "none", border: 0, padding: 0, alignSelf: "flex-start", textAlign: "left" }} onClick={(e) => { e.stopPropagation(); go(r.region.id); }}>{detailLabel}</button>
             ) : (
               <Link href={regionBookingHref(r.region.id, draftPreview)} className="row small" style={detailStyle} onClick={(e) => { e.stopPropagation(); if (onSelect) { e.preventDefault(); onSelect(r.region.id); } }}>{detailLabel}</Link>

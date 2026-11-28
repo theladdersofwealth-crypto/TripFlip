@@ -23,6 +23,8 @@ import type { IntensityV1, PriceLevel, RegionQuery, StayTier } from "@/services/
 const INTENSITY: { v: IntensityV1; label: string }[] = [
   { v: 1, label: "여유롭게 · 1곳" }, { v: 2, label: "보통 · 2곳" }, { v: 3, label: "알차게 · 3곳" },
 ];
+const PRICE_STEP = QUESTIONS.indexOf("price");
+const STAY_STEP = QUESTIONS.indexOf("stay");
 const PRICES: PriceLevel[] = ["저렴", "보통", "높음", "상관없음"];
 const STAYS: StayTier[] = ["가성비", "가심비", "프리미엄", "하이엔드"];
 
@@ -52,6 +54,7 @@ export default function Home() {
   const [pending, startTransition] = useTransition();
   const [flying, setFlying] = useState(false);
   const [slide,setSlide]=useState(0);
+  const [showAdvanced,setShowAdvanced]=useState(false);
   const [answered,setAnswered]=useState<Question[]>([]);
   const [prefilled,setPrefilled]=useState<Question[]>([]);
   // 첫 화면은 홈. 질문 팝업은 사용자가 시작 버튼을 누르거나 추천 미리보기에서 돌아올 때만 연다.
@@ -68,7 +71,8 @@ export default function Home() {
     const resume = new URLSearchParams(location.search).get("resume")==="1";
     const draft=makeQuestionDraft(resume);
     if(resume) history.replaceState(history.state,"","/");
-    setQ(draft.q);setSlide(draft.slide);setAnswered(draft.answered);setPrefilled(draft.prefilled);
+    setQ(draft.q);setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
+    if (draft.slide === PRICE_STEP) setShowAdvanced(true);setAnswered(draft.answered);setPrefilled(draft.prefilled);
     if(resume)setShow(true);
   },[]);
   useEffect(()=>{if(q)saveHomeDraft(q,progress());},[q,slide,answered,prefilled]);
@@ -98,7 +102,10 @@ export default function Home() {
   const status=picked(curQ)?"내가 고른 조건이에요.":prefilled.includes(curQ)?"지난 검색 조건이에요 · 그대로 두거나 새로 골라 주세요.":"아직 고르지 않았어요 · 기본값으로 추천할 수 있어요.";
   const started=answered.length>0;
   const patch=(value:Partial<RegionQuery>)=>{mark(curQ);setQ(old=>old?{...old,...value}:old);};
-  const move=(delta:number)=>{setDirection(delta>0?"forward":"back");setSlide(n=>Math.max(0,Math.min(QUESTIONS.length-1,n+delta)));};
+  const move=(delta:number)=>{
+    setDirection(delta>0?"forward":"back");
+    setSlide(n=>Math.max(0,Math.min(QUESTIONS.length-1,n+delta+(n+delta===PRICE_STEP?delta:0))));
+  };
   const qError=(k:Q)=>k==="who"?partyError:k==="when"?dateError:k==="budget"?budgetError:null;
   const toggleArea = (area: TravelArea) => {
     const next = normalizeTravelAreas(selectedAreas.includes(area) ? selectedAreas.filter((a) => a !== area) : [...selectedAreas, area]);
@@ -152,7 +159,13 @@ export default function Home() {
         {budgetError && <p className="small form-error" role="alert">{budgetError}</p>}
       </>;
       case "stay": return <>
-        <label className="stay-select"><span className="label">숙소 스타일</span><select className="input select-center" aria-label="숙소 선호" value={q.stay} onChange={(e) => patch({ stay: e.target.value as StayTier })}>{STAYS.map((s) => <option key={s}>{s}</option>)}</select></label><p className="xs muted">적정 가격대는 기존 가심비 구간이에요.</p></>;
+        <label className="stay-select"><span className="label">숙소 스타일</span><select className="input select-center" aria-label="숙소 선호" value={q.stay} onChange={(e) => patch({ stay: e.target.value as StayTier })}>{STAYS.map((s) => <option key={s}>{s}</option>)}</select></label><p className="xs muted">가심비는 숙소 가격의 중간 구간이에요.</p>
+        <button type="button" className="btn btn-sm" aria-expanded={showAdvanced} onClick={()=>setShowAdvanced(v=>!v)}>고급 설정 · 지역 물가{q.price !== "상관없음" ? " " + q.price : ""}</button>
+        {showAdvanced && <div className="stack">
+          <span className="label">현지 물가 (숙소 수준과 별개)</span>
+          <div className="seg sm">{PRICES.map(p=><button key={p} type="button" className={q.price===p?"on":""} aria-pressed={q.price===p} onClick={()=>{mark("price");setQ(old=>old?{...old,price:p}:old);}}>{p}</button>)}</div>
+          <p className="xs muted">‘보통’은 중간 물가 구간만, ‘상관없음’은 물가 제한 없이 추천해요.</p>
+        </div>}</>;
       case "price": return <>
         <span className="label">지역 물가</span><div className="seg sm">{PRICES.map((p) => <button key={p} type="button" className={q.price === p ? "on" : ""} aria-pressed={q.price === p} onClick={() => patch({ price: p })}>{p}</button>)}</div></>;
       case "rooms": return <>
@@ -204,8 +217,8 @@ export default function Home() {
     {show && <dialog ref={dialog} className="question-dialog" aria-labelledby="slide-title" onCancel={e=>{e.preventDefault();setShow(false);}}>
       <div className="question-panel">
         <header className="question-head">
-          <div className="between"><span className="small muted">질문 {slide+1}/{QUESTIONS.length} · 선택 {pickedCount}개{prefilled.length?` · 지난 조건 ${prefilled.length}개`:""}</span><button type="button" className="icon-btn" aria-label="질문 닫기" onClick={()=>setShow(false)}>×</button></div>
-          <div className="question-progress" aria-hidden>{QUESTIONS.map((k,i)=><span key={k} className={i===slide?"active":picked(k)?"selected":prefilled.includes(k)?"saved":""}/>)}</div>
+          <div className="between"><span className="small muted">질문 {slide+1-Number(slide>PRICE_STEP)}/{QUESTIONS.length-1} · 선택 {pickedCount}개{prefilled.length?` · 지난 조건 ${prefilled.length}개`:""}</span><button type="button" className="icon-btn" aria-label="질문 닫기" onClick={()=>setShow(false)}>×</button></div>
+          <div className="question-progress" aria-hidden>{QUESTIONS.map((k,i)=>k==="price"?null:<span key={k} className={i===slide?"active":picked(k)?"selected":prefilled.includes(k)?"saved":""}/>)}</div>
           <h2 id="slide-title" ref={heading} tabIndex={-1}>{Q_TITLE[curQ]}</h2>
           <p className={"xs question-status "+(picked(curQ)?"picked":"muted")}>{status}</p>
         </header>

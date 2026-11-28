@@ -1,8 +1,9 @@
 "use client";
 import { regionBookingHref } from "@/lib/regionRoutes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BackButton } from "@/components/AppShell";
+import { BookTab } from "@/components/RegionTabs";
+import { BackButton, NEXT_KEY } from "@/components/AppShell";
 import { GUEST_OPEN, GuestPreview, RankCards } from "@/components/RankList";
 import { RegionBoard } from "@/app/r/[id]/client";
 import { useWide } from "@/lib/useWide";
@@ -62,6 +63,11 @@ export default function ResultsPage() {
   // PC(넓은 화면): 왼쪽 추천 순위 + 오른쪽 권역 상세(예약·일정·관광지·음식점). 첫 화면 미리보기에서 고른 권역(?r=)부터 연다
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
+  const [guestId, setGuestId] = useState<string | null>(null);
+  const guestPanel = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (guestId) guestPanel.current?.focus();
+  }, [guestId]);
   useEffect(() => { const r = new URLSearchParams(location.search).get("r"); if (r) setSel(r); }, []);
   if(home?.requested&&!home.snapshot&&!shared?.q)return <main className="container page"><p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p><Link href="/" className="btn btn-primary">조건 이어서 고르기</Link></main>;
   if (!q || member === null) return (
@@ -83,11 +89,15 @@ export default function ResultsPage() {
   };
   const ranked = results.filter((r) => r.status === "ranked").slice(0, 10);
   const pendingBudget = results.filter((r) => r.status === "예산 확인 필요")
-    .sort((a, b) => b.score - a.score).slice(0, member ? 10 : Math.max(0, GUEST_OPEN - ranked.length));
+    .sort((a, b) => (normalizeTravelAreas(q.preferredAreas).length ? 0 : Number(a.overFlight) - Number(b.overFlight)) || b.score - a.score).slice(0, member ? 10 : Math.max(0, GUEST_OPEN - ranked.length));
   const split = wide && member && ranked.length > 0 && !previewOnly;
   const picked = ranked.some((r) => r.region.id === sel) ? sel! : ranked[0]?.region.id ?? null;
+  const guestResult = !member && !sharedPreview && guestId
+    ? [...ranked.slice(0, GUEST_OPEN), ...pendingBudget].find((r) => r.region.id === guestId)
+    : undefined;
   const open = (id: string) => {
     if (sharedPreview) { showToast("자세히 보려면 먼저 '이 조건 사용'을 눌러 주세요."); return; }
+    if (!member) { setGuestId(id); return; }
     router.push(regionBookingHref(id, draftPreview));
   };
   const others = results.filter((r) => (r.status === "데이터 부족" || r.status === "조건 충족 장소 없음") && !r.region.tier);
@@ -99,14 +109,14 @@ export default function ResultsPage() {
       <div className="pc-list">
       <BackButton href={draftPreview?"/?resume=1":"/"} label="조건 선택" />
       <div className="between">
-        <h1 style={{ fontSize: 24, fontWeight: 900 }}>추천 여행지</h1>
+        <h1 tabIndex={-1} id="results-title" style={{ fontSize: 24, fontWeight: 900 }}>추천 여행지</h1>
         <div className="row-wrap" style={{ gap: 6 }}>
           {ranked.length > 0 && !previewOnly && <ShareButton query={q} title={`${days - 1}박 ${days}일 · ${who} · ${coreInterests(q).join("·")} 여행지 추천`} />}
           <Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
         </div>
       </div>
       {draftPreview&&<div className="card-soft stack" role="status" style={{marginTop:10}}><b>지금까지 고른 조건의 추천 미리보기</b><p className="small muted">여행지를 눌러 먼저 둘러보세요. 확정 전에는 기존 검색이 바뀌지 않아요.</p><div className="row-wrap"><button type="button" className="btn btn-primary btn-sm" onClick={confirmDraft}>이 조건으로 확정</button></div></div>}
-      {defaults.length>0&&<div className="card-soft small" role="status" style={{marginTop:10}}><b>기본 조건으로 추천했어요</b><p>{defaults.join(" · ")}</p><p className="xs muted">선택하지 않은 조건은 가정이에요. 실제 맞춤 견적이나 예약가는 아니에요.</p></div>}
+      {defaults.length>0&&<div className="card-soft small" role="status" style={{marginTop:10}}><b>기본 조건으로 추천했어요</b><details><summary>적용된 기본값 보기</summary><p>{defaults.join(" · ")}</p></details></div>}
       {!!shared?.q&&!shared.applied && <div className="card-soft stack" role="status" style={{ marginTop: 10, gap: 8 }}>
         <p className="small"><b>공유받은 추천 미리보기예요.</b> 내 조건은 그대로예요. 링크에는 이름·나이·키·보행 조건을 담지 않아서 보낸 사람 화면과 조금 다를 수 있어요.</p>
         <div className="row-wrap" style={{ gap: 6 }}>
@@ -139,8 +149,16 @@ export default function ResultsPage() {
       </div>
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
       {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
+      {guestResult && <section ref={guestPanel} tabIndex={-1} className="card-soft stack" aria-label="비회원 여행지 상세" style={{ margin: "14px 0" }}>
+        <div className="between"><h2 className="bold">{guestResult.region.name} · 추천과 예약</h2><button type="button" className="btn btn-sm" onClick={() => { setGuestId(null); document.querySelector<HTMLElement>('#results-title')?.focus(); }}>닫기</button></div>
+        <ul className="reason-list">{guestResult.reasons.slice(0,3).map((reason) => <li key={reason}>{reason}</li>)}</ul>
+        <BookTab key={guestResult.region.id} r={guestResult} q={q} onGuestSave={() => {
+          try { sessionStorage.setItem(NEXT_KEY, regionBookingHref(guestResult.region.id, draftPreview)); } catch {}
+          router.push("/account#gate");
+        }} />
+      </section>}
       {!member && ranked.length > 0 ? <div className="stack">
-        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
+        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} guest previewOnly={sharedPreview} draftPreview={draftPreview} />
         {ranked.length > GUEST_OPEN && <GuestPreview count={ranked.length - GUEST_OPEN} startRank={GUEST_OPEN + 1} returnTo={draftPreview?"/results?preview=1":undefined} />}
       </div> : <div className="stack">
         <RankCards ranked={ranked} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
@@ -148,10 +166,10 @@ export default function ResultsPage() {
       </div>}
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
         <h2 className="bold">예산 확인 필요</h2>
-        <p className="small muted">{ranked.length ? "아래 후보는" : "예산 상한을 확인한 추천은 아직 없어요. 아래 후보는"} 예상 총경비를 확인하지 못했어요. 예산을 넘었다는 뜻은 아니에요.</p>
+        <p className="small muted">{ranked.length ? "아래 후보는" : "가격 추정으로 예산 상한을 통과한 추천은 아직 없어요. 아래 후보는"} 예상 총경비를 확인하지 못했어요. 예산을 넘었다는 뜻은 아니에요.</p>
         {pendingBudget.map((r) => {
-          const label = `${r.region.name} · ${r.stay.flightKrw == null ? "직항 가격 미확인" : "총경비 미확인"}`;
-          return sharedPreview
+          const label = `${r.region.name} · ${r.stay.flightBasis !== "month" ? "출발월 직항가 미확인" : "총경비 미확인"}`;
+          return sharedPreview || !member
             ? <button type="button" key={r.region.id} className="btn" onClick={() => open(r.region.id)}>{label}</button>
             : <Link key={r.region.id} className="btn" href={regionBookingHref(r.region.id, draftPreview)}>{label} <Icon name="next" /></Link>;
         })}

@@ -94,3 +94,33 @@ test("동·중부유럽 상한 검색에서 직항 가격 미확인 후보를 �
   assert.equal(prague.stay.budgetStatus, "unknown");
   assert.ok(results.filter((r) => r.status === "ranked").every((r) => r.stay.budgetStatus === "within"));
 });
+
+test("다른 달 직항은 참고로 남기고 총액·예산 판정에는 넣지 않는다", () => {
+  const summary: LiveSummary = { v: 2, flightMode: "nonstop", updatedAt: "2026-11-28", windowDays: 14,
+    days: { flight: 1, hotel: 1 }, counts: { flightSnapshots: 1, hotelBatches: 1 },
+    flights: { NHA: { "2027-02": [399000, 1] } }, hotels: {} };
+  try {
+    setLiveSummary(summary);
+    const month = estimateTripCost(NT, { ...q, budgetMode: "cap", totalBudgetKrw: 2000000 });
+    assert.equal(month.flightBasis, "month");
+    assert.equal(month.priceSource.flight, "static", "같은 달 앱 수집본을 다른 달 최근값보다 우선");
+    const missing = estimateTripCost(NT, { ...q, startDate: "2027-05-13", endDate: "2027-05-17", budgetMode: "cap", totalBudgetKrw: 2000000 });
+    assert.equal(missing.flightBasis, "median");
+    assert.equal(missing.flightKrw, 399000);
+    assert.equal(missing.partyTotalKrw, null);
+    assert.equal(missing.budgetStatus, "unknown");
+    assert.ok(missing.partialPerTravelerKrw! > 0);
+  } finally { setLiveSummary(null); }
+});
+
+test("동일 도착지·출발월 20표본부터 10%씩 절사하고 구캐시는 평균을 유지한다", () => {
+  const values = [1, 20000, ...Array<number>(16).fill(300000), 900000, 9000000];
+  let agg = null;
+  for (const price of values) agg = mergeFlightAgg(agg, { world: { months: { "2027-01": [
+    ["NHA", "2027-01-09", "2027-01-12", price, "KE", 0, 0],
+    ["NHA", "2027-01-09", "2027-01-12", 1, "KE", 1, 0],
+  ] } } });
+  const at = new Date("2026-11-28");
+  assert.deepEqual(buildSummary([agg], [], at).flights.NHA["2027-01"], [300000, 20, "trim10"]);
+  assert.deepEqual(buildSummary([agg, { snapshots: 1, dest: { NHA: { "2027-01": [301000, 1] } } }], [], at).flights.NHA["2027-01"], [715000, 21]);
+});
