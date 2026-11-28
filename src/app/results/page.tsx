@@ -45,7 +45,8 @@ export default function ResultsPage() {
     setShared({ q: sq, bad: !sq });
   }, []);
   const draftPreview=!!home?.snapshot&&!home.applied&&!shared?.q;
-  const previewOnly = (!!shared?.q && !shared.applied)||draftPreview;
+  const sharedPreview = !!shared?.q && !shared.applied;
+  const previewOnly = sharedPreview || draftPreview;
   const confirmDraft=()=>{if(!home?.snapshot)return;confirmQuestionPreview(home.snapshot);setHome({...home,applied:true});router.replace("/results");showToast("이 조건으로 확정했어요.");};
   const applyShared = () => {
     if (!shared?.q) return;
@@ -84,8 +85,8 @@ export default function ResultsPage() {
   const split = wide && member && ranked.length > 0 && !previewOnly;
   const picked = ranked.some((r) => r.region.id === sel) ? sel! : ranked[0]?.region.id ?? null;
   const open = (id: string) => {
-    if (previewOnly) { showToast(draftPreview ? "자세히 보려면 먼저 이 조건으로 확정해 주세요." : "자세히 보려면 먼저 '이 조건 사용'을 눌러 주세요."); return; }
-    router.push(regionBookingHref(id));
+    if (sharedPreview) { showToast("자세히 보려면 먼저 '이 조건 사용'을 눌러 주세요."); return; }
+    router.push(regionBookingHref(id, draftPreview));
   };
   const others = results.filter((r) => (r.status === "데이터 부족" || r.status === "조건 충족 장소 없음") && !r.region.tier);
   const days = tripDays(q.startDate, q.endDate);
@@ -102,7 +103,7 @@ export default function ResultsPage() {
           <Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
         </div>
       </div>
-      {draftPreview&&<div className="card-soft stack" role="status" style={{marginTop:10}}><b>지금까지 고른 조건의 추천 미리보기</b><p className="small muted">마지막 확정 검색은 그대로예요. 원하면 조건을 더 고르거나 이 조건으로 확정할 수 있어요.</p><div className="row-wrap"><button type="button" className="btn btn-primary btn-sm" onClick={confirmDraft}>이 조건으로 확정</button></div></div>}
+      {draftPreview&&<div className="card-soft stack" role="status" style={{marginTop:10}}><b>지금까지 고른 조건의 추천 미리보기</b><p className="small muted">여행지를 눌러 먼저 둘러보세요. 확정 전에는 기존 검색이 바뀌지 않아요.</p><div className="row-wrap"><button type="button" className="btn btn-primary btn-sm" onClick={confirmDraft}>이 조건으로 확정</button></div></div>}
       {defaults.length>0&&<div className="card-soft small" role="status" style={{marginTop:10}}><b>기본 조건으로 추천했어요</b><p>{defaults.join(" · ")}</p><p className="xs muted">선택하지 않은 조건은 가정이에요. 실제 맞춤 견적이나 예약가는 아니에요.</p></div>}
       {!!shared?.q&&!shared.applied && <div className="card-soft stack" role="status" style={{ marginTop: 10, gap: 8 }}>
         <p className="small"><b>공유받은 추천 미리보기예요.</b> 내 조건은 그대로예요. 링크에는 이름·나이·키·보행 조건을 담지 않아서 보낸 사람 화면과 조금 다를 수 있어요.</p>
@@ -137,10 +138,10 @@ export default function ResultsPage() {
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
       {!ranked.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
       {!member && ranked.length > 0 ? <div className="stack">
-        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} previewOnly={previewOnly} />
+        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {ranked.length > GUEST_OPEN && <GuestPreview count={ranked.length - GUEST_OPEN} startRank={GUEST_OPEN + 1} returnTo={draftPreview?"/results?preview=1":undefined} />}
       </div> : <div className="stack">
-        <RankCards ranked={ranked} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={previewOnly} />
+        <RankCards ranked={ranked} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
       </div>}
       </div>
