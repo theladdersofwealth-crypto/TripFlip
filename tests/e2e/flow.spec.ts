@@ -158,7 +158,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("1인당 여행 예산 만원", { exact: true }).fill("200");
   await page.getByRole("button", { name: "다음", exact: true }).click();
   await page.getByLabel("숙소 선호", { exact: true }).selectOption("가성비");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
+  await page.getByRole("button", { name: /^고급 설정 · 지역 물가/ }).click();
   await page.getByRole("button", { name: "저렴", exact: true }).click();
   await page.getByRole("button", { name: "다음", exact: true }).click();
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("3");

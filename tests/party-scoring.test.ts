@@ -64,7 +64,7 @@ test("객실 수는 전원을 포함한 가정이며 사용자 선택을 존중�
 });
 
 test("3박 4일 경비에 숙박 3박과 식비 4일을 구분하고 전체 인원을 반영한다", () => {
-  const q = query({ roomCount: 2 });
+  const q = query({ startDate: "2027-01-07", endDate: "2027-01-10", roomCount: 2 });
   const cost = estimateTripCost(REGIONS_V1.find((r) => r.id === "NT")!, q);
   assert.equal(cost.nights, 3);
   assert.equal(cost.rooms, 2);
@@ -75,11 +75,11 @@ test("3박 4일 경비에 숙박 3박과 식비 4일을 구분하고 전체 인�
 });
 
 test("전체 예산은 유연한 희망과 상한 필터를 구분한다", () => {
-  const soft = scoreRegions(query({ totalBudgetKrw: 1, budgetMode: "flexible" }));
+  const soft = scoreRegions(query({ startDate: "2027-01-07", endDate: "2027-01-10", totalBudgetKrw: 1, budgetMode: "flexible" }));
   const nt = soft.find((r) => r.region.id === "NT")!;
   assert.equal(nt.stay.budgetStatus, "over");
   assert.equal(nt.status, "ranked");
-  const strict = scoreRegions(query({ totalBudgetKrw: 1, budgetMode: "cap" }));
+  const strict = scoreRegions(query({ startDate: "2027-01-07", endDate: "2027-01-10", totalBudgetKrw: 1, budgetMode: "cap" }));
   assert.equal(strict.find((r) => r.region.id === "NT")!.status, "예산 밖");
   assert.equal(estimateTripCost(REGIONS_V1[0], query()).budgetStatus, "unset");
 });

@@ -7,8 +7,9 @@ export function mergeFlightAgg(agg, result) {
   agg ??= { snapshots: 0, dest: {} };
   agg.snapshots++;
   const add = (dest, month, price) => {
-    const m = ((agg.dest[dest] ??= {})[month] ??= [0, 0]);
+    const m = ((agg.dest[dest] ??= {})[month] ??= [0, 0, []]);
     m[0] += price; m[1]++;
+    if (m[2] && m[2].length < 64) m[2].push(price);
   };
   const mins = {};
   for (const source of [result.world, ...Object.values(result.routes ?? {})]) {
@@ -40,16 +41,26 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
   let snapshots = 0;
   for (const a of flightDays) {
     snapshots += a.snapshots;
-    for (const [dest, ms] of Object.entries(a.dest)) for (const [month, [sum, n]] of Object.entries(ms)) {
-      const x = ((f[dest] ??= {})[month] ??= [0, 0]);
+    for (const [dest, ms] of Object.entries(a.dest)) for (const [month, [sum, n, values]] of Object.entries(ms)) {
+      const x = ((f[dest] ??= {})[month] ??= [0, 0, []]);
       x[0] += sum; x[1] += n;
+      if (Array.isArray(values) && values.length === n) x[2].push(...values);
     }
   }
   const thisMonth = now.toISOString().slice(0, 7);
   const flights = {};
   for (const [dest, ms] of Object.entries(f)) {
     const months = {};
-    for (const [m, [sum, n]] of Object.entries(ms)) if (m >= thisMonth) months[m] = [Math.round(sum / n / 1000) * 1000, n];
+    for (const [m, [sum, n, values]] of Object.entries(ms)) {
+      if (m < thisMonth) continue;
+      if (n >= 20 && values.length === n) {
+        const cut = Math.floor(n * 0.1);
+        const kept = [...values].sort((a, b) => a - b).slice(cut, n - cut);
+        months[m] = [Math.round(kept.reduce((a, b) => a + b, 0) / kept.length / 1000) * 1000, n, "trim10"];
+      } else {
+        months[m] = [Math.round(sum / n / 1000) * 1000, n];
+      }
+    }
     if (Object.keys(months).length) flights[dest] = months;
   }
   const h = {};
@@ -75,7 +86,7 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
     updatedAt: now.toISOString(),
     windowDays: SUMMARY_DAYS,
     days: { flight: flightDays.length, hotel: hotelDays.length },
-    source: { flight: "Travelpayouts 인천발 직항 왕복 최저가(최근 48시간 검색 캐시), 수집 회차별 도착도시·출발월 최저가의 평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },
+    source: { flight: "Travelpayouts 인천발 직항 왕복 최저가(최근 48시간 검색 캐시), 도착도시·출발월별 수집 최저가 평균 또는 동일 범위 20표본 이상 10% 절사평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },
     counts: { flightSnapshots: snapshots, hotelBatches: batches },
     flights, // 도착 도시코드 → { "YYYY-MM": [원, 표본수] }
     hotels, // 권역(시범 5곳은 NT·HK·OS·DN·PQ, 나머지는 권역 id) → [[USD, 표본수, 숙소 키]] 숙소별 평균, 싼 순. 숙소 목록은 수집 때 4.5점·후기 300개 이상만 담음

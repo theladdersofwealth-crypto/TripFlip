@@ -8,7 +8,7 @@ import { WORLD_WEATHER, WORLD_WEATHER_SOURCE } from "@/data/worldWeather";
 import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD, KRW_PER_USD } from "@/data/worldPrices";
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
-import { liveFlightKrw, liveHotelPrices, liveSummary, staticFlightInfo } from "@/lib/livePrices";
+import { bestFlightReference, liveHotelPrices, liveSummary } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
@@ -139,6 +139,8 @@ export interface RegionResult {
   stay: {
     usd: number | null;
     flightKrw: number | null;
+    flightBasis: "month" | "median" | null;
+    partialPerTravelerKrw: number | null;
     totalKrw: number | null; // 1인 예상 경비 (기존 화면 호환)
     partyTotalKrw: number | null;
     tier: Exclude<PriceLevel, "상관없음"> | null; // 나라 물가 기준, 항공비와 별개
@@ -192,17 +194,20 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const hotelNightUsd = hotelPrice(key, q.stay);
   const level = COUNTRY_PRICE_LEVEL[region.country];
   const foodPerDayUsd = level == null ? null : FOOD_USD_US * level;
-  const liveFlight = liveFlightKrw(key, q.startDate);
-  const flightKrw = liveFlight ?? staticFlightInfo(key, q.startDate)?.krw ?? null;
-  const priceSource = { flight: liveFlight != null ? "live" as const : "static" as const, hotel: liveHotelPrices(key) ? "live" as const : "static" as const, updatedAt: liveSummary()?.updatedAt ?? null };
+  const { info: flight, source } = bestFlightReference(key, q.startDate);
+  const flightKrw = flight?.krw ?? null;
+  const priceSource = { flight: source, hotel: liveHotelPrices(key) ? "live" as const : "static" as const, updatedAt: liveSummary()?.updatedAt ?? null };
   const usd = hotelNightUsd != null && foodPerDayUsd != null ? hotelNightUsd * rooms / people + foodPerDayUsd : null;
-  const partyTotalKrw = hotelNightUsd != null && foodPerDayUsd != null && flightKrw != null && days >= 2
-    ? Math.round(flightKrw * people + (hotelNightUsd * rooms * nights + foodPerDayUsd * people * days) * KRW_PER_USD) : null;
+  const subtotal = hotelNightUsd != null && foodPerDayUsd != null && days >= 2
+    ? (hotelNightUsd * rooms * nights + foodPerDayUsd * people * days) * KRW_PER_USD : null;
+  const partialPerTravelerKrw = subtotal == null ? null : Math.round(subtotal / people);
+  const partyTotalKrw = subtotal != null && flight?.basis === "month"
+    ? Math.round(flight.krw * people + subtotal) : null;
   const totalKrw = partyTotalKrw == null ? null : Math.round(partyTotalKrw / people);
   const budget = q.totalBudgetKrw != null && Number.isFinite(q.totalBudgetKrw) && q.totalBudgetKrw > 0 ? q.totalBudgetKrw : null;
   const budgetStatus = budget == null ? "unset" : partyTotalKrw == null ? "unknown" : partyTotalKrw <= budget ? "within" : "over";
   // 과거 가격대와 식비 가정의 합계. 수집값이 있어도 해당 날짜의 예약 견적은 아니다.
-  return { usd, flightKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, budgetStatus, priceSource };
+  return { usd, flightKrw, flightBasis: flight?.basis ?? null, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, budgetStatus, priceSource };
 }
 
 /** 지역 물가는 나라 물가 수준으로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
@@ -444,7 +449,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   }) : results;
   const maxH = q.maxFlightHours ?? null;
   for (const r of candidates) {
-    if (r.status !== "ranked" || maxH == null || r.flightHours == null || r.flightHours <= maxH) continue;
+    if ((r.status !== "ranked" && r.status !== "예산 확인 필요") || maxH == null || r.flightHours == null || r.flightHours <= maxH) continue;
     r.overFlight = true;
     r.reasons.unshift(explicit
       ? `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(추정) · 선택 지역 안에서는 점수순으로 비교해요`

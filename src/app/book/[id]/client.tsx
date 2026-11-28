@@ -15,7 +15,7 @@ import { boardKey, emptyBoard } from "@/services/planner";
 import { estimateTripCost, scoreRegions, tripDays } from "@/services/regionScore";
 import type { StayTier } from "@/services/regionScore";
 import { hotelKo, pickPrice } from "@/components/PriceSheets";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import { useLivePrices } from "@/lib/livePrices";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
 import { track } from "@/lib/analytics";
@@ -42,6 +42,7 @@ export default function BookPage() {
   const estimate = estimateTripCost(r.region, nextQuery);
   const days = tripDays(q.startDate, q.endDate);
   const hotels = hotelCandidates(id, selectedTier);
+  const agoda = agodaCityId(id);
 
   const makePlan = (): SavedPlan => {
     const board = loadBoard(id, boardKey(id, q)) ?? emptyBoard(id, q);
@@ -95,10 +96,11 @@ export default function BookPage() {
         <p className="small muted">객실 {roomInfo.rooms}개{roomInfo.estimated ? " (인원으로 추정)" : " (직접 선택)"} · {days - 1}박</p>
         {hotels.length > 0 ? <div className="stack" style={{ gap: 8 }}>
           <span className="small bold">기존 자료의 비교 후보 · {selectedTier}</span>
-          {hotels.map((h) => <a key={h.name} className="card-soft between" href={hotelSearchUrl(r.region, nextQuery, h.name)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored"><span><b className="small">{hotelKo(h.name)}</b>{hotelKo(h.name) !== h.name && <span className="xs faint" style={{ display: "block" }}>{h.name}</span>}<span className="xs muted" style={{ display: "block" }}>{[h.rating != null ? `종합 ★ ${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}` : "", pickPrice(h)].filter(Boolean).join(" · ")}</span></span><BookingAffiliateBadge /><Icon name="link" size={16} /></a>)}
+          {hotels.map((h) => <a key={h.name} className="card-soft between" href={bookingComUrl(r.region, nextQuery, h.name)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer"><span><b className="small">{hotelKo(h.name)}</b>{hotelKo(h.name) !== h.name && <span className="xs faint" style={{ display: "block" }}>{h.name}</span>}<span className="xs muted" style={{ display: "block" }}>{[h.rating != null ? `종합 ★ ${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}` : "", pickPrice(h)].filter(Boolean).join(" · ")}</span></span><span className="xs muted">부킹닷컴 이름 검색</span><Icon name="link" size={16} /></a>)}
         </div> : <p className="small muted">숙소 후보 미확인</p>}
         <div className="grid-2">
-          <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 검색 <BookingAffiliateBadge /> <Icon name="link" /></a>
+          {agoda && <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 검색 <BookingAffiliateBadge /> <Icon name="link" /></a>}
+          {!agoda && <a className="btn btn-teal btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" target="_blank" rel="noopener noreferrer">부킹닷컴에서 목적지 검색 <Icon name="link" /></a>}
           <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 {r.region.name} 호텔 목록 <BookingAffiliateBadge /> <Icon name="link" /></a>
           <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹닷컴 <Icon name="link" /></a>
         </div>
@@ -115,6 +117,8 @@ export default function BookPage() {
       <EsimoaBookingCard country={r.region.country} />
     </div>
     <p className="small muted" style={{ marginTop: 12 }}>현재 숙소 수준·객실 수 기준 일행 전체 예상 경비: {estimate.partyTotalKrw == null ? "미확인" : `약 ${Math.round(estimate.partyTotalKrw / 10000).toLocaleString()}만원`}</p>
+    {estimate.totalKrw == null && estimate.partialPerTravelerKrw != null && <p className="small muted">1인 숙소·식비 소계 약 {Math.round(estimate.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 미포함</p>}
+    <p className="xs muted">현지 교통·입장료·보험 별도</p>
     <Link href="/guide#booking" className="xs link-btn">예약 안내</Link>
     {estimate.budgetStatus === "over" && <p role="status" className="small" style={{ color: "var(--danger)" }}>현재 선택은 입력한 전체 예산을 넘는 것으로 추정돼요.</p>}
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}

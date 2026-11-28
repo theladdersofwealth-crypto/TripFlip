@@ -11,6 +11,7 @@ test("미선택 추천 → 날짜/동행 → 예산·숙소 → 이어서 고르
   const initial=await readCommitted();
   await recommend.click();
   await expect(page.getByText("기본 조건으로 추천했어요",{exact:true})).toBeVisible();
+  await page.getByText("적용된 기본값 보기",{exact:true}).click();
   await expect(page.getByText(/편도 5시간 이내 희망/)).toBeVisible();
   expect(await readCommitted()).toBe(initial);
   await page.getByRole("link",{name:"조건 이어서 고르기",exact:true}).click();
@@ -39,7 +40,7 @@ test("미선택 추천 → 날짜/동행 → 예산·숙소 → 이어서 고르
   await expect(page.getByLabel("숙소 선호")).toHaveValue("프리미엄");
   await page.getByRole("button",{name:"이전",exact:true}).click();
   await expect(page.getByLabel("1인당 여행 예산 만원")).toHaveValue("300");
-  for(let i=0;i<4;i++)await next.click();
+  for(let i=0;i<3;i++)await next.click();
   await expect(next).toHaveCount(0);
   await expect(recommend).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
