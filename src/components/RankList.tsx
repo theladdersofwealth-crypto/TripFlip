@@ -70,7 +70,7 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 }
 
 /** 추천 순위 카드 목록. onSelect가 있으면(PC 2단) 페이지 이동 대신 오른쪽 상세를 바꾼다 */
-export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpen, previewOnly = false }: { ranked: RegionResult[]; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; previewOnly?: boolean }) {
+export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpen, previewOnly = false, draftPreview = false }: { ranked: RegionResult[]; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; previewOnly?: boolean; draftPreview?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
   const detailStyle = { color: "var(--teal-dark)", fontWeight: 700 };
   const detailLabel = <>자세히 보기 · 예약·일정·관광지·음식점 <Icon name="next" size={16} /></>;
@@ -101,7 +101,7 @@ export function RankCards({ ranked, budget, travelers, selected, onSelect, onOpe
             {previewOnly ? (
               <button type="button" className="row small" style={{ ...detailStyle, background: "none", border: 0, padding: 0, alignSelf: "flex-start", textAlign: "left" }} onClick={(e) => { e.stopPropagation(); go(r.region.id); }}>{detailLabel}</button>
             ) : (
-              <Link href={regionBookingHref(r.region.id)} className="row small" style={detailStyle} onClick={(e) => { e.stopPropagation(); if (onSelect) { e.preventDefault(); onSelect(r.region.id); } }}>{detailLabel}</Link>
+              <Link href={regionBookingHref(r.region.id, draftPreview)} className="row small" style={detailStyle} onClick={(e) => { e.stopPropagation(); if (onSelect) { e.preventDefault(); onSelect(r.region.id); } }}>{detailLabel}</Link>
             )}
           </article>
         ))}

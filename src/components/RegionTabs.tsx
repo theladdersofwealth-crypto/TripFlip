@@ -36,7 +36,7 @@ export function TabBar({ tab, onTab }: { tab: RegionTab; onTab: (t: RegionTab) =
 }
 
 /** 예약 탭: 항공 → 숙소 → 공항 픽업 → 투어. 제휴 링크가 첫 버튼. */
-export function BookTab({ r, q }: { r: RegionResult; q: RegionQuery }) {
+export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void }) {
   const s = r.stay;
   const tier = q.stay;
   const [open, setOpen] = useState<"flight" | HotelPick | null>(null);
@@ -85,7 +85,9 @@ export function BookTab({ r, q }: { r: RegionResult; q: RegionQuery }) {
     </section>
     <EsimoaBookingCard country={r.region.country} />
     <Link href="/guide#booking" className="xs link-btn" style={{ alignSelf: "flex-start" }}>예약 안내</Link>
-    <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>
+    {onConfirmDraft
+      ? <button type="button" className="btn btn-primary btn-block" onClick={onConfirmDraft}>이 조건으로 확정하고 저장 단계로 <Icon name="next" /></button>
+      : <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>}
     {open === "flight" && <FlightSheet region={r.region} q={q} flightKrw={s.flightKrw} onClose={() => setOpen(null)} />}
     {open && open !== "flight" && <HotelSheet hotel={open} tier={tier} region={r.region} q={q} onClose={() => setOpen(null)} />}
   </div>;

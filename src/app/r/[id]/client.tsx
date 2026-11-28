@@ -8,7 +8,7 @@ import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/component
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { loadBoard, saveBoard, useFlowQuery } from "@/lib/flow";
+import { confirmQuestionPreview, loadBoard, loadQuestionPreview, saveBoard, useFlowQuery } from "@/lib/flow";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, SlotKey } from "@/services/planner";
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isSpecial, optimize, slotsForDay, travelMin } from "@/services/planner";
@@ -37,7 +37,13 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const sp = useSearchParams();
   const plan = sp.get("plan");
   const router = useRouter();
-  const q = useFlowQuery(plan);
+  const own = useFlowQuery(plan);
+  const preview = !embedded && !plan && sp.get("preview") === "1";
+  const [snapshot, setSnapshot] = useState<ReturnType<typeof loadQuestionPreview> | undefined>(undefined);
+  useEffect(() => {
+    if (preview) setSnapshot(loadQuestionPreview());
+  }, [preview]);
+  const q = preview ? snapshot?.q : own;
   const priceVersion = useLivePrices();
   const r = useMemo(() => (q ? scoreRegions(q, { includeOutsideAreas: true }).find((x) => x.region.id === id) : undefined), [q, id, priceVersion]);
   const [board, setBoard] = useState<Board | null>(null);
@@ -56,12 +62,17 @@ function BoardInner({ regionId }: { regionId?: string }) {
 
   useEffect(() => {
     if (!q) return;
-    setBoard(completeBoard(loadBoard(id, boardKey(id, q), plan) ?? emptyBoard(id, q)));
-  }, [q, id, plan]);
+    setBoard(completeBoard((preview ? null : loadBoard(id, boardKey(id, q), plan)) ?? emptyBoard(id, q)));
+  }, [q, id, plan, preview]);
+  if (preview && snapshot === null) return <>
+    <BackButton href="/" label="조건 선택" />
+    <p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p>
+  </>;
   if (!q || !board) return null;
   if (!r) return <p className="muted">일정을 만들 수 없는 지역이에요.</p>;
 
   const update = (b: Board) => {
+    if (preview) return;
     setBoard(b);
     saveBoard(id, b, plan);
   };
@@ -89,10 +100,20 @@ function BoardInner({ regionId }: { regionId?: string }) {
   };
   const reset = () => update(emptyBoard(id, q));
   const comps = companionsOf(q);
+  const confirm = (goToSave = false) => {
+    if (!preview || !snapshot) return;
+    confirmQuestionPreview(snapshot);
+    if (goToSave) {
+      router.push(`/book/${encodeURIComponent(id)}`);
+    } else {
+      const search = tab === "일정" ? "" : `?tab=${encodeURIComponent(tab)}`;
+      router.replace(`/r/${encodeURIComponent(id)}${search}`);
+    }
+  };
 
   return (
     <>
-      {!embedded && <BackButton href={plan ? "/my-trips" : "/results"} label={plan ? "내 여행" : "추천 목록"} />}
+      {!embedded && <BackButton href={plan ? "/my-trips" : preview ? "/results?preview=1" : "/results"} label={plan ? "내 여행" : "추천 목록"} />}
       <div className="between" style={{ marginTop: 4 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 900 }}>{r.region.name}</h1>
@@ -103,17 +124,21 @@ function BoardInner({ regionId }: { regionId?: string }) {
         </div>
       </div>
 
+      {preview && <div className="card-soft stack" style={{ marginTop: 10 }}>
+        <p className="small"><b>추천 미리보기</b> · 확정하기 전에도 둘러볼 수 있어요.</p>
+        <div className="row-wrap"><button type="button" className="btn btn-sm" onClick={() => confirm()}>이 조건으로 확정</button></div>
+      </div>}
       <TabBar tab={tab} onTab={setTab} />
-      {tab === "예약" && <BookTab r={r} q={q} />}
+      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} />}
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
-      <div className="grid-2" style={{ marginTop: 12 }}>
+      {!preview && <div className="grid-2" style={{ marginTop: 12 }}>
         <button className="btn btn-teal" onClick={reopt}><Icon name="sparkle" /> 일정 다시 추천</button>
         <button className="btn" onClick={reset}>처음부터 다시</button>
-      </div>
+      </div>}
       <p className="small" style={{ marginTop: 8 }}>일정 테마 · {coreInterests(q).join(" + ")}</p>
-      <p className="small muted" style={{ marginTop: 10 }}>바꾸고 싶은 일정을 눌러보세요. 직접 고른 곳은 다시 추천할 때도 유지돼요.</p>
+      <p className="small muted" style={{ marginTop: 10 }}>{preview ? "일정을 수정하거나 저장하려면 이 조건을 확정해 주세요." : "바꾸고 싶은 일정을 눌러보세요. 직접 고른 곳은 다시 추천할 때도 유지돼요."}</p>
 
       {id==="HK"&&<MacauDayTrip/>}
       <nav className="day-jump" aria-label="일차 바로가기">
@@ -129,9 +154,9 @@ function BoardInner({ regionId }: { regionId?: string }) {
           <div key={d.date} id={`day-${di + 1}`} className="day-card">
             <div className="between" style={{ width: "100%" }}>
               <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
-              <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>
+              {!preview && <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>}
             </div>
-            <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
+            {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
               <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>
                 {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
               </select>
@@ -143,12 +168,12 @@ function BoardInner({ regionId }: { regionId?: string }) {
               </select>
               <label className="small"><input type="checkbox" checked={d.dessert ?? false} onChange={(e) => setDay(di, { dessert: e.target.checked })} /> 디저트 추가</label>
             </div>
-            <p className="xs muted">설정을 바꾼 뒤 일정 다시 추천을 누르면 선택하지 않은 칸에 반영돼요.</p></details>
+            <p className="xs muted">설정을 바꾼 뒤 일정 다시 추천을 누르면 선택하지 않은 칸에 반영돼요.</p></details>}
             {slotsForDay(d, q).map((k) => {
               const c = d.cells[k];
               const p = c.v && !isSpecial(c.v) ? byId(c.v) : undefined;
 
-              return <BoardCell key={k} k={k} p={p} cls={`board-cell slot-${slotKind(k, c.v)} ${c.lock ? "locked" : ""}`} onClick={() => setPick({ di, slot: k })}>
+              return <BoardCell key={k} k={k} p={p} cls={`board-cell slot-${slotKind(k, c.v)} ${c.lock ? "locked" : ""}`} onClick={preview ? undefined : () => setPick({ di, slot: k })}>
                 <span className="v">
                   {c.cont ? <span className="muted">{cellLabel(c.v)} · 계속</span> : <span className={isSpecial(c.v) ? "muted" : ""}>{!c.v && (k === "야간" || k === "디저트") ? "추천 후보 보강 필요 · 직접 선택 가능" : cellLabel(c.v)}</span>}
                   {p?.dining?.cuisine && !c.cont && <span className="xs faint">{p.dining.cuisine}</span>}
@@ -256,11 +281,11 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
 }
 
 /** 일정판 한 칸: 장소가 정해진 칸은 구간 이름 → 사진 → 장소 이름 순서로 크게 보여 준다 */
-function BoardCell({ k, p, cls, onClick, children }: { k: string; p?: PlaceV1; cls: string; onClick: () => void; children: React.ReactNode }) {
+function BoardCell({ k, p, cls, onClick, children }: { k: string; p?: PlaceV1; cls: string; onClick?: () => void; children: React.ReactNode }) {
   const ref = useThumbRef();
   const img = usePlaceImage(p ?? NO_PLACE, ref);
-  if (!p) return <button type="button" className={cls} onClick={onClick}><span className="k">{k}</span>{children}</button>;
-  return <button ref={ref as unknown as React.RefObject<HTMLButtonElement>} type="button" className={`${cls} rich`} onClick={onClick}>
+  if (!p) return <button type="button" className={cls} disabled={!onClick} onClick={onClick}><span className="k">{k}</span>{children}</button>;
+  return <button ref={ref as unknown as React.RefObject<HTMLButtonElement>} type="button" className={`${cls} rich`} disabled={!onClick} onClick={onClick}>
     <span className="k">{k}</span>
     <PlaceThumb p={p} img={img} size="wide" creditLine />
     <span className="rich-row">{children}</span>
