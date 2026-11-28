@@ -35,6 +35,7 @@ async function fetchMonth(destination, month) {
     market: "kr",
     sorting: "price",
     one_way: "false",
+    direct: "true",
     limit: "1000",
     token: TOKEN,
   });

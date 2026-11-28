@@ -84,3 +84,8 @@ npm run build
 실제 식당 메뉴·동행 편의시설과 숙소 청결·객실 정책의 근거를 보강하고, 부족한 권역으로 확장합니다. 항공편 시간·숙소 위치 확정 후의 동선 재계산도 남아 있습니다. 무료 호스팅에도 용량·상용 이용 조건이 있으므로 유료 전환을 임의로 활성화하지 않습니다.
 
 추가 근거: `docs/implementation-v3.md`, `docs/data-contract.md`, `docs/pilot-sources.md`, `docs/dining-and-selection.md`, `docs/verification.md`.
+
+### 직항 항공 경비
+- 기본 항공 경비와 항공편 모달은 인천발 왕복에서 출국·귀국 양쪽 경유 수가 모두 0인 행만 사용합니다. 빈 경유 수는 직항으로 취급하지 않습니다.
+- 수집 Worker의 새 일별 직항 합계는 `agg/flight-direct/`에 저장합니다. 앱은 `flightMode: "nonstop"`이 없는 요약에서 항공을 읽지 않지만 숙소는 계속 사용합니다.
+- 오프라인용 `src/data/directFlightReference.json`은 공개 수집본(`/flight-latest`)을 `node scripts/build-direct-flight-reference.mjs <snapshot.json>`으로 다시 걸러 생성합니다. 출발월 표본이 없으면 다른 달의 직항만 참고로 표시하고, 직항 표본 자체가 없으면 가격 미확인입니다. 외부 검색 링크는 그대로입니다.

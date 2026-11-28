@@ -32,7 +32,7 @@ function months(now) {
   return out;
 }
 async function fetchMonth(token, destination, month) {
-  const p = new URLSearchParams({ origin: ORIGIN, ...(destination ? { destination } : {}), departure_at: month, currency: "krw", market: "kr", sorting: "price", one_way: "false", limit: "1000", token });
+  const p = new URLSearchParams({ origin: ORIGIN, ...(destination ? { destination } : {}), departure_at: month, currency: "krw", market: "kr", sorting: "price", one_way: "false", direct: "true", limit: "1000", token });
   try {
     const res = await fetch(`https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${p}`, { signal: AbortSignal.timeout(20000) });
     const body = await res.json().catch(() => ({}));
@@ -75,7 +75,7 @@ async function getJson(env, key) {
   return v ? JSON.parse(v) : null;
 }
 async function addFlightAgg(env, now, result) {
-  const key = `agg/flight/${ymd(now)}`;
+  const key = `agg/flight-direct/${ymd(now)}`;
   await env.DATA.put(key, JSON.stringify(mergeFlightAgg(await getJson(env, key), result)), { expirationTtl: AGG_TTL });
 }
 async function addHotelAgg(env, now, rows) {
@@ -86,9 +86,15 @@ async function rebuildSummary(env, now) {
   const fd = [], hd = [];
   for (let i = 0; i < SUMMARY_DAYS; i++) {
     const d = ymd(new Date(now.getTime() - i * 864e5));
-    const [a, b] = await Promise.all([getJson(env, `agg/flight/${d}`), getJson(env, `agg/hotel/${d}`)]);
+    const [a, b] = await Promise.all([getJson(env, `agg/flight-direct/${d}`), getJson(env, `agg/hotel/${d}`)]);
     if (a) fd.push(a);
     if (b) hd.push(b);
+  }
+  if (!fd.length) {
+    // 첫 직항 집계 전에는 기존 합계 대신 원본 한 회차를 다시 거른다.
+    const key = await env.DATA.get("flight-latest-key");
+    const raw = key ? await getJson(env, key) : null;
+    if (raw && now.getTime() - Date.parse(raw.collectedAt) < SUMMARY_DAYS * 864e5) fd.push(mergeFlightAgg(null, raw));
   }
   const ext = await getJson(env, "hotels-ext");
   const relaxed = Object.entries(ext?.regions ?? {}).filter(([, r]) => r.relaxed).map(([id]) => id);
@@ -307,7 +313,7 @@ export default {
         const fl = await env.DATA.list({ prefix: `flight-prices/${date}_` });
         let fa = null;
         for (const k of fl.keys) fa = mergeFlightAgg(fa, await getJson(env, k.name));
-        if (fa) await env.DATA.put(`agg/flight/${date}`, JSON.stringify(fa), { expirationTtl: AGG_TTL });
+        if (fa) await env.DATA.put(`agg/flight-direct/${date}`, JSON.stringify(fa), { expirationTtl: AGG_TTL });
         const hl = await env.DATA.list({ prefix: `hotel-rates/${date}/` });
         let ha = null;
         for (const k of hl.keys) ha = mergeHotelAgg(ha, (await getJson(env, k.name)).rows);

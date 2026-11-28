@@ -110,8 +110,9 @@ test("미식 자료가 없는 권역은 기존 볼거리 점수로 평가하고 
   assert.equal(row.diningFit?.share, 0);
   assert.equal(row.top.length, 1);
   const expected = (row.top[0].score + row.weather.adj) * (1 - Math.min(0.5, row.flightHours! * 2 / (6 * 24)));
-  // 이 권역·고정 입력은 기존 정적 가격/날씨 자료 미확인 감점이 없다.
-  assert.ok(Math.abs(row.score - expected) < 1e-10);
+  // 미식 자료 유무와 별개인 직항 가격 미확인 보정은 그대로 적용한다.
+  const priceFactor = row.stay.flightKrw == null ? 0.9 : 1;
+  assert.ok(Math.abs(row.score - expected * priceFactor) < 1e-10);
 });
 
 test("미식 점수 구성: 수량 상한, 음식 종류·대표 메뉴 중복, 가격 분포, 확인 중 제외", () => {

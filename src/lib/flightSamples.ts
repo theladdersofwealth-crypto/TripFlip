@@ -3,6 +3,7 @@
 // 이 여행지·출발월의 실제 항공편 예시(항공사·출발/귀국 시각·경유·가격)를 꺼낸다.
 // 경비 계산에는 쓰지 않는다. "경비의 항공 값이 어떤 표에서 나왔는지" 보여 주는 용도.
 import { flightCodes } from "@/lib/livePrices";
+import { isDirectRoundTrip } from "./directFlightRows.mjs";
 
 const BASE = "https://tripflip-collector.ohysky0127.workers.dev";
 
@@ -61,18 +62,21 @@ export function pickSamples(snap: Snapshot, regionKey: string, startDate: string
   const want = new Set(codes ? [codes.airport, codes.city] : []);
   const rows: Row[] = [];
   if (codes) {
-    rows.push(...(snap.routes?.[codes.airport]?.months?.[month] ?? []));
-    rows.push(...(snap.world?.months?.[month] ?? []).filter((r) => want.has(r[0])));
+    const specific = snap.routes?.[codes.airport]?.months?.[month];
+    const world = snap.world?.months?.[month];
+    if (Array.isArray(specific)) rows.push(...specific);
+    if (Array.isArray(world)) rows.push(...world.filter((r) => Array.isArray(r) && want.has(r[0])));
   }
   const seen = new Set<string>();
   const list: FlightSample[] = [];
   for (const r of rows) {
+    if (!isDirectRoundTrip(r)) continue;
     const [, dep, ret, krw, code, stops, retStops, minutes] = r;
     if (typeof krw !== "number" || krw <= 0 || typeof dep !== "string" || typeof ret !== "string" || !dep || !ret) continue;
     const id = `${dep}|${ret}|${code}|${krw}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    list.push({ airline: airlineName(code), airlineCode: code, depart: dep.slice(0, 16), ret: ret.slice(0, 16), stops: stops ?? 0, retStops: retStops ?? 0, minutes: typeof minutes === "number" && minutes > 0 ? minutes : null, krw, gap: Math.abs(day(dep) - day(startDate)) + Math.abs(day(ret) - day(endDate)) });
+    list.push({ airline: airlineName(code), airlineCode: code, depart: dep.slice(0, 16), ret: ret.slice(0, 16), stops, retStops, minutes: typeof minutes === "number" && minutes > 0 ? minutes : null, krw, gap: Math.abs(day(dep) - day(startDate)) + Math.abs(day(ret) - day(endDate)) });
   }
   const cheapest = list.reduce<FlightSample | null>((a, b) => (!a || b.krw < a.krw ? b : a), null);
   const near = [...list].sort((a, b) => a.gap - b.gap || a.krw - b.krw).slice(0, limit);

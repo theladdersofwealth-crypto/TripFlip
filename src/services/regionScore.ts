@@ -5,10 +5,10 @@ import { WORLD_PLACES, WORLD_REGIONS } from "@/data/worldV1";
 import { applyWikiBoost } from "@/data/wikiBoost";
 import { openDuring } from "@/data/seasonal";
 import { WORLD_WEATHER, WORLD_WEATHER_SOURCE } from "@/data/worldWeather";
-import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FLIGHT_ESTIMATED, FLIGHT_KRW, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD, KRW_PER_USD } from "@/data/worldPrices";
+import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD, KRW_PER_USD } from "@/data/worldPrices";
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
-import { liveFlightKrw, liveHotelPrices, liveSummary } from "@/lib/livePrices";
+import { liveFlightKrw, liveHotelPrices, liveSummary, staticFlightInfo } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
@@ -193,7 +193,7 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const level = COUNTRY_PRICE_LEVEL[region.country];
   const foodPerDayUsd = level == null ? null : FOOD_USD_US * level;
   const liveFlight = liveFlightKrw(key, q.startDate);
-  const flightKrw = liveFlight ?? FLIGHT_KRW[key] ?? null;
+  const flightKrw = liveFlight ?? staticFlightInfo(key, q.startDate)?.krw ?? null;
   const priceSource = { flight: liveFlight != null ? "live" as const : "static" as const, hotel: liveHotelPrices(key) ? "live" as const : "static" as const, updatedAt: liveSummary()?.updatedAt ?? null };
   const usd = hotelNightUsd != null && foodPerDayUsd != null ? hotelNightUsd * rooms / people + foodPerDayUsd : null;
   const partyTotalKrw = hotelNightUsd != null && foodPerDayUsd != null && flightKrw != null && days >= 2
@@ -403,7 +403,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     // 미확인 감점(형님 11/24): 항공·숙소·날씨 중 실제 자료 없이 추정한 칸 하나당 10%, 최대 30%. 제외하지는 않는다.
     const key = PILOT_TWIN_OF[region.id] ?? region.id;
     const unknown = [
-      base.stay.flightKrw == null || (base.stay.priceSource.flight !== "live" && FLIGHT_ESTIMATED.has(key)) ? "항공" : "",
+      base.stay.flightKrw == null ? "항공" : "",
       base.stay.hotelNightUsd == null || (base.stay.priceSource.hotel !== "live" && hotelEstimated(key)) ? "숙소" : "",
       weather.judge === "미확인" ? "날씨" : "",
     ].filter(Boolean);

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { REGIONS_V1 } from "../src/data/regionsV1";
-import { FLIGHT_KRW } from "../src/data/worldPrices";
-import { liveFlightKrw, liveHotelPrices, setLiveSummary } from "../src/lib/livePrices";
+import { liveFlightKrw, liveHotelPrices, setLiveSummary, staticFlightInfo } from "../src/lib/livePrices";
 import type { LiveSummary } from "../src/lib/livePrices";
 import { estimateTripCost } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
@@ -14,13 +13,21 @@ const q: RegionQuery = { startDate: "2027-01-07", endDate: "2027-01-10", adults:
 const NT = REGIONS_V1.find((r) => r.id === "NT")!;
 
 test("수집 회차 합계 → 평균가 요약", () => {
-  const snap = (p: number) => ({ world: { months: { "2027-01": [["NHA", "", "", p], ["NHA", "", "", p + 50000]] } }, routes: {} });
+  const snap = (p: number) => ({ world: { months: { "2027-01": [
+    ["NHA", "2027-01-07", "2027-01-10", p, "KE", 0, 0],
+    ["NHA", "2027-01-07", "2027-01-10", p + 50000, "KE", 0, 0],
+    ["NHA", "2027-01-07", "2027-01-10", 30000, "KE", 1, 0],
+    ["NHA", "2027-01-07", "2027-01-10", 30000, "KE", 0, 1],
+    ["PRG", "2027-01-07", "2027-01-10", 30000, "KE", 0, null],
+  ] } }, routes: {} });
   const day = mergeFlightAgg(mergeFlightAgg(null, snap(200000)), snap(300000));
   const hotel = mergeHotelAgg(mergeHotelAgg(null, [["NT", "k1", "2026-11-24", 40], ["NT", "k2", "2026-11-24", null]]), [["NT", "k1", "2026-12-10", 60]]);
   const s = buildSummary([day], [hotel], new Date("2026-11-10T00:00:00Z"));
   assert.deepEqual(s.flights.NHA["2027-01"], [250000, 2]);
   assert.deepEqual(s.hotels.NT, [[50, 2, "k1"]]);
   assert.equal(s.v, 2);
+  assert.equal(s.flightMode, "nonstop");
+  assert.equal(s.flights.PRG, undefined);
   assert.equal(s.counts.flightSnapshots, 2);
 });
 
@@ -28,11 +35,15 @@ test("평균가가 있으면 예상 경비에 쓰고, 없으면 앱 자료로 �
   setLiveSummary(null);
   const before = estimateTripCost(NT, q);
   assert.equal(before.priceSource.flight, "static");
-  assert.equal(before.flightKrw, FLIGHT_KRW["vie-nhatrang"]);
+  assert.equal(before.flightKrw, staticFlightInfo("vie-nhatrang", q.startDate)?.krw);
 
   const live: LiveSummary = { v: 2, updatedAt: "2026-11-10T02:15:00Z", windowDays: 14, days: { flight: 3, hotel: 3 }, counts: { flightSnapshots: 9, hotelBatches: 66 },
     flights: { NHA: { "2027-01": [389000, 9], "2026-12": [245000, 9] } },
     hotels: { NT: [30, 40, 50, 60, 70, 80].map((usd) => [usd, 3] as [number, number]) } };
+  setLiveSummary(live);
+  assert.equal(liveFlightKrw("vie-nhatrang", q.startDate), null, "구버전 경유 혼합 집계는 제외");
+  assert.ok(liveHotelPrices("vie-nhatrang"), "숙소 자료는 계속 사용");
+  live.flightMode = "nonstop";
   setLiveSummary(live);
   assert.equal(liveFlightKrw("vie-nhatrang", "2027-01-07"), 389000);
   assert.equal(liveFlightKrw("vie-nhatrang", "2027-09-01"), 317000);
@@ -56,4 +67,19 @@ test("숙소 목록이 없는 권역도 숙소 수준에 따라 1박 가격이 �
   const cheap = estimateTripCost(world, { ...q, stay: "가성비" }).hotelNightUsd!;
   const high = estimateTripCost(world, { ...q, stay: "하이엔드" }).hotelNightUsd!;
   assert.ok(high > cheap * 3, `${cheap} → ${high}`);
+});
+
+test("직항 수집 표본이 없으면 혼합 구버전 가격이나 거리 추정값으로 채우지 않는다", async () => {
+  const { ALL_REGIONS } = await import("../src/services/regionScore");
+  const prague = ALL_REGIONS.find((r) => r.id === "cze-prague") ?? ALL_REGIONS.find((r) => r.airportCode === "prg")!;
+  assert.ok(prague);
+  const legacy: LiveSummary = { v: 2, updatedAt: "2026-11-28", windowDays: 14, days: { flight: 1, hotel: 0 },
+    counts: { flightSnapshots: 1, hotelBatches: 0 }, flights: { PRG: { "2027-05": [910000, 1] } }, hotels: {} };
+  try {
+    setLiveSummary(legacy);
+    const fare = estimateTripCost(prague, { ...q, startDate: "2027-05-13", endDate: "2027-05-17", totalBudgetKrw: 2000000 });
+    assert.equal(fare.flightKrw, null);
+    assert.equal(fare.partyTotalKrw, null);
+    assert.equal(fare.budgetStatus, "unknown");
+  } finally { setLiveSummary(null); }
 });

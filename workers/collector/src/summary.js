@@ -1,4 +1,5 @@
 // 평균가 계산 (순수 함수, node 로 시험 가능)
+import { isDirectRoundTrip } from "../../../src/lib/directFlightRows.mjs";
 export const SUMMARY_DAYS = 14;
 
 // 한 번 수집분: 도착 도시 × 출발월 최저가 → 날짜별 [합, 횟수]
@@ -10,18 +11,15 @@ export function mergeFlightAgg(agg, result) {
     m[0] += price; m[1]++;
   };
   const mins = {};
-  for (const [month, rows] of Object.entries(result.world?.months ?? {})) {
-    if (!Array.isArray(rows)) continue;
-    for (const [dest, , , price] of rows) if (typeof price === "number" && price > 0) {
-      const d = (mins[dest] ??= {});
-      d[month] = Math.min(d[month] ?? Infinity, price);
-    }
-  }
-  for (const route of Object.values(result.routes ?? {})) for (const [month, rows] of Object.entries(route.months ?? {})) {
-    if (!Array.isArray(rows)) continue;
-    for (const [dest, , , price] of rows) if (typeof price === "number" && price > 0) {
-      const d = (mins[dest] ??= {});
-      d[month] = Math.min(d[month] ?? Infinity, price);
+  for (const source of [result.world, ...Object.values(result.routes ?? {})]) {
+    for (const [month, rows] of Object.entries(source?.months ?? {})) {
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        if (!isDirectRoundTrip(row) || row[1].slice(0, 7) !== month) continue;
+        const [dest, , , price] = row;
+        const d = (mins[dest] ??= {});
+        d[month] = Math.min(d[month] ?? Infinity, price);
+      }
     }
   }
   for (const [dest, ms] of Object.entries(mins)) for (const [month, price] of Object.entries(ms)) add(dest, month, price);
@@ -71,12 +69,13 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
   for (const list of Object.values(hotels)) list.sort((a, b) => a[0] - b[0]);
   return {
     v: 2,
+    flightMode: "nonstop",
     relaxed, // 숙소 기준을 낮춘 권역 id (앱이 알림)
     relaxedRule: relaxedLabel,
     updatedAt: now.toISOString(),
     windowDays: SUMMARY_DAYS,
     days: { flight: flightDays.length, hotel: hotelDays.length },
-    source: { flight: "Travelpayouts 인천발 왕복 최저가(최근 48시간 검색 캐시), 수집 회차별 도착도시·출발월 최저가의 평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },
+    source: { flight: "Travelpayouts 인천발 직항 왕복 최저가(최근 48시간 검색 캐시), 수집 회차별 도착도시·출발월 최저가의 평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },
     counts: { flightSnapshots: snapshots, hotelBatches: batches },
     flights, // 도착 도시코드 → { "YYYY-MM": [원, 표본수] }
     hotels, // 권역(시범 5곳은 NT·HK·OS·DN·PQ, 나머지는 권역 id) → [[USD, 표본수, 숙소 키]] 숙소별 평균, 싼 순. 숙소 목록은 수집 때 4.5점·후기 300개 이상만 담음
