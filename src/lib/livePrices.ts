@@ -1,8 +1,9 @@
 "use client";
 // 수집 서버(tripflip-collector)가 매번 다시 계산하는 최근 평균가를 앱이 열릴 때 읽어 온다.
-// 못 읽으면(오프라인·서버 오류) 앱에 들어 있는 10/31 자료(worldPrices·worldHotels)를 그대로 쓴다.
+// 오프라인이면 직항 확인 스냅샷과 기존 숙소 자료로 돌아간다.
 import { useEffect, useState } from "react";
 import { WORLD_REGIONS } from "@/data/worldV1";
+import directFlightReference from "@/data/directFlightReference.json";
 
 export const SUMMARY_URL = "https://tripflip-collector.ohysky0127.workers.dev/summary";
 const CACHE_KEY = "tripflip:live-prices:v1";
@@ -18,6 +19,7 @@ export interface LiveSummary {
   /** 권역(시범 5곳 NT·HK·OS·DN·PQ, 나머지는 권역 id) → [[USD, 표본수]] 숙소별 평균, 싼 순. 품질 기준 통과 숙소만 */
   hotels: Record<string, [number, number, string?][]>;
   v?: number;
+  flightMode?: "nonstop";
   /** 숙소 기준을 낮춘 권역 id와 그 기준 문구 */
   relaxed?: string[];
   relaxedRule?: string;
@@ -50,21 +52,28 @@ export function flightCodes(regionKey: string): { airport: string; city: string 
 
 /** 경비에 넣은 항공 값이 무엇인지: 출발월 최저가 평균(month) 또는 수집된 달들의 중간값(median) */
 export interface LiveFlightInfo { krw: number; basis: "month" | "median"; month: string | null; samples: number }
-
-/** 인천발 1인 왕복 최저가의 최근 평균(원). 출발월 값이 있으면 그 달, 없으면 수집된 달들의 중간값 */
-export function liveFlightInfo(regionKey: string, startDate?: string): LiveFlightInfo | null {
+type FlightMonths = Record<string, Record<string, readonly number[]>>;
+function nonstopInfo(data: FlightMonths, regionKey: string, startDate?: string): LiveFlightInfo | null {
   const codes = flightCodes(regionKey);
-  const months = codes && live?.flights[codes.city];
-  if (!months) return null;
+  if (!codes) return null;
+  const months = Object.fromEntries(Object.entries({ ...data[codes.airport], ...data[codes.city] }).filter(([, v]) =>
+    Array.isArray(v) && Number.isFinite(v[0]) && v[0] > 0 && Number.isInteger(v[1]) && v[1] > 0));
   const m = startDate?.slice(0, 7);
   if (m && months[m]) return { krw: months[m][0], basis: "month", month: m, samples: months[m][1] };
   const vals = Object.values(months).map((v) => v[0]);
   return vals.length ? { krw: Math.round(median(vals) / 1000) * 1000, basis: "median", month: null, samples: Object.values(months).reduce((s, v) => s + v[1], 0) } : null;
 }
-
+export function liveFlightInfo(regionKey: string, startDate?: string): LiveFlightInfo | null {
+  // 기존 캐시에는 경유가 섞였을 수 있으므로 숙소만 계속 읽는다.
+  return live?.flightMode === "nonstop" ? nonstopInfo(live.flights, regionKey, startDate) : null;
+}
 export function liveFlightKrw(regionKey: string, startDate?: string): number | null {
   return liveFlightInfo(regionKey, startDate)?.krw ?? null;
 }
+export function staticFlightInfo(regionKey: string, startDate?: string): LiveFlightInfo | null {
+  return nonstopInfo(directFlightReference.flights, regionKey, startDate);
+}
+export const STATIC_FLIGHT_COLLECTED_AT = directFlightReference.collectedAt;
 
 /** 권역의 품질 기준(총점 4.5↑·리뷰 300↑) 통과 숙소 1박 평균 최저가(USD), 싼 순. 5곳 미만이면 null */
 export function liveHotelPrices(regionKey: string): number[] | null {
@@ -106,7 +115,7 @@ export function useLivePrices(): number {
       setLiveSummary(cached.data);
       setVersion((v) => v + 1);
     }
-    if (cached && Date.now() - cached.at < FRESH_MS) return;
+    if (cached?.data.flightMode === "nonstop" && Date.now() - cached.at < FRESH_MS) return;
     request ??= fetch(SUMMARY_URL, { signal: AbortSignal.timeout(6000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: LiveSummary | null) => {

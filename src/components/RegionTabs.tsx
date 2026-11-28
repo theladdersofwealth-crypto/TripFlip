@@ -49,7 +49,7 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
     <section className="book-card">
       <div className="row"><Icon name="plane" size={20} /><b>항공</b></div>
       <button type="button" className="cost-row" onClick={() => setOpen("flight")}>
-        <span>1인 왕복 <b>{s.flightKrw != null ? `약 ${man(s.flightKrw)}` : "미확인"}</b><small>항공사·시간 보기</small></span><Icon name="next" size={16} />
+        <span>1인 직항 왕복 <b>{s.flightKrw != null ? `약 ${man(s.flightKrw)}` : "미확인"}</b><small>항공사·시간 보기</small></span><Icon name="next" size={16} />
       </button>
       <a className="btn btn-teal btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>아고다 항공 <BookingAffiliateBadge /> <Icon name="link" /></a>
       {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
