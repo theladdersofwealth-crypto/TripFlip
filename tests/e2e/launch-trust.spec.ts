@@ -45,10 +45,15 @@ test("가격 미확인 예산은 별도 후보로 열고 소계를 보여준다"
     sessionStorage.setItem("tripflip.flow.question-preview", JSON.stringify({ q, progress: { slide: 1, answered: ["when", "who", "budget"] } }));
   }, { ...guestSeed, totalBudgetKrw: 10000000, budgetMode: "cap" });
   await page.goto("/results?preview=1");
-  await expect(page.locator(".rank-card")).toHaveCount(0);
   const pending = page.getByRole("region", { name: "예산 확인 필요" });
-  await expect(pending.getByRole("button")).toHaveCount(3);
-  await pending.getByRole("button").first().click();
+  await expect(pending.getByRole("heading")).toHaveText("예산 확인 필요 · 3곳");
+  await expect(pending.getByText(/출발월 직항 기준가/)).toHaveCount(1);
+  const cards = pending.getByRole("article");
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(cards.locator(".rank-hero-name")).toHaveCount(3);
+  await expect(cards.locator(".rank-pill")).toHaveText(Array(3).fill("여행지 후보"));
+  await expect(cards.locator(".rank-match")).toHaveCount(0);
+  await cards.first().getByRole("button", { name: /자세히 보기/ }).click();
   const details = page.getByRole("region", { name: "비회원 여행지 상세" });
   await expect(details.getByText(/1인 숙소·식비 소계.*항공 미포함/)).toBeVisible();
 });
