@@ -103,8 +103,15 @@ test("미식 볼거리 0곳인 파리·상하이도 확인됨 식당으로 추�
   }
 });
 
-test("미식 자료가 없는 권역은 기존 볼거리 점수로 평가하고 별도 감점을 붙이지 않는다", () => {
-  const row = scoreRegions(query).find((r) => r.region.id === "gre-athens")!;
+test("미식 자료가 없는 권역은 기존 볼거리 점수로 평가하고 별도 감점을 붙이지 않는다", (t) => {
+  const region = "gre-athens";
+  const confirmed = ALL_PLACES.map((place, index) => ({ place, index }))
+    .filter(({ place }) => place.region === region && place.dining?.mapRecord?.status === "confirmed");
+  t.after(() => confirmed.forEach(({ place, index }) => { ALL_PLACES[index] = place; }));
+  confirmed.forEach(({ place, index }) => {
+    ALL_PLACES[index] = { ...place, dining: { ...place.dining!, mapRecord: undefined } };
+  });
+  const row = scoreRegions(query).find((r) => r.region.id === region)!;
   assert.equal(row.status, "ranked");
   assert.equal(row.diningFit?.score, null);
   assert.equal(row.diningFit?.share, 0);

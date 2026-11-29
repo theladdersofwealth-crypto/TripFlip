@@ -24,6 +24,7 @@ export function withMapDining(places: PlaceV1[]): PlaceV1[] {
     ...pendingDining.map((row) => ({ ...row, status: "pending" as const })),
   ];
   for (const row of rows) {
+    const publicSource = "verification" in row && row.verification === "public-source";
     const index = indexById.get(row.id);
     const existing = index == null ? undefined : merged[index];
     const kind = row.kind === "cafe" ? "cafe" : "restaurant";
@@ -39,11 +40,12 @@ export function withMapDining(places: PlaceV1[]): PlaceV1[] {
       ...place,
       dining: {
         kind, styles: row.styles, cuisine: row.cuisine, address: null,
-        source: row.status === "confirmed" ? "구글 지도 존재·영업 확인 자료" : "구글 지도 확인 중 자료",
+        source: row.status === "confirmed" ? (publicSource ? "공개 출처 확인 자료" : "구글 지도 존재·영업 확인 자료") : "구글 지도 확인 중 자료",
         sourceUrl: row.sourceUrl,
         checkedAt: row.checkedAt, license: null, website: null,
         mapRecord: {
           status: row.status,
+          ...(publicSource && { verification: "public-source" as const }),
           nameLocal: row.nameLocal, nameEn: row.nameEn, nameKo: row.nameKo,
           area: row.area ?? null,
           signature: row.signature, priceLevel: row.priceLevel,

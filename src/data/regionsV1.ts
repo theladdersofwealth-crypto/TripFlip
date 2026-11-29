@@ -58,6 +58,7 @@ export interface PlaceV1 {
     website: string | null;
     mapRecord?: {
       status: "confirmed" | "pending";
+      verification?: "public-source";
       nameLocal: string;
       nameEn: string;
       nameKo: string | null;
