@@ -25,7 +25,7 @@ test("비회원은 1~3위만 보이고 4위부터 흐리며, 로그인하면 전
   await expect(open).toHaveCount(3);
   await expect(open.locator(".rank-pill")).toHaveText([/^🏆 1위 추천/, /^2위 추천/, /^3위 추천/]);
   for (const name of await open.locator(".rank-hero-name").allTextContents()) expect(name).not.toContain("○");
-  await expect(open.locator(".rank-brief b").first()).toContainText(/1인 평균 (약 [\d,]+만원|경비 미확인)/);
+  await expect(open.locator(".rank-brief b").first()).toContainText(/1인 예상 경비 (약 [\d,]+만원|미확인)/);
   // 4위부터: 가짜 카드만, 실제 이름은 DOM에 없다
   const hidden = page.locator(".guest-blur .rank-card");
   await expect(hidden.first().locator(".rank-pill")).toHaveText("4위 추천");

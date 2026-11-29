@@ -49,6 +49,7 @@ const clearLegacyAdminKey = () => {
 export default function AdminPage() {
   const [key, setKey] = useState("");
   const sessionToken = useRef<string | null>(null);
+  const deniedToken = useRef<string | null>(null);
   const [accountLoaded, setAccountLoaded] = useState(false);
   const [days, setDays] = useState(30);
   const todayKst = kst(Date.now()).slice(0, 10);
@@ -74,14 +75,25 @@ export default function AdminPage() {
     setLoading(false);
     setTab("stats");
   }, []);
-  const invalidKey = useCallback(() => reset("관리자 권한이 없거나 세션이 만료됐어요. 운영자 구글 계정으로 다시 로그인해 주세요."), [reset]);
+  const invalidKey = useCallback(() => {
+    if (!key || sessionToken.current !== key || deniedToken.current === key) return;
+    // Invalidate this session synchronously before outstanding requests can commit results.
+    deniedToken.current = key;
+    setKey("");
+    reset("관리자 권한이 없거나 세션이 만료됐어요. 운영자 구글 계정으로 다시 로그인해 주세요.");
+  }, [key, reset]);
 
   useEffect(() => {
     clearLegacyAdminKey();
     setNoTrack(store.get(NO_TRACK_KEY) === "1");
     const update = () => {
       const token = loadAuth()?.token ?? "";
-      if (sessionToken.current !== token) { sessionToken.current = token; reset(); setKey(token); }
+      if (sessionToken.current !== token) {
+        sessionToken.current = token;
+        deniedToken.current = null;
+        reset();
+        setKey(token);
+      }
       setAccountLoaded(true);
     };
     const onStorage = (e: StorageEvent) => { if (e.key === AUTH_KEY || e.key === null) update(); };
@@ -98,21 +110,22 @@ export default function AdminPage() {
     if (!key) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const isCurrent = () => !signal.aborted && sessionToken.current === key && deniedToken.current !== key;
     setLoading(true);
     setError("");
     setData(null);
     fetch(`${STATS_URL}/stats?${rangeQuery}`, { headers: { authorization: `Bearer ${key}` }, cache: "no-store", signal })
       .then(async (res) => {
-        if (signal.aborted || sessionToken.current !== key) return;
+        if (!isCurrent()) return;
         if (res.status === 401) { invalidKey(); return; }
         if (!res.ok) throw new Error(String(res.status));
         const j = (await res.json()) as Stats;
         if (j.ok !== true || !Array.isArray(j.daily) || !Array.isArray(j.regions) || !j.funnel) throw new Error("Invalid stats");
         if (rangeQuery.startsWith("from=") && new URLSearchParams(rangeQuery).get("to") !== j.to) throw new Error("Range unavailable");
-        if (!signal.aborted && sessionToken.current === key) { setData(j); setDataRange(rangeQuery); setVerified(true); }
+        if (isCurrent()) { setData(j); setDataRange(rangeQuery); setVerified(true); }
       })
-      .catch(() => { if (!signal.aborted) setError("통계 서버에 연결하지 못했어요. 다시 시도해 주세요."); })
-      .finally(() => { if (!signal.aborted) setLoading(false); });
+      .catch(() => { if (isCurrent()) setError("통계 서버에 연결하지 못했어요. 다시 시도해 주세요."); })
+      .finally(() => { if (isCurrent()) setLoading(false); });
     return () => controller.abort();
   }, [key, rangeQuery, revision, invalidKey]);
 

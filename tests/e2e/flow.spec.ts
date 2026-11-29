@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { SavedPlan } from "../../src/lib/flow";
+import { regionBookingHref } from "../../src/lib/regionRoutes";
 
 async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -186,7 +187,14 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await noHorizontalOverflow(page);
   await expect(page.locator(".rank-card .rank-brief").first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("results-brief.png") });
-  await page.locator(".rank-card").filter({ hasText: "나트랑" }).getByRole("link", { name: /^자세히 보기/ }).click();
+  const recommendedDetail = page.locator(".rank-card").first().getByRole("link", { name: /^자세히 보기/ });
+  const recommendedHref = await recommendedDetail.getAttribute("href");
+  expect(recommendedHref).toMatch(/^\/r\/[^?]+\?tab=/);
+  await recommendedDetail.click();
+  await expect(page).toHaveURL(new URL(recommendedHref!, page.url()).href);
+  await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
+  // Use the pilot region for assertions about its specific itinerary and booking providers.
+  await page.goto(regionBookingHref("NT"));
   await expect(page).toHaveURL(/\/r\/NT\?tab=/);
   await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "나트랑", exact: true })).toBeVisible();
@@ -262,7 +270,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("항공 선호", { exact: true }).selectOption("lowcost");
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
   const flight = new URL(await page.getByRole("link", { name: "스카이스캐너", exact: true }).getAttribute("href") ?? "");
-  const cj = new URL(await page.getByRole("link", { name: "아고다 검색", exact: true }).getAttribute("href") ?? "");
+  const cj = new URL(await page.getByRole("link", { name: /^아고다 검색(?: 제휴)?$/ }).getAttribute("href") ?? "");
   expect(cj.hostname).toBe("www.tkqlhce.com"); // CJ 딥링크로 감싼 아고다
   const hotel = new URL(cj.searchParams.get("url") ?? "");
   expect(flight.searchParams.get("adultsv2")).toBe("4");

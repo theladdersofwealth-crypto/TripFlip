@@ -3,6 +3,7 @@ import test from "node:test";
 import { DINING_CATALOG, DINING_PLACES } from "../src/data/dining";
 import verifiedDining from "../src/data/verifiedDining.json";
 import pendingDining from "../src/data/pendingDining.json";
+import sourceReview from "../data/dining-review-2026-11-29.json";
 import { diningMapUrl } from "../src/components/DiningMapDetails";
 import { ALL_PLACES, ALL_REGIONS, isMealPlace } from "../src/services/regionScore";
 import { candidates, diningDistance, emptyBoard, evaluate } from "../src/services/planner";
@@ -48,7 +49,7 @@ test("시내 식당의 거리는 기존 섬 좌표 대신 출처 확인한 도�
 
 test("지도 확인 식당은 실제 권역에 연결되고 미확인 연락처와 자동 동선용 좌표는 가져오지 않는다", () => {
   const imported = ALL_PLACES.filter((place) => place.dining?.mapRecord?.status === "confirmed");
-  assert.equal(imported.length, 1010);
+  assert.equal(imported.length, 1010 + sourceReview.filter(({ decision }) => decision === "confirmed").length);
   assert.equal(new Set(imported.map((place) => place.id)).size, imported.length);
   assert.equal(imported.filter((place) => place.dining?.sourceUrl == null).length, 497);
   const regions = new Set(ALL_REGIONS.map((region) => region.id));
@@ -66,6 +67,41 @@ test("지도 확인 식당은 실제 권역에 연결되고 미확인 연락처�
       assert.equal(place.lat, undefined);
       assert.equal(place.lon, undefined);
       assert.ok(isMealPlace(place));
+    }
+  }
+});
+
+test("12권역 재검수는 공개 출처가 확인된 업장만 올리고 보류·제외는 앱에 넣지 않는다", () => {
+  const base = verifiedDining.slice(0, 1010);
+  const reviewed = verifiedDining.slice(1010);
+  const rowById = new Map(reviewed.map((row) => [row.id, row]));
+  const originalUrls = new Set([...base, ...pendingDining].map((row) => row.sourceUrl));
+  assert.equal(sourceReview.length, 143);
+  assert.equal(new Set(sourceReview.map((row) => row.id)).size, 143);
+  assert.equal(new Set(reviewed.map((row) => row.sourceUrl)).size, reviewed.length);
+  for (const check of sourceReview) {
+    const row = rowById.get(check.id);
+    if (check.decision !== "confirmed") {
+      assert.equal(row, undefined);
+      assert.ok(!pendingDining.some((p) => p.id === check.id));
+      continue;
+    }
+    assert.ok(row?.sourceUrl);
+    assert.equal(row.region, check.region);
+    assert.equal(row.sourceUrl, check.reviewSourceUrl);
+    assert.ok(!originalUrls.has(row.sourceUrl));
+    assert.equal(row.checkedAt, "2026-11-29");
+    assert.ok("verification" in row && row.verification === "public-source");
+    assert.ok(!Object.keys(row).some((key) => /phone|address|hours|rating|review|photo/i.test(key)));
+    assert.ok(!row.cuisine.includes("미쉐린"));
+    const place = ALL_PLACES.find((p) => p.id === row.id);
+    assert.equal(place?.dining?.source, "공개 출처 확인 자료");
+    assert.equal(place?.dining?.mapRecord?.verification, "public-source");
+    const guide = DINING_PLACES.find((p) => p.id === row.id);
+    if (guide) {
+      assert.equal(place?.lat, guide.lat);
+      assert.equal(place?.lon, guide.lon);
+      assert.equal(place?.dining?.mapRecord?.guideSource?.url, guide.dining?.sourceUrl);
     }
   }
 });
@@ -328,7 +364,7 @@ test("4묶음 자료는 확인된 시안·샤먼·타이난 28곳만 추가한�
 });
 
 test("5묶음은 검수 통과 100곳만 담고 파스테이스 드 벨렝의 기존 ID를 보존한다", () => {
-  const rows = verifiedDining.slice(910);
+  const rows = verifiedDining.slice(910, 1010);
   const counts = { "ita-florence": 20, "por-lisbon": 23, "aus-melbourne": 17, "uni-lasvegas": 23, "cam-siemreap": 17 };
   assert.equal(rows.length, 100);
   assert.deepEqual([...new Set(rows.map(({ region }) => region))].sort(), Object.keys(counts).sort());

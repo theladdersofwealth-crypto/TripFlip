@@ -15,6 +15,7 @@ test("운영자 소셜 세션으로만 관리자 조회가 열리고 계정 전�
   await page.route("**/plans", (route) => route.fulfill({ json: { ok: true, plans: [] } }));
   let health: 200 | 503 = 503;
   let memberStatus: 200 | 401 = 200;
+  let finishPendingStats: (() => void) | undefined;
   let deletes = 0;
   let protectedAccount = true;
   await page.route("**/stats?*", async (route) => {
@@ -23,12 +24,15 @@ test("운영자 소셜 세션으로만 관리자 조회가 열리고 계정 전�
     const from = query.get("from") ?? "2026-11-21", to = query.get("to") ?? "2026-11-27";
     const days = Number(query.get("days") ?? 2);
     const status = header === "Bearer fixture-admin" ? health : 401;
+    const pending = memberStatus === 401 ? finishPendingStats : undefined;
+    if (pending) await new Promise((resolve) => setTimeout(resolve, 500));
     await route.fulfill({ status, json: status === 200 ? {
       ok: true, days, today: "2026-11-27", from, to, totalVisitors: 10,
       periodVisitors: 8, members: { total: 1, today: 0, activeToday: 0 },
       daily: [{ day: "2026-11-27", visitors: 4, views: 7, newVisitors: 2, steps: {} }],
       funnel: { visit: 8, outbound: 1 }, searchAreas: [], regions: [],
-    } : { ok: false } });
+    } : { ok: false } }).catch((error) => { if (!pending) throw error; });
+    pending?.();
   });
   await page.route("**/users?days=*", (route) => route.fulfill({ status: memberStatus, json: { ok: memberStatus === 200, users: [member] } }));
   await page.route("**/user?id=fixture-user*", (route) => {
@@ -82,8 +86,12 @@ test("운영자 소셜 세션으로만 관리자 조회가 열리고 계정 전�
   expect(await page.evaluate(() => localStorage.getItem("tripflip:admin-key") === null && !document.cookie.includes("tf_admin="))).toBe(true);
 
   memberStatus = 401;
+  const pendingStats = new Promise<void>((resolve) => { finishPendingStats = resolve; });
   await page.getByRole("button", { name: "새로고침", exact: true }).click();
   await expect(page.getByRole("heading", { name: "관리자 로그인" })).toBeVisible();
+  await pendingStats;
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page.getByRole("heading", { name: "트립플립 운영 현황" })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("alert")).toContainText("권한이 없거나");
   memberStatus = 200;
   await page.reload();
