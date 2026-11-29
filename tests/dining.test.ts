@@ -6,7 +6,8 @@ import pendingDining from "../src/data/pendingDining.json";
 import sourceReview from "../data/dining-review-2026-11-29.json";
 import { diningMapUrl } from "../src/components/DiningMapDetails";
 import { ALL_PLACES, ALL_REGIONS, isMealPlace } from "../src/services/regionScore";
-import { candidates, diningDistance, emptyBoard, evaluate } from "../src/services/planner";
+import { byId, candidates, cellLabel, diningDistance, emptyBoard, evaluate, optimize, toDayPlan } from "../src/services/planner";
+import savedDiningLookup from "../src/data/savedDiningLookup.json";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
 test("식당 후보에는 출처·이용 조건을 남기고 미확인 품질·편의시설을 만들지 않는다", () => {
@@ -76,24 +77,37 @@ test("12권역 재검수는 공개 출처가 확인된 업장만 올리고 보�
   const reviewed = verifiedDining.slice(1010);
   const rowById = new Map(reviewed.map((row) => [row.id, row]));
   const originalUrls = new Set([...base, ...pendingDining].map((row) => row.sourceUrl));
+  assert.equal(base.length, 1010);
+  assert.equal(reviewed.length, 80);
   assert.equal(sourceReview.length, 143);
   assert.equal(new Set(sourceReview.map((row) => row.id)).size, 143);
   assert.equal(new Set(reviewed.map((row) => row.sourceUrl)).size, reviewed.length);
   for (const check of sourceReview) {
     const row = rowById.get(check.id);
     if (check.decision !== "confirmed") {
+      assert.equal(check.status, "확인 중");
+      assert.ok(check.reason.length > 0);
       assert.equal(row, undefined);
       assert.ok(!pendingDining.some((p) => p.id === check.id));
+      if (check.id.startsWith("verified-dining-")) {
+        assert.ok(!ALL_PLACES.some((p) => p.id === check.id));
+      } else {
+        assert.equal(ALL_PLACES.find((p) => p.id === check.id)?.dining?.mapRecord, undefined);
+      }
       continue;
     }
+    assert.equal(check.status, "확인됨");
     assert.ok(row?.sourceUrl);
+    assert.ok(row.sourceUrl.startsWith("https://"));
+    assert.ok(!row.sourceUrl.includes("zhlzh.mofcom.gov.cn"));
+    assert.ok(!row.sourceUrl.endsWith("/restaurants"));
     assert.equal(row.region, check.region);
     assert.equal(row.sourceUrl, check.reviewSourceUrl);
     assert.ok(!originalUrls.has(row.sourceUrl));
     assert.equal(row.checkedAt, "2026-11-29");
     assert.ok("verification" in row && row.verification === "public-source");
     assert.ok(!Object.keys(row).some((key) => /phone|address|hours|rating|review|photo/i.test(key)));
-    assert.ok(!row.cuisine.includes("미쉐린"));
+    assert.ok(!/미쉐린|[123]스타|그린스타|비브 구르망|노자호|유래|창업|선정|백년/.test(row.cuisine));
     const place = ALL_PLACES.find((p) => p.id === row.id);
     assert.equal(place?.dining?.source, "공개 출처 확인 자료");
     assert.equal(place?.dining?.mapRecord?.verification, "public-source");
@@ -384,4 +398,30 @@ test("5묶음은 검수 통과 100곳만 담고 파스테이스 드 벨렝의 �
   assert.equal(original[0].en, "Pastéis de Belém");
   assert.equal(original[0].dining?.mapRecord?.status, "confirmed");
   assert.equal(rows.filter(({ id }) => id.startsWith("verified-dining-")).length, 99);
+});
+
+test("retired dining remains resolvable on saved plans without becoming a candidate", () => {
+  assert.equal(savedDiningLookup.length, 16);
+  assert.equal(new Set(savedDiningLookup.map(({ id }) => id)).size, 16);
+  for (const row of savedDiningLookup) {
+    const current = ALL_PLACES.find(({ id }) => id === row.id);
+    assert.equal(cellLabel(row.id), current?.name ?? row.name);
+    assert.equal(byId(row.id)?.dining?.mapRecord, undefined);
+  }
+  const id = "verified-dining-chi-xiamen-537126f87ed9";
+  const row = savedDiningLookup.find((place) => place.id === id)!;
+  assert.ok(row?.name);
+  assert.ok(!ALL_PLACES.some((place) => place.id === id));
+  const q: Parameters<typeof emptyBoard>[1] = {
+    startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
+    elders: false, pet: false, main: "미식", subs: [], interests: ["미식"],
+    perDay: 2, price: "상관없음", stay: "가심비",
+  };
+  const board = emptyBoard(row.region, q);
+  const lunch = "점심";
+  board.days[1].cells[lunch] = { v: id, lock: true };
+  const restored = optimize(JSON.parse(JSON.stringify(board)), row.region, q).days[1];
+  assert.deepEqual(restored.cells[lunch], { v: id, lock: true });
+  assert.equal(toDayPlan(restored, 2).meals?.[lunch]?.name, row.name);
+  assert.ok(!candidates(row.region, lunch, q, restored).some(({ p }) => p.id === id));
 });
