@@ -7,6 +7,7 @@ import Link from "next/link";
 import { EsimoaBookingCard } from "@/components/EsimoaBookingCard";
 import { Icon } from "@/components/Icon";
 import { currentAccount, loadBoard, loadPrefs, planState, savePlan, saveQuery, useFlowQuery } from "@/lib/flow";
+import { downloadPlan } from "@/lib/planDownload";
 import { syncPlans } from "@/lib/planSync";
 import type { SavedPlan } from "@/lib/flow";
 import { roomEstimate } from "@/lib/travelParty";
@@ -32,6 +33,7 @@ export default function BookPage() {
   const [rooms, setRooms] = useState<number | null | undefined>(undefined);
   const [flightPreference, setFlightPreference] = useState<NonNullable<SavedPlan["flightPreference"]>>("any");
   const [error, setError] = useState("");
+  const [failedPlan, setFailedPlan] = useState<SavedPlan | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   if (!q) return null;
   if (!r) return <main className="container page"><p className="muted">지역을 찾을 수 없어요.</p></main>;
@@ -51,7 +53,15 @@ export default function BookPage() {
   };
   const save = async () => {
     const plan = makePlan();
-    if (!savePlan(plan)) { setError(currentAccount() && !currentAccount()?.uid ? "계정 확인 중이에요. 잠시 뒤 다시 눌러 주세요." : "이 브라우저에 저장하지 못했어요. 파일로 내려받아 보관해 주세요."); return; }
+    const account = currentAccount();
+    const acctPending = account != null && !account.uid;
+    if (!savePlan(plan)) {
+      setFailedPlan(acctPending ? null : plan);
+      setError(acctPending ? "계정 확인 중이에요. 잠시 뒤 다시 눌러 주세요." : "이 브라우저에 저장하지 못했어요. 파일로 내려받아 보관해 주세요.");
+      return;
+    }
+    setFailedPlan(null);
+    setError("");
     saveQuery(nextQuery);
     track("save", id);
     if (currentAccount()) {
@@ -122,6 +132,7 @@ export default function BookPage() {
     <Link href="/guide#booking" className="xs link-btn">예약 안내</Link>
     {estimate.budgetStatus === "over" && <p role="status" className="small" style={{ color: "var(--danger)" }}>현재 선택은 입력한 전체 예산을 넘는 것으로 추정돼요.</p>}
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}
+    {failedPlan && <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => downloadPlan(failedPlan)}>계획 파일 내려받기 (JSON)</button>}
     {saving && <p role="status" className="small" style={{ fontWeight: 700 }}>{saving}</p>}
     <div className="sticky-cta stack" style={{ marginTop: 12 }}><button className="btn btn-primary btn-lg btn-block" onClick={save} disabled={!!saving}>일정과 함께 내 여행에 저장</button></div>
   </main>;

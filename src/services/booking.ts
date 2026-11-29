@@ -1,4 +1,4 @@
-import type { RegionV1 } from "@/data/regionsV1";
+import type { PlaceV1, RegionV1 } from "@/data/regionsV1";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
 import { childBandOf, membersOf, roomEstimate } from "@/lib/travelParty";
 import { bookingDates, calendarDays } from "@/lib/travelDates";
@@ -146,3 +146,14 @@ export function klookHotelStayUrl(name: string, q: RegionQuery) {
   return klookHotelDetailUrl(name, { startDate: q.startDate, endDate: q.endDate, adults: q.adults, children: q.children.length, rooms: roomEstimate(q).rooms });
 }
 export const klookStayPrefilled = (region: RegionV1) => klookHotelPrefilled(region.id);
+
+/** 지도 검색은 좌표가 있으면 좌표를, 없으면 주소나 권역명을 함께 전달한다. */
+export function placeMapUrl(p: PlaceV1, regionSearchName?: string): string {
+  const name = (p.dining?.mapRecord?.nameLocal || p.en || p.name).trim();
+  const extra = (p.dining?.address || regionSearchName || "").trim();
+  const query = p.lat != null && p.lon != null
+    ? `${p.lat},${p.lon}`
+    : extra && !name.toLowerCase().includes(extra.toLowerCase())
+      ? `${name} ${extra}` : name;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}

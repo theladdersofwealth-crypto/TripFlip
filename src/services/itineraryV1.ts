@@ -170,7 +170,14 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs): TimeRow[] {
   const food = day.slots.filter((s) => isFood(s.place)).map((s) => s.place);
   const meal = (title: "점심" | "저녁", near = "동선 주변 식당 · 영업·메뉴 확인 필요") => {
     const restaurant = day.meals ? day.meals[title] : food.shift();
-    rows.push({ time: toTime(t), end: toTime(t + 60), kind: "meal", title: restaurant ? `${title} · ${restaurant.name}` : `${title} · 식당 미정`, sub: restaurant ? restaurant.dining && restaurant.lat == null ? "주소만 등록된 후보 · 위치·이동시간·영업 확인 필요" : "추천 후보 · 운영시간·편의시설 확인 필요" : near });
+    const mealSub = !restaurant
+      ? near
+      : restaurant.dining && restaurant.lat == null
+        ? restaurant.dining.mapRecord
+          ? `${restaurant.dining.mapRecord.area ? `${restaurant.dining.mapRecord.area} · ` : ""}좌표 미등록 후보 · 위치·이동시간·영업 확인 필요`
+          : "주소만 등록된 후보 · 위치·이동시간·영업 확인 필요"
+        : "추천 후보 · 운영시간·편의시설 확인 필요";
+    rows.push({ time: toTime(t), end: toTime(t + 60), kind: "meal", title: restaurant ? `${title} · ${restaurant.name}` : `${title} · 식당 미정`, sub: mealSub });
     t += 60;
     if (title === "점심") lunch = true;
     else dinner = true;

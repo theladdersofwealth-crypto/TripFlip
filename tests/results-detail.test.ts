@@ -6,7 +6,7 @@ beforeEach((t) => { (t as TestContext).mock.timers.enable({ apis: ["Date"], now:
 import { pickSamples, airlineName } from "../src/lib/flightSamples";
 import { themeHighlights } from "../src/services/regionScore";
 import { HOTEL_KO } from "../src/data/hotelKo";
-import { hotelCandidates, STAY_TIERS } from "../src/services/booking";
+import { hotelCandidates, placeMapUrl, STAY_TIERS } from "../src/services/booking";
 import { ALL_REGIONS } from "../src/services/regionScore";
 import type { PlaceV1 } from "../src/data/regionsV1";
 
@@ -91,4 +91,13 @@ test("항공·숙소·날씨 추정 칸 하나당 10% 감점, 사유를 남긴�
   assert.ok(est, "추정 권역 사유 없음");
   const known = rs.find((r) => r.region.id === "OS");
   assert.ok(known && !known.flags.some((f) => f.includes("추정값이라")));
+});
+
+test("장소 구글 지도 링크는 좌표가 있으면 좌표를, 없으면 주소나 도시명을 함께 전달한다", () => {
+  const base = { id: "p1", region: "fra-paris", name: "구시가지", en: "Old Town", concepts: ["관광"], tags: [], travel: "미확인", penalty: 0, grade: "A" } as PlaceV1;
+  assert.equal(new URL(placeMapUrl({ ...base, lat: 48.8566, lon: 2.3522 }, "Paris")).searchParams.get("query"), "48.8566,2.3522");
+  assert.equal(new URL(placeMapUrl(base, "Paris")).searchParams.get("query"), "Old Town Paris");
+  assert.equal(new URL(placeMapUrl({ ...base, en: "Paris Opera" }, "Paris")).searchParams.get("query"), "Paris Opera");
+  const withAddr = { ...base, en: "Lotus Restaurant", dining: { kind: "restaurant" as const, styles: [], cuisine: "현지식", address: "12 Tran Phu, Nha Trang", source: "Wikivoyage", sourceUrl: null, checkedAt: "2026-11-04", license: "CC-BY-SA-4.0", website: null } };
+  assert.equal(new URL(placeMapUrl(withAddr, "Nha Trang")).searchParams.get("query"), "Lotus Restaurant 12 Tran Phu, Nha Trang");
 });
