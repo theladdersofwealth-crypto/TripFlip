@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_IMAGES } from "@/data/placeImages";
 import { REGIONS_V1 } from "@/data/regionsV1";
+import { WORLD_REGIONS } from "@/data/worldV1";
 import { cachedCommons, commonsPhoto, type CommonsPhoto } from "@/lib/commonsPhoto";
 
 export interface ThumbInfo { src: string; credit: string; link?: string; licenseUrl?: string }
@@ -15,7 +16,11 @@ const FALLBACK: Record<string, [string, string]> = {
 const fallbackOf = (p: PlaceV1): [string, string] => p.dining ? FALLBACK[p.dining.kind === "cafe" ? "cafe" : "food"] : FALLBACK[p.concepts[0] ?? "관광"] ?? FALLBACK.관광;
 /** 자동 조회 대상: 영문명이 있는 S·A 명소(식당 제외 — 엉뚱한 사진 위험) */
 const autoTarget = (p: PlaceV1) => !p.dining && (p.grade === "S" || p.grade === "A") && !!p.en && /[a-z]/i.test(p.en);
-const areaOf = (p: PlaceV1) => REGIONS_V1.find((r) => r.id === p.region)?.searchName ?? "";
+const REGION_SEARCH_NAME = new Map<string, string>([
+  ...WORLD_REGIONS.map((r): [string, string] => [r.id, r.searchName]),
+  ...REGIONS_V1.map((r): [string, string] => [r.id, r.searchName]),
+]);
+export const areaOf = (p: Pick<PlaceV1, "region">) => REGION_SEARCH_NAME.get(p.region) ?? "";
 
 const fromCommons = (c: CommonsPhoto): ThumbInfo => ({ src: c.src, credit: `사진: ${c.artist} · ${c.license} · 위키미디어 공용`, link: c.page, licenseUrl: c.licenseUrl });
 // 사진이 실제로 안 뜬(로드 실패) 경우 출처 줄도 숨기려고 기억해 둔다

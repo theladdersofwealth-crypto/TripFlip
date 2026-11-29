@@ -15,7 +15,7 @@ import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { KRW_PER_USD } from "@/data/worldPrices";
 import { track } from "@/lib/analytics";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -25,7 +25,6 @@ export type RegionTab = "예약" | "일정" | "관광지" | "음식점";
 export const REGION_TABS: RegionTab[] = ["예약", "일정", "관광지", "음식점"];
 
 const man = (krw: number) => `${Math.round(krw / 10000).toLocaleString()}만원`;
-const mapUrl = (p: PlaceV1) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null && p.lon != null ? `${p.lat},${p.lon}` : p.en || p.name)}`;
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 const aff = { target: "_blank", rel: "noopener noreferrer sponsored" } as const;
 
@@ -101,7 +100,7 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
 }
 
 const GRADE_CLS: Record<string, string> = { S: "gS", A: "gA", B: "gB", C: "gC", D: "gC" };
-function PlaceRow({ p, food }: { p: PlaceV1; food?: boolean }) {
+function PlaceRow({ p, food, regionSearchName }: { p: PlaceV1; food?: boolean; regionSearchName?: string }) {
   const [open, setOpen] = useState(false);
   const attr = PLACE_ATTRS[p.id];
   const mapRecord = food ? p.dining?.mapRecord : undefined;
@@ -122,7 +121,7 @@ function PlaceRow({ p, food }: { p: PlaceV1; food?: boolean }) {
       {food && <div>평점·가격·영업시간: 미확인{p.dining?.source ? ` (출처 ${p.dining.source})` : ""}</div>}
       {p.en && p.en !== p.name && <div className="faint">{p.en}</div>}
       <ThumbCredit img={img} />
-      <a href={mapUrl(p)} {...ext} style={{ color: "var(--teal-dark)", fontWeight: 700 }}>구글 지도에서 보기 ›</a>
+      <a href={placeMapUrl(p, regionSearchName)} {...ext} style={{ color: "var(--teal-dark)", fontWeight: 700 }}>구글 지도에서 보기 ›</a>
     </>}</div>}
   </div>;
 }
@@ -157,7 +156,7 @@ export function SightsTab({ r }: { r: RegionResult }) {
       <div className="row-wrap" style={{ margin: "12px 0 10px" }}>
         {(["전체", ...concepts] as const).map((c) => <button key={c} type="button" className={`chip-btn ${filter === c ? "on" : ""}`} onClick={() => { setFilter(c); setShown(15); }}>{c}</button>)}
       </div>
-      <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} />)}</div>
+      <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} regionSearchName={r.region.searchName} />)}</div>
       {list.length > shown && <button type="button" className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShown(shown + 15)}>더 보기 ({list.length - shown}곳)</button>}
       <p className="xs faint" style={{ marginTop: 10 }}>사진은 위키미디어 공용(작가·라이선스는 상세 보기)이고, 없는 곳은 색 블록으로 보여요. 등급은 AI 추정이에요. 이동시간은 거점에서 직선거리로 잡은 구간이라 실제와 달라요.</p>
     </>}
@@ -171,7 +170,7 @@ export function FoodTab({ r }: { r: RegionResult }) {
   if (!list.length) return <p className="empty-tab">🍽<br />이 지역 음식점은 준비 중이에요<br /><span className="xs muted">관광지 탭에서 먼저 둘러보세요</span></p>;
   return <div style={{ marginTop: 14 }}>
     <p className="note-box xs">가격대는 참고용이에요. 실제 가격과 영업시간은 방문 전에 확인해 주세요.</p>
-    <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} food={!!p.dining} />)}</div>
+    <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} food={!!p.dining} regionSearchName={r.region.searchName} />)}</div>
     {list.length > shown && <button type="button" className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShown(shown + 15)}>더 보기 ({list.length - shown}곳)</button>}
   </div>;
 }

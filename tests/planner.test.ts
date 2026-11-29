@@ -75,3 +75,29 @@ test("조식 선택이 시작시간에 반영되고 출국일에 저녁 관광�
     assert.ok(late.every((r) => !r.end || r.end >= r.time));
   } finally { delete PLACE_ATTRS["short-stop"]; }
 });
+
+test("타임테이블 식사 안내 문구는 지도 확인 식당(좌표 미등록)과 가이드 주소 후보를 구분한다", () => {
+  const verifiedNoCoord: PlaceV1 = {
+    id: "verified-dining-test", region: "fra-paris", name: "부용 샤르티에", en: "Bouillon Chartier",
+    concepts: ["미식"], tags: ["로컬푸드"], travel: "위치 확인 필요", penalty: 0, grade: null,
+    dining: {
+      kind: "restaurant", styles: ["local"], cuisine: "프랑스 가정식", address: null,
+      source: "구글 지도 존재·영업 확인 자료", sourceUrl: null, checkedAt: "2026-11-26", license: null, website: null,
+      mapRecord: { status: "confirmed", nameLocal: "Bouillon Chartier", nameEn: "Bouillon Chartier", nameKo: "부용 샤르티에", area: "그랑 불바르", signature: [], priceLevel: "저", confidence: "확실" },
+    },
+  };
+  const guideAddressOnly: PlaceV1 = {
+    id: "guide-address-test", region: "NT", name: "가이드 식당", en: "Guide Restaurant",
+    concepts: ["미식"], tags: ["로컬푸드"], travel: "위치 확인 필요", penalty: 0, grade: null,
+    dining: {
+      kind: "restaurant", styles: ["local"], cuisine: "베트남식", address: "123 Tran Phu",
+      source: "Wikivoyage", sourceUrl: "https://en.wikivoyage.org/w/index.php?oldid=1", checkedAt: "2026-11-04", license: "CC-BY-SA-4.0", website: null,
+    },
+  };
+  const rows = buildTimetable({ day: 2, date: query.startDate, slots: [], fullDay: false, meals: { 점심: verifiedNoCoord, 저녁: guideAddressOnly } }, pref);
+  const lunch = rows.find((r) => r.title.startsWith("점심"))!;
+  const dinner = rows.find((r) => r.title.startsWith("저녁"))!;
+  assert.match(lunch.sub ?? "", /그랑 불바르 · 좌표 미등록 후보/);
+  assert.ok(!lunch.sub?.includes("주소만 등록된 후보"));
+  assert.match(dinner.sub ?? "", /주소만 등록된 후보/);
+});

@@ -13,7 +13,11 @@ const labelOf = (m: TravelMember) => m.name || RELATIONS.find((r) => r.value ===
 
 export function PartyEditor({ members, onChange }: { members: TravelMember[]; onChange: (members: TravelMember[]) => void }) {
   const update = (id: string, change: Partial<TravelMember>) => onChange(members.map((m) => m.id === id ? { ...m, ...change } : m));
-  const ageChange = (value: string) => value === "" ? null : Math.min(120, Math.max(0, Math.floor(Number(value))));
+  const ageChange = (value: string) => {
+    if (value.trim() === "") return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(120, Math.max(0, Math.floor(n))) : null;
+  };
   const add = (relationship: TravelMember["relationship"]) => {
     if (members.length >= 20) return;
     onChange([...members, { id: crypto.randomUUID(), name: RELATIONS.find((r) => r.value === relationship)!.label, relationship, age: null, mobility: "standard", stroller: false, preferences: [] }]);
