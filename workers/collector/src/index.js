@@ -7,6 +7,7 @@
 // - 잠긴 읽기(헤더 x-read-key 또는 &k= = 시크릿 READ_KEY): /list?prefix=..., /get?key=..., /hotel-rates?date=YYYY-MM-DD, /wiki-pageviews, /discover
 import HOTELS from "./hotels.json";
 import WIKI from "./wiki-titles.json";
+import { flightCollectionScope } from "./flight-scope.js";
 import { buildSummary, mergeFlightAgg, mergeHotelAgg, SUMMARY_DAYS } from "./summary.js";
 import TARGETS from "./discover-targets.json";
 import TA_HINTS from "./ta-hints.json";
@@ -15,8 +16,6 @@ import { RELAXED, discoverRegion, discoverBySearch } from "./discover.js";
 
 const FIELDS = ["destination", "departure_at", "return_at", "price", "airline", "transfers", "return_transfers", "duration"];
 const ORIGIN = "ICN";
-const DESTS = { HKG: "홍콩", KIX: "오사카", DAD: "다낭", CXR: "나트랑", PQC: "푸꾸옥" };
-const MONTHS_AHEAD = 6;
 const AHEAD_DAYS = [14, 30, 60];
 const BATCH = 40; // 묶음당 숙소 요청 수 (재시도 포함 외부 요청 50회 이하)
 const START_MIN = 30; // 00:30 UTC(09:30 KST)부터
@@ -26,11 +25,6 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const ymd = (d) => d.toISOString().slice(0, 10);
 
 // ---------- 항공권 ----------
-function months(now) {
-  const out = [];
-  for (let i = 0; i < MONTHS_AHEAD; i++) out.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1)).toISOString().slice(0, 7));
-  return out;
-}
 async function fetchMonth(token, destination, month) {
   const p = new URLSearchParams({ origin: ORIGIN, ...(destination ? { destination } : {}), departure_at: month, currency: "krw", market: "kr", sorting: "price", one_way: "false", direct: "true", limit: "1000", token });
   try {
@@ -44,17 +38,17 @@ async function fetchMonth(token, destination, month) {
 }
 async function collectFlights(env, now) {
   if (!env.TRAVELPAYOUTS_TOKEN) throw new Error("TRAVELPAYOUTS_TOKEN 없음");
-  const ms = months(now);
+  const { worldMonths, routes } = flightCollectionScope(now);
   const result = { collectedAt: now.toISOString(), source: "Travelpayouts Aviasales Data API (최근 48시간 검색 캐시)", origin: ORIGIN, currency: "KRW", fields: FIELDS, routes: {}, world: { months: {} } };
-  for (const [code, name] of Object.entries(DESTS)) {
+  for (const { airport: code, name, months } of routes) {
     const route = { name, months: {} };
-    for (const m of ms) {
+    for (const m of months) {
       const r = await fetchMonth(env.TRAVELPAYOUTS_TOKEN, code, m);
       route.months[m] = r.error ? { error: r.error } : r.rows;
     }
     result.routes[code] = route;
   }
-  for (const m of ms) {
+  for (const m of worldMonths) {
     const r = await fetchMonth(env.TRAVELPAYOUTS_TOKEN, null, m);
     result.world.months[m] = r.error ? { error: r.error } : r.rows;
   }
