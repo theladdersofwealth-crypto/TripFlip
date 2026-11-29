@@ -20,7 +20,7 @@ import { budgetManwon, perTravelerKrw } from "@/lib/travelBudget";
 import { coreInterests, membersOf } from "@/lib/travelParty";
 import { scoreRegions, tripDays } from "@/services/regionScore";
 import { normalizeTravelAreas, TRAVEL_AREAS } from "@/data/travelAreas";
-import { useLivePrices } from "@/lib/livePrices";
+import { retryLivePrices, useLivePriceStatus } from "@/lib/livePrices";
 import { useTripStore } from "@/store/TripStore";
 
 export default function ResultsPage() {
@@ -58,7 +58,7 @@ export default function ResultsPage() {
   };
   const q = shared === null || home === null ? null : (!shared.applied ? shared.q : null) ?? (draftPreview ? home.snapshot?.q : null) ?? own;
   const defaults = shared?.q && !shared.applied ? [] : draftPreview ? home?.snapshot?.defaults ?? [] : q ? confirmedDefaultLabels(q) : [];
-  const priceVersion = useLivePrices();
+  const { version: priceVersion, status: priceStatus } = useLivePriceStatus();
   const results = useMemo(() => (q ? scoreRegions(q) : []), [q, priceVersion]);
   // PC(넓은 화면): 왼쪽 추천 순위 + 오른쪽 권역 상세(예약·일정·관광지·음식점). 첫 화면 미리보기에서 고른 권역(?r=)부터 연다
   const wide = useWide();
@@ -115,6 +115,10 @@ export default function ResultsPage() {
           <Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
         </div>
       </div>
+      {priceStatus === "error" && <div className="card-soft small row-wrap" style={{ marginTop: 10 }}>
+        <p role="status">수집 가격을 불러오지 못했어요. 기존 자료가 있으면 그대로 보여드려요.</p>
+        <button type="button" className="btn btn-sm" onClick={retryLivePrices}>수집 가격 다시 불러오기</button>
+      </div>}
       {draftPreview&&<div className="card-soft stack" role="status" style={{marginTop:10}}><b>지금까지 고른 조건의 추천 미리보기</b><p className="small muted">여행지를 눌러 먼저 둘러보세요. 확정 전에는 기존 검색이 바뀌지 않아요.</p><div className="row-wrap"><button type="button" className="btn btn-primary btn-sm" onClick={confirmDraft}>이 조건으로 확정</button></div></div>}
       {defaults.length>0&&<div className="card-soft small" role="status" style={{marginTop:10}}><b>기본 조건으로 추천했어요</b><details><summary>적용된 기본값 보기</summary><p>{defaults.join(" · ")}</p></details></div>}
       {!!shared?.q&&!shared.applied && <div className="card-soft stack" role="status" style={{ marginTop: 10, gap: 8 }}>
