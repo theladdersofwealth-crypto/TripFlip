@@ -76,24 +76,37 @@ test("12권역 재검수는 공개 출처가 확인된 업장만 올리고 보�
   const reviewed = verifiedDining.slice(1010);
   const rowById = new Map(reviewed.map((row) => [row.id, row]));
   const originalUrls = new Set([...base, ...pendingDining].map((row) => row.sourceUrl));
+  assert.equal(base.length, 1010);
+  assert.equal(reviewed.length, 80);
   assert.equal(sourceReview.length, 143);
   assert.equal(new Set(sourceReview.map((row) => row.id)).size, 143);
   assert.equal(new Set(reviewed.map((row) => row.sourceUrl)).size, reviewed.length);
   for (const check of sourceReview) {
     const row = rowById.get(check.id);
     if (check.decision !== "confirmed") {
+      assert.equal(check.status, "확인 중");
+      assert.ok(check.reason.length > 0);
       assert.equal(row, undefined);
       assert.ok(!pendingDining.some((p) => p.id === check.id));
+      if (check.id.startsWith("verified-dining-")) {
+        assert.ok(!ALL_PLACES.some((p) => p.id === check.id));
+      } else {
+        assert.equal(ALL_PLACES.find((p) => p.id === check.id)?.dining?.mapRecord, undefined);
+      }
       continue;
     }
+    assert.equal(check.status, "확인됨");
     assert.ok(row?.sourceUrl);
+    assert.ok(row.sourceUrl.startsWith("https://"));
+    assert.ok(!row.sourceUrl.includes("zhlzh.mofcom.gov.cn"));
+    assert.ok(!row.sourceUrl.endsWith("/restaurants"));
     assert.equal(row.region, check.region);
     assert.equal(row.sourceUrl, check.reviewSourceUrl);
     assert.ok(!originalUrls.has(row.sourceUrl));
     assert.equal(row.checkedAt, "2026-11-29");
     assert.ok("verification" in row && row.verification === "public-source");
     assert.ok(!Object.keys(row).some((key) => /phone|address|hours|rating|review|photo/i.test(key)));
-    assert.ok(!row.cuisine.includes("미쉐린"));
+    assert.ok(!/미쉐린|[123]스타|그린스타|비브 구르망|노자호|유래|창업|선정|백년/.test(row.cuisine));
     const place = ALL_PLACES.find((p) => p.id === row.id);
     assert.equal(place?.dining?.source, "공개 출처 확인 자료");
     assert.equal(place?.dining?.mapRecord?.verification, "public-source");
