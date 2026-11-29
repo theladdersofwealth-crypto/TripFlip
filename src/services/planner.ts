@@ -3,6 +3,7 @@
 // 점수는 실측이 아니라 등급·동행 적합·이동·날씨·컨디션으로 낸 추정값이다.
 import { GRADE_SCORE } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/dining";
+import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
@@ -148,7 +149,11 @@ export function familyGrade(p: PlaceV1, q: RegionQuery) {
 // ---------- 후보 ----------
 export const placesOf = (regionId: string) => ALL_PLACES.filter((p) => p.region === regionId);
 // Preserve lookup of manually saved places; new Hong Kong candidates exclude Macau.
-export const byId = (id: string) => ALL_PLACES.find((p) => p.id === id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id);
+// Display-only fallback for already saved IDs; never add these to the recommendation catalog.
+const savedDiningById = new Map<string, PlaceV1>(savedDiningLookup.map((row) => [row.id, {
+  ...row, concepts: [], tags: [], travel: "", penalty: 0, grade: null,
+}]));
+export const byId = (id: string) => ALL_PLACES.find((p) => p.id === id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id) ?? savedDiningById.get(id);
 export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay) {
   const meal = slot === "점심" || slot === "저녁" || slot === "디저트";
   const normalize = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

@@ -6,7 +6,8 @@ import pendingDining from "../src/data/pendingDining.json";
 import sourceReview from "../data/dining-review-2026-11-29.json";
 import { diningMapUrl } from "../src/components/DiningMapDetails";
 import { ALL_PLACES, ALL_REGIONS, isMealPlace } from "../src/services/regionScore";
-import { candidates, diningDistance, emptyBoard, evaluate } from "../src/services/planner";
+import { byId, candidates, cellLabel, diningDistance, emptyBoard, evaluate, optimize, toDayPlan } from "../src/services/planner";
+import savedDiningLookup from "../src/data/savedDiningLookup.json";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
 test("식당 후보에는 출처·이용 조건을 남기고 미확인 품질·편의시설을 만들지 않는다", () => {
@@ -397,4 +398,30 @@ test("5묶음은 검수 통과 100곳만 담고 파스테이스 드 벨렝의 �
   assert.equal(original[0].en, "Pastéis de Belém");
   assert.equal(original[0].dining?.mapRecord?.status, "confirmed");
   assert.equal(rows.filter(({ id }) => id.startsWith("verified-dining-")).length, 99);
+});
+
+test("retired dining remains resolvable on saved plans without becoming a candidate", () => {
+  assert.equal(savedDiningLookup.length, 16);
+  assert.equal(new Set(savedDiningLookup.map(({ id }) => id)).size, 16);
+  for (const row of savedDiningLookup) {
+    const current = ALL_PLACES.find(({ id }) => id === row.id);
+    assert.equal(cellLabel(row.id), current?.name ?? row.name);
+    assert.equal(byId(row.id)?.dining?.mapRecord, undefined);
+  }
+  const id = "verified-dining-chi-xiamen-537126f87ed9";
+  const row = savedDiningLookup.find((place) => place.id === id)!;
+  assert.ok(row?.name);
+  assert.ok(!ALL_PLACES.some((place) => place.id === id));
+  const q: Parameters<typeof emptyBoard>[1] = {
+    startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
+    elders: false, pet: false, main: "미식", subs: [], interests: ["미식"],
+    perDay: 2, price: "상관없음", stay: "가심비",
+  };
+  const board = emptyBoard(row.region, q);
+  const lunch = "점심";
+  board.days[1].cells[lunch] = { v: id, lock: true };
+  const restored = optimize(JSON.parse(JSON.stringify(board)), row.region, q).days[1];
+  assert.deepEqual(restored.cells[lunch], { v: id, lock: true });
+  assert.equal(toDayPlan(restored, 2).meals?.[lunch]?.name, row.name);
+  assert.ok(!candidates(row.region, lunch, q, restored).some(({ p }) => p.id === id));
 });

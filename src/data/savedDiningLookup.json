@@ -1,0 +1,18 @@
+[
+  {"id":"verified-dining-chi-xiamen-537126f87ed9","region":"chi-xiamen","name":"1980 샤오러우쭝 중산로점","en":"1980 Shao Rou Zong (Zhongshan Road)"},
+  {"id":"verified-dining-chi-xiamen-99af1110d562","region":"chi-xiamen","name":"황쩌허 땅콩수프 중산로 본점","en":"Huangzehe Peanut Soup Shop"},
+  {"id":"verified-dining-chi-xiamen-a23be5ec2e8b","region":"chi-xiamen","name":"린자 민난차이 환도로점","en":"Linjia Minnan Cuisine (Huandao Road)"},
+  {"id":"verified-dining-chi-xiamen-d3ffa70c156a","region":"chi-xiamen","name":"자웨이 짜이톈 분식점","en":"Jiawei Zaitian Snack Shop"},
+  {"id":"verified-dining-chi-qingdao-ed2f9da74e2a","region":"chi-qingdao","name":"잔교 서점 카페","en":"Zhanqiao Bookstore Cafe"},
+  {"id":"verified-dining-chi-xian-ee32791e5ac2","region":"chi-xian","name":"퉁성샹 판좡 종루점","en":"Tongshengxiang Restaurant (Bell Tower)"},
+  {"id":"verified-dining-chi-xian-a19f5846a0b0","region":"chi-xian","name":"더파창 교자관 종루점","en":"Defachang Dumpling Restaurant (Bell Tower)"},
+  {"id":"verified-dining-chi-xian-7cf02e85b353","region":"chi-xian","name":"시안 판좡 동대가 본점","en":"Xi'an Restaurant (Dongdajie Main Branch)"},
+  {"id":"verified-dining-chi-xian-9fc6959bdce1","region":"chi-xian","name":"춘파성 판뎬 난위안먼점","en":"Chunfasheng Restaurant (Nanyuanmen)"},
+  {"id":"verified-dining-chi-sanya-613bffb6edc6","region":"chi-sanya","name":"싼야 제1시장","en":"Sanya First Market"},
+  {"id":"verified-dining-chi-sanya-6e30d87f0775","region":"chi-sanya","name":"하이리리 커피 톈야샤오전점","en":"HiNiNi Coffee (Tianya Town)"},
+  {"id":"pq-nightmarket","region":"PQ","name":"즈엉동 야시장","en":"Duong Dong Night Market"},
+  {"id":"verified-dining-PQ-dbcb38199be0","region":"PQ","name":"온더록 레스토랑","en":"On The Rock Restaurant"},
+  {"id":"verified-dining-ita-venice-687ae206cb95","region":"ita-venice","name":"파스티체리아 로사 살바","en":"Pasticceria Rosa Salva"},
+  {"id":"verified-dining-gre-athens-2ec393224de8","region":"gre-athens","name":"오 코스타스 수블라키","en":"Kostas Souvlaki"},
+  {"id":"verified-dining-gre-athens-e4f78a7c5d75","region":"gre-athens","name":"오 타나시스","en":"O Thanasis"}
+]
