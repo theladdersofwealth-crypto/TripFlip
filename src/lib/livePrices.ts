@@ -1,7 +1,7 @@
 "use client";
 // 수집 서버(tripflip-collector)가 매번 다시 계산하는 최근 평균가를 앱이 열릴 때 읽어 온다.
 // 오프라인이면 직항 확인 스냅샷과 기존 숙소 자료로 돌아간다.
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import directFlightReference from "@/data/directFlightReference.json";
 
@@ -26,9 +26,17 @@ export interface LiveSummary {
 }
 
 let live: LiveSummary | null = null;
-let request: Promise<LiveSummary | null> | null = null; // 화면을 옮겨도 한 번만 요청
+let request: Promise<void> | null = null;
+let fetchedAt: number | null = null;
+const isRecord = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object" && !Array.isArray(v);
+function isSummary(v: unknown): v is LiveSummary {
+  return isRecord(v) && v.v === 2 && isRecord(v.flights) && isRecord(v.hotels)
+    && Object.values(v.flights).every(isRecord)
+    && Object.values(v.hotels).every((rows) => Array.isArray(rows) && rows.every(Array.isArray))
+    && (v.relaxed == null || Array.isArray(v.relaxed));
+}
 export function setLiveSummary(s: LiveSummary | null) {
-  live = s && typeof s === "object" && s.v === 2 && s.flights && s.hotels ? s : null;
+  live = isSummary(s) ? s : null;
 }
 export function liveSummary() {
   return live;
@@ -107,34 +115,72 @@ export function relaxedNotice(regionKey: string): string | null {
 function readCache(): { at: number; data: LiveSummary } | null {
   try {
     const v = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
-    return v && typeof v.at === "number" && v.data ? v : null;
+    return v && Number.isFinite(v.at) && isSummary(v.data) ? v : null;
   } catch {
     return null;
   }
 }
 
-/** 최근 평균가를 불러오고, 바뀌면 숫자가 올라간다(useMemo 의존값으로 쓴다) */
-export function useLivePrices(): number {
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    const cached = readCache();
-    if (cached && !live) {
-      setLiveSummary(cached.data);
-      setVersion((v) => v + 1);
+
+type SummaryStatus = "idle" | "loading" | "ready" | "error";
+const initialState: { version: number; status: SummaryStatus } = { version: 0, status: "idle" };
+let state = initialState;
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+const getSnapshot = () => state;
+const getServerSnapshot = () => initialState;
+function publish(status: SummaryStatus, changed = false) {
+  if (state.status === status && !changed) return;
+  state = { status, version: state.version + Number(changed) };
+  listeners.forEach((listener) => listener());
+}
+
+function loadSummary() {
+  if (request) return request;
+  if (fetchedAt !== null && Date.now() - fetchedAt < FRESH_MS) return;
+  const cached = readCache();
+  if (cached && !live) {
+    setLiveSummary(cached.data);
+    const fresh = cached.data.flightMode === "nonstop" && Date.now() - cached.at < FRESH_MS;
+    if (fresh) fetchedAt = cached.at;
+    publish(fresh ? "ready" : state.status, true);
+    if (fresh) return;
+  }
+
+  // 진행 중인 요청만 공유한다. 실패하면 마지막으로 읽은 가격을 유지하고 다음 진입/버튼에서 재시도한다.
+  request = Promise.resolve().then(async () => {
+    try {
+      const response = await fetch(SUMMARY_URL, { signal: AbortSignal.timeout(6000), cache: "no-cache" });
+      const data: unknown = response.ok ? await response.json() : null;
+      if (!isSummary(data)) throw new Error("Price summary unavailable");
+      setLiveSummary(data);
+      fetchedAt = Date.now();
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: fetchedAt, data })); } catch {}
+      publish("ready", true);
+    } catch {
+      publish("error");
+    } finally {
+      request = null;
     }
-    if (cached?.data.flightMode === "nonstop" && Date.now() - cached.at < FRESH_MS) return;
-    request ??= fetch(SUMMARY_URL, { signal: AbortSignal.timeout(6000) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: LiveSummary | null) => {
-        if (!data) return null;
-        setLiveSummary(data);
-        if (live) try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data })); } catch {}
-        return live;
-      })
-      .catch(() => null);
-    request.then((data) => { if (alive && data) setVersion((v) => v + 1); });
-    return () => { alive = false; };
-  }, []);
-  return version;
+  });
+  publish("loading");
+  return request;
+}
+
+/** 최근 수집 가격의 상태와, 재계산에 쓸 버전 번호를 공유한다. */
+export function useLivePriceStatus() {
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  useEffect(() => { void loadSummary(); }, []);
+  return snapshot;
+}
+
+export function useLivePrices(): number {
+  return useLivePriceStatus().version;
+}
+
+export function retryLivePrices() {
+  if (state.status === "error") void loadSummary();
 }
