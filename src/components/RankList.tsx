@@ -72,18 +72,18 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 }
 
 /** 추천 순위 카드 목록. onSelect가 있으면(PC 2단) 페이지 이동 대신 오른쪽 상세를 바꾼다 */
-export function RankCards({ ranked, themes, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false }: { ranked: RegionResult[]; themes: { main: Concept; sub: Concept | null }; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean }) {
+export function RankCards({ ranked, themes, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false, pendingPrice = false }: { ranked: RegionResult[]; themes: { main: Concept; sub: Concept | null }; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean; pendingPrice?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
   const detailStyle = { color: "var(--teal-dark)", fontWeight: 700 };
   const detailLabel = <>자세히 보기 · {guest ? "추천 이유·예약" : "예약·일정·관광지·음식점"} <Icon name="next" size={16} /></>;
   return <>
         {ranked.map((r, i) => (
-          <article key={r.region.id} className={`rank-card reveal ${i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => go(r.region.id)}>
+          <article key={r.region.id} className={`rank-card reveal ${!pendingPrice && i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => go(r.region.id)}>
             <div className="rank-hero">
               <FlagBg country={r.region.country} en={r.region.searchName} fallback={heroBg(r.region.country)} />
               <div className="between" style={{ width: "100%" }}>
-                <span className="rank-pill">{i === 0 ? "🏆 " : ""}{r.rank}위 추천{r.weather.judge === "좋음" ? ` · ${r.weather.month}월 날씨 좋음` : ""}</span>
-                <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 매칭</span>
+                <span className="rank-pill">{pendingPrice ? "여행지 후보" : <>{i === 0 ? "🏆 " : ""}{r.rank}위 추천{r.weather.judge === "좋음" ? ` · ${r.weather.month}월 날씨 좋음` : ""}</>}</span>
+                {!pendingPrice && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 매칭</span>}
               </div>
               <div className="rank-hero-name">{r.region.name}</div>
               <div className="rank-hero-sub">{r.region.country} · {r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`} · 적합도 추정</div>
@@ -91,10 +91,10 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
             <ul className="reason-list" aria-label="테마별 추천 근거">
               {recommendationCardReasons(r, themes.main, themes.sub).map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
-            <div className="rank-brief">
+            {!pendingPrice && <div className="rank-brief">
               <b className="small">1인 예상 경비 {r.stay.totalKrw == null ? "미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>
               <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
-            </div>
+            </div>}
             {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted">1인 숙소·식비 약 {Math.round(r.stay.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 별도</span>}
             {r.stay.partyTotalKrw != null && <span className="xs muted">항공·숙소·식비 추정 · 교통·입장료·보험 별도</span>}
             {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원</span>}

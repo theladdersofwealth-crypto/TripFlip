@@ -169,14 +169,9 @@ export default function ResultsPage() {
         {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
       </div>}
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
-        <h2 className="bold">예산 확인 필요</h2>
-        <p className="small muted">{ranked.length ? "아래 후보는" : "가격 추정으로 예산 상한을 통과한 추천은 아직 없어요. 아래 후보는"} 예상 총경비를 확인하지 못했어요. 예산을 넘었다는 뜻은 아니에요.</p>
-        {pendingBudget.map((r) => {
-          const label = `${r.region.name} · ${r.stay.flightBasis !== "month" ? "출발월 직항가 미확인" : "총경비 미확인"}`;
-          return sharedPreview || !member
-            ? <button type="button" key={r.region.id} className="btn" onClick={() => open(r.region.id)}>{label}</button>
-            : <Link key={r.region.id} className="btn" href={regionBookingHref(r.region.id, draftPreview)}>{label} <Icon name="next" /></Link>;
-        })}
+        <h2 className="bold">예산 확인 필요 · {pendingBudget.length}곳</h2>
+        <p className="small muted">출발월 직항 기준가 등 경비 자료가 부족해 예산에 맞는지 확인하지 못했어요. 카드에서 여행지를 둘러볼 수 있어요.</p>
+        <RankCards ranked={pendingBudget} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={members.length} onOpen={open} guest={!member} previewOnly={sharedPreview} draftPreview={draftPreview} pendingPrice />
       </section>}
       </div>
       {split && picked && <aside className="pc-detail" aria-label="선택한 권역 상세"><RegionBoard id={picked} /></aside>}
