@@ -162,10 +162,10 @@ export default function ResultsPage() {
         }} />
       </section>}
       {!member && ranked.length > 0 ? <div className="stack">
-        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} guest previewOnly={sharedPreview} draftPreview={draftPreview} />
+        <RankCards ranked={ranked.slice(0, GUEST_OPEN)} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={membersOf(q).length} onOpen={open} guest previewOnly={sharedPreview} draftPreview={draftPreview} />
         {ranked.length > GUEST_OPEN && <GuestPreview count={ranked.length - GUEST_OPEN} startRank={GUEST_OPEN + 1} returnTo={draftPreview?"/results?preview=1":undefined} />}
       </div> : <div className="stack">
-        <RankCards ranked={ranked} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
+        <RankCards ranked={ranked} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
       </div>}
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>

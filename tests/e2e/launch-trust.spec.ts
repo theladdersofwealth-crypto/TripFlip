@@ -15,7 +15,10 @@ for (const width of [390, 1366]) test(`비회원 예약 미리보기만 공개�
   await page.goto("/results?preview=1");
   const cards = page.locator(".rank-card:not(.guest-blur .rank-card)");
   await expect(cards).toHaveCount(3);
+  await expect(cards.first().getByRole("list", { name: "테마별 추천 근거" }).getByRole("listitem")).toHaveText(/^관광 · (?!추천에 반영된 장소 없음$).+/);
+  await expect(cards.first().getByText(/1인 예상 경비/)).toBeVisible();
   await expect(page.locator(".guest-blur .rank-hero-name").first()).toHaveText("○○○○");
+  await expect(page.locator(".guest-blur").getByRole("list", { name: "테마별 추천 근거", includeHidden: true })).toHaveCount(0);
   await cards.first().getByRole("button", { name: /자세히 보기/ }).click();
   const details = page.getByRole("region", { name: "비회원 여행지 상세" });
   await expect(details).toBeVisible();
