@@ -14,6 +14,7 @@ import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
 import { conceptWeight, coreInterests, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
 import type { TravelMember } from "@/lib/travelParty";
+import { recommendationSummary } from "@/lib/recommendationSummary";
 import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
 
 // 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
@@ -135,6 +136,7 @@ export interface RegionResult {
   reasons: string[];
   /** 선택 테마별 대표 명소 (추천 이유 맨 위) */
   themes?: { theme: Concept; icon: string; names: string[]; count: number }[];
+  cardSummary?: string;
   // 숙박은 박수, 식비는 일수로 계산. 실제 날짜별 요금·아동 요금은 미확인이다.
   stay: {
     usd: number | null;
@@ -322,6 +324,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   const N = plannedVisitCount(q);
   const days = tripDays(q.startDate, q.endDate);
   const month = weatherMonth(q.startDate, q.endDate);
+  const departureMonth = Number(q.startDate.slice(5, 7));
   const interests = coreInterests(q);
   const diningWeight = interests.includes("미식") ? conceptWeight(["미식"], q) : 0;
   const minors = q.children.length > 0;
@@ -358,7 +361,8 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       scored.push({ place: p, weight, score: (GRADE_SCORE[p.grade] - p.penalty) * weight * (0.5 + fit.factor * 0.5) });
     }
 
-    const mw = WORLD_WEATHER[PILOT_TWIN_OF[region.id] ?? region.id]?.[month];
+    const climate = WORLD_WEATHER[PILOT_TWIN_OF[region.id] ?? region.id];
+    const mw = climate?.[month];
     const wj = mw ? judgeWeather(mw, month, Number(q.startDate.slice(0, 4))) : { judge: "미확인" as const, adj: 0 };
     const weather = { month, ...wj, source: mw ? WORLD_WEATHER_SOURCE : "날씨 데이터 없음",
       tmax: mw?.tmax, rainDays: mw?.rainDays, tmean: mw?.tmean, precipMm: mw?.precipMm, snowWaterMm: mw?.snowWaterMm };
@@ -420,7 +424,15 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     if (diningReason) reasons.unshift(diningReason);
     if (diningEnough && !sightseeing.passes) reasons.push("검증 식당은 충분하지만 볼거리 자료는 부족해요");
     const display = Math.min(100, Math.max(0, (score / MAX_SCORE) * 100));
-    return { ...base, status: "ranked", score, display, top, filled: top.length, reasons, themes: themeHighlights(coreInterests(q), scored).map((h) => ({ ...h, icon: THEME_ICON[h.theme] })) };
+    const cardSummary = recommendationSummary({
+      query: q,
+      regionName: region.name,
+      climate: climate?.[departureMonth],
+      scored,
+      meals: diningWeight ? mealPlaces.filter((p) => openDuring(p, q.startDate, q.endDate) && admissionFor(p, members) !== "blocked") : [],
+      budgetStatus: base.stay.budgetStatus,
+    });
+    return { ...base, status: "ranked", score, display, top, filled: top.length, reasons, cardSummary, themes: themeHighlights(coreInterests(q), scored).map((h) => ({ ...h, icon: THEME_ICON[h.theme] })) };
   });
 
   // 현지 물가 선택과 일행 전체 예산 상한을 서로 독립적으로 적용한다.
