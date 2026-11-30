@@ -49,7 +49,7 @@ test("낮 최고 5℃ 미만은 혹한기로 감점", async () => {
 
 test("짧은 일정에선 장거리 여행지가 비행 부담만큼 내려간다", async () => {
   const { scoreRegions } = await import("../src/services/regionScore");
-  const q = { startDate: "2027-04-10", endDate: "2027-04-16", adults: 1, children: [], elders: false, pet: false, main: "액티비티", subs: ["미식", "관광"], interests: ["액티비티", "미식", "관광"], perDay: 2, price: "상관없음", stay: "가심비" } as never;
+  const q = { startDate: "2027-04-10", endDate: "2027-04-16", adults: 1, children: [], elders: false, pet: false, main: "액티비티", subs: ["미식", "관광"], interests: ["액티비티", "미식", "관광"], perDay: 2, price: "상관없음", stay: "표준형" } as never;
   const top = scoreRegions(q).filter((r) => r.status === "ranked").slice(0, 3);
   assert.ok(top.every((r) => (r.flightHours ?? 0) < 10), top.map((r) => r.region.name).join(","));
 });
@@ -57,7 +57,7 @@ test("짧은 일정에선 장거리 여행지가 비행 부담만큼 내려간�
 test("부킹닷컴 링크에 숙소·날짜·인원이 들어간다", async () => {
   const { bookingComUrl } = await import("../src/services/booking");
   const { REGIONS_V1 } = await import("../src/data/regionsV1");
-  const u = new URL(bookingComUrl(REGIONS_V1[0], { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "가심비" } as never, "Regent Phu Quoc"));
+  const u = new URL(bookingComUrl(REGIONS_V1[0], { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never, "Regent Phu Quoc"));
   assert.equal(u.searchParams.get("ss"), "Regent Phu Quoc");
   assert.equal(u.searchParams.get("checkin"), "2026-12-10");
   assert.equal(u.searchParams.get("checkout"), "2026-12-14");
@@ -72,8 +72,8 @@ test("최근 수집가(숙소 키 포함)가 있으면 추천 숙소를 그 목�
   const keys = Object.keys(HOTEL_NAMES).filter((k) => k.startsWith("g293928-")).slice(0, 10);
   setLiveSummary({ v: 2, updatedAt: "2026-11-23T00:00:00Z", windowDays: 14, days: { flight: 1, hotel: 1 }, counts: { flightSnapshots: 1, hotelBatches: 1 }, flights: {},
     hotels: { NT: keys.map((k, i) => [50 + i * 10, 3, k] as [number, number, string]) } });
-  const picks = hotelCandidates("NT", "가심비");
-  const q = { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "가심비" } as never;
+  const picks = hotelCandidates("NT", "표준형");
+  const q = { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never;
   const night = estimateTripCost(REGIONS_V1.find((r) => r.id === "NT")!, q).hotelNightUsd!;
   assert.equal(picks.length, 3);
   assert.ok(picks.every((p) => p.nightUsd != null && HOTEL_NAMES[p.key!] === p.name));
@@ -85,7 +85,7 @@ test("항공·숙소·날씨 추정 칸 하나당 10% 감점, 사유를 남긴�
   const { scoreRegions } = await import("../src/services/regionScore");
   const { setLiveSummary } = await import("../src/lib/livePrices");
   setLiveSummary(null);
-  const q = { startDate: "2027-04-10", endDate: "2027-04-16", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "가심비" } as never;
+  const q = { startDate: "2027-04-10", endDate: "2027-04-16", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never;
   const rs = scoreRegions(q).filter((r) => r.status === "ranked");
   const est = rs.find((r) => r.flags.some((f) => f.includes("추정값이라")));
   assert.ok(est, "추정 권역 사유 없음");

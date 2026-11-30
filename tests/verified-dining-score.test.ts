@@ -8,7 +8,7 @@ const query: RegionQuery = {
   startDate: "2027-05-10", endDate: "2027-05-15",
   adults: 2, children: [], elders: false, pet: false,
   main: "미식", subs: [], interests: ["미식"],
-  perDay: 2, price: "상관없음", stay: "가심비",
+  perDay: 2, price: "상관없음", stay: "표준형",
 };
 const paris = "fra-paris";
 const parisResult = (input: RegionQuery) => scoreRegions(input).find((row) => row.region.id === paris)!;

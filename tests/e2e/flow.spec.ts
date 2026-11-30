@@ -158,7 +158,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByRole("button", { name: "대략 이 정도", exact: true }).click();
   await page.getByLabel("1인당 여행 예산 만원", { exact: true }).fill("200");
   await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByLabel("숙소 선호", { exact: true }).selectOption("가성비");
+  await page.getByLabel("숙소 선호", { exact: true }).selectOption("실속형");
   await page.getByRole("button", { name: /^고급 설정 · 지역 물가/ }).click();
   await page.getByRole("button", { name: "저렴", exact: true }).click();
   await page.getByRole("button", { name: "다음", exact: true }).click();
@@ -266,7 +266,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("link", { name: /^예약 상태 체크하고/ }).click();
   await expect(page).toHaveURL(/\/book\/NT$/);
-  await page.getByLabel("숙소 수준", { exact: true }).selectOption("프리미엄");
+  await page.getByLabel("숙소 수준", { exact: true }).selectOption("고급형");
   await page.getByLabel("항공 선호", { exact: true }).selectOption("lowcost");
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
   const flight = new URL(await page.getByRole("link", { name: "스카이스캐너", exact: true }).getAttribute("href") ?? "");
@@ -305,7 +305,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   expect(await page.evaluate(() => localStorage.getItem("tripflip.flow.plans"))).toBeNull();
   expect(originalPlans).toHaveLength(1);
   const original = originalPlans[0];
-  expect(original.query.stay).toBe("프리미엄");
+  expect(original.query.stay).toBe("고급형");
   expect(original.query.roomCount).toBe(2);
   expect(original.flightPreference).toBe("lowcost");
   expect(original.board?.days[1].cells["오전"]).toEqual({ v: "rest", lock: true });
@@ -404,7 +404,7 @@ test("추천 상단에서 고른 서브 테마가 PC 일정에 즉시 반영되�
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
       startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
       elders: false, pet: false, main: "관광", subs: [], interests: ["관광"],
-      perDay: 2, price: "상관없음", stay: "가심비", maxFlightHours: 8,
+      perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8,
     }));
   });
   await page.goto("/results");
@@ -447,7 +447,7 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
   const itinerary = {
     startDate: "2028-10-13", endDate: "2028-10-16", adults: 2,
     children: [{ band: "유아", actualAge: 4, height: null }], roomCount: 2, elders: false, pet: false,
-    main: "휴양", subs: ["액티비티"], interests: ["휴양", "액티비티"], perDay: 2, price: "상관없음", stay: "가심비",
+    main: "휴양", subs: ["액티비티"], interests: ["휴양", "액티비티"], perDay: 2, price: "상관없음", stay: "표준형",
   };
   await page.addInitScript((query) => localStorage.setItem("tripflip.flow.query", JSON.stringify(query)), itinerary);
   const targetOf = async (name: RegExp) => {

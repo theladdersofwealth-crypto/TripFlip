@@ -5,7 +5,7 @@ import type { RegionQuery } from "../../src/services/regionScore";
 const own: RegionQuery = {
   startDate: "2027-05-10", endDate: "2027-05-12", adults: 2, children: [],
   elders: false, pet: false, main: "관광", subs: ["휴양"], perDay: 2,
-  price: "상관없음", stay: "가심비", maxFlightHours: 8,
+  price: "상관없음", stay: "표준형", maxFlightHours: 8,
 };
 const shared: RegionQuery = { ...own, startDate: "2027-06-01", endDate: "2027-06-06", adults: 3 };
 

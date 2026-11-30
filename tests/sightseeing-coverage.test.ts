@@ -39,7 +39,7 @@ test("등록 명소 5곳인 모론다바는 10일 추천에 남고 11일 추천�
     startDate: "2027-05-10", endDate: "2027-05-19",
     adults: 2, children: [], elders: false, pet: false,
     main: "관광", subs: [], interests: ["관광", "휴양", "액티비티", "미식", "쇼핑"],
-    perDay: 1, price: "상관없음", stay: "가심비",
+    perDay: 1, price: "상관없음", stay: "표준형",
   };
   assert.equal(ALL_PLACES.filter((p) => p.region === regionId).length, 5);
   const atBoundary = scoreRegions(q).find((r) => r.region.id === regionId);
@@ -67,7 +67,7 @@ test("6일·볼거리 3곳이면 테마 일치 1곳으로도 통과하고, 확�
   const place = ALL_PLACES[indices[0]];
   const q: RegionQuery = {
     startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
-    elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "가심비",
+    elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "표준형",
     members: [
       { id: "a", name: "성인", relationship: "self", age: 38, mobility: "limited", stroller: false, preferences: [] },
       { id: "b", name: "성인", relationship: "spouse", age: 38, mobility: "standard", stroller: false, preferences: [] },

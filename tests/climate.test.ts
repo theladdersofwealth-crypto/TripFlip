@@ -30,7 +30,7 @@ test("scoring resolves new and pilot destinations through the same five-year sou
     const q: RegionQuery = {
       startDate: `${prefix}-10`, endDate: `${prefix}-15`, adults: 2, children: [],
       elders: false, pet: false, main: "관광", subs: [], interests: ["관광"],
-      perDay: 2, price: "상관없음", stay: "가심비",
+      perDay: 2, price: "상관없음", stay: "표준형",
     };
     const rows = scoreRegions(q);
     assert.equal(rows.length, 358);

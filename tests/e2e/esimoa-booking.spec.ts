@@ -13,7 +13,7 @@ test("두 예약 화면에서 목적지별 이심모아 제휴 링크를 노출�
     localStorage.setItem("tripflip:auth", JSON.stringify({ uid: "0123456789abcdef", token: "fixture", nick: "QA" }));
     localStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-01-13", endDate: "2027-01-19", adults: 2, children: [], elders: false, pet: false,
-      main: "관광", subs: [], interests: ["관광"], perDay: 2, price: "상관없음", stay: "가심비",
+      main: "관광", subs: [], interests: ["관광"], perDay: 2, price: "상관없음", stay: "표준형",
     }));
   });
   for (const path of ["/r/NT", "/book/NT"]) {

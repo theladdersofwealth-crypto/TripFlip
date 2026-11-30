@@ -1,7 +1,12 @@
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
-import type { ChildBand, Companion, RegionQuery } from "@/services/regionScore";
+import type { ChildBand, Companion, RegionQuery, StayTier } from "@/services/regionScore";
+
+const normalizeStay = (v: unknown): StayTier =>
+  v === "실속형" || v === "가성비" || v === "low" ? "실속형"
+  : v === "고급형" || v === "프리미엄" || v === "하이엔드" || v === "high" ? "고급형"
+  : "표준형";
 
 export type Relationship = "self" | "spouse" | "partner" | "friend" | "child" | "parent" | "parentInLaw" | "other";
 
@@ -64,7 +69,8 @@ export function memberCompanions(m: TravelMember): Companion[] {
 
 /** 구성원 편집 시 레거시 인원·나이 필드를 함께 갱신한다. 성인 자녀는 성인이다. */
 export function normalizeParty(q: RegionQuery): RegionQuery {
-  if (!q.members?.length) return q;
+  const stay = normalizeStay(q.stay);
+  if (!q.members?.length) return q.stay === stay ? q : { ...q, stay };
   const members = q.members.map((m) => ({
     ...m,
     age: m.age == null || !Number.isFinite(m.age) ? null : Math.max(0, Math.min(120, Math.floor(m.age))),
@@ -76,7 +82,7 @@ export function normalizeParty(q: RegionQuery): RegionQuery {
   });
   const companions = unique(members.flatMap(memberCompanions));
   if (members.length === 1 && !children.length) companions.push("혼자");
-  return { ...q, members, adults: members.length - children.length, children,
+  return { ...q, stay, members, adults: members.length - children.length, children,
     elders: members.some((m) => m.relationship === "parent" || m.relationship === "parentInLaw"), companions };
 }
 

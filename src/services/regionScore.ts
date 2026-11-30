@@ -73,7 +73,14 @@ export const ALL_PLACES: PlaceV1[] = withMapDining([
 export type ChildBand = "영아" | "유아" | "초등" | "중고등";
 export type IntensityV1 = 1 | 2 | 3;
 export type PriceLevel = "저렴" | "보통" | "높음" | "상관없음";
-export type StayTier = "가성비" | "가심비" | "프리미엄" | "하이엔드";
+export type StayTier = "실속형" | "표준형" | "고급형";
+
+/** 예전 저장 자료(가성비·가심비·프리미엄·하이엔드·low·mid·high)를 현재 3단계 숙소 기준으로 정규화한다. */
+export function normalizeStayTier(v: unknown): StayTier {
+  if (v === "실속형" || v === "가성비" || v === "low") return "실속형";
+  if (v === "고급형" || v === "프리미엄" || v === "하이엔드" || v === "high") return "고급형";
+  return "표준형";
+}
 
 /** 예전 저장 자료와 입력 편의용 동행 분류. 실제 구성은 members로 표현한다. */
 export type Companion = "부부" | "연인" | "친구" | "부모님" | "영유아" | "아이" | "10대" | "혼자";
@@ -165,18 +172,28 @@ export function hotelEstimated(key: string) {
   return HOTEL_ESTIMATED.has(key) || HOTEL_ESTIMATE_USD[key] != null;
 }
 
-const TIER_RANGE: Record<StayTier, [number, number]> = { 가성비: [0, 0.3], 가심비: [0.3, 0.7], 프리미엄: [0.7, 0.9], 하이엔드: [0.9, 1.01] };
-const TIER_FACTOR: Record<StayTier, number> = { 가성비: 0.67, 가심비: 1, 프리미엄: 1.67, 하이엔드: 2.78 };
+const TIER_RANGE: Record<StayTier, [number, number]> = { 실속형: [0, 1 / 3], 표준형: [1 / 3, 2 / 3], 고급형: [2 / 3, 1.01] };
+const TIER_FACTOR: Record<StayTier, number> = { 실속형: 0.68, 표준형: 1, 고급형: 1.75 };
 
-/** 예약 화면과 같은 권역 내 가격 순 구간. 시설의 실제 서비스 등급을 보증하지 않는다. */
-function hotelPrice(key: string, tier: StayTier): number | null {
-  const prices = liveHotelPrices(key) ?? (HOTELS[key] ?? [])
+/** 정적 숙소 목록이 5곳 이상이고 이상치(추정 대상이면서 중간값 USD 600 초과)가 아닌 경우만 실측 목록으로 인정한다. */
+function validStaticHotelPrices(key: string): number[] | null {
+  const prices = (HOTELS[key] ?? [])
     .filter((h) => h[1] >= 4.5 && h[2] >= 300 && h[3] > 0 && h[4] >= h[3])
-    .map((h) => (h[3] + h[4]) / 2).sort((a, b) => a - b);
-  // 숙소 목록이 없는 권역은 중간값에 숙소 수준 배수를 곱한다(목록 있는 51개 권역의 수준별 중간값 ÷ 전체 중간값)
-  const base = HOTEL_MEDIAN_USD[key] ?? HOTEL_ESTIMATE_USD[key];
+    .map((h) => (h[3] + h[4]) / 2)
+    .sort((a, b) => a - b);
+  if (prices.length < 5) return null;
+  const mid = prices[Math.floor(prices.length / 2)];
+  return HOTEL_ESTIMATED.has(key) && mid > 600 ? null : prices;
+}
+
+/** 예약 화면과 같은 권역 내 가격 순 3등분 구간. 시설의 실제 서비스 등급을 보증하지 않는다. */
+function hotelPrice(key: string, rawTier: StayTier): number | null {
+  const tier = normalizeStayTier(rawTier);
+  const prices = liveHotelPrices(key) ?? validStaticHotelPrices(key);
+  // 실측 목록이 없는 권역은 지역 실지출 주거비용을 반영한 표준형 추정가에 3단계 배수(0.68 / 1.00 / 1.75)를 곱한다
+  const base = HOTEL_ESTIMATE_USD[key] ?? (!HOTEL_ESTIMATED.has(key) ? HOTEL_MEDIAN_USD[key] : undefined);
   const byTier = () => base != null ? Math.round(base * TIER_FACTOR[tier]) : null;
-  if (!prices.length) return byTier();
+  if (!prices?.length) return byTier();
   const [from, to] = TIER_RANGE[tier];
   const selected = prices.filter((_, i) => i / prices.length >= from && i / prices.length < to);
   if (!selected.length) return byTier();

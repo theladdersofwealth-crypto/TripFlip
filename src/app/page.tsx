@@ -26,7 +26,7 @@ const INTENSITY: { v: IntensityV1; label: string }[] = [
 const PRICE_STEP = QUESTIONS.indexOf("price");
 const STAY_STEP = QUESTIONS.indexOf("stay");
 const PRICES: PriceLevel[] = ["저렴", "보통", "높음", "상관없음"];
-const STAYS: StayTier[] = ["가성비", "가심비", "프리미엄", "하이엔드"];
+const STAYS: StayTier[] = ["실속형", "표준형", "고급형"];
 
 const FLIGHTS: { v: number | null; label: string }[] = [{ v: 5, label: "5시간" }, { v: 8, label: "8시간" }, { v: 12, label: "12시간" }, { v: null, label: "상관없음" }];
 
@@ -159,7 +159,7 @@ export default function Home() {
         {budgetError && <p className="small form-error" role="alert">{budgetError}</p>}
       </>;
       case "stay": return <>
-        <label className="stay-select"><span className="label">숙소 스타일</span><select className="input select-center" aria-label="숙소 선호" value={q.stay} onChange={(e) => patch({ stay: e.target.value as StayTier })}>{STAYS.map((s) => <option key={s}>{s}</option>)}</select></label><p className="xs muted">가심비는 숙소 가격의 중간 구간이에요.</p>
+        <label className="stay-select"><span className="label">숙소 스타일</span><select className="input select-center" aria-label="숙소 선호" value={q.stay} onChange={(e) => patch({ stay: e.target.value as StayTier })}>{STAYS.map((s) => <option key={s}>{s}</option>)}</select></label><p className="xs muted">표준형은 해당 지역의 중심 숙소 가격대예요.</p>
         <button type="button" className="btn btn-sm" aria-expanded={showAdvanced} onClick={()=>setShowAdvanced(v=>!v)}>고급 설정 · 지역 물가{q.price !== "상관없음" ? " " + q.price : ""}</button>
         {showAdvanced && <div className="stack">
           <span className="label">현지 물가 (숙소 수준과 별개)</span>

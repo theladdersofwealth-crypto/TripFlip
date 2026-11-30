@@ -10,7 +10,7 @@ import type { FlightSample } from "@/lib/flightSamples";
 import type { HotelPick } from "@/services/booking";
 import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl } from "@/services/booking";
 import { AFFILIATE_NOTE } from "@/lib/legal";
-import { PILOT_TWIN_OF } from "@/services/regionScore";
+import { normalizeStayTier, PILOT_TWIN_OF } from "@/services/regionScore";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
 import { CenterModal } from "@/components/ui";
 import { AgodaStaySummary } from "@/components/AgodaStaySummary";
@@ -93,11 +93,12 @@ function FlightRow({ f, mine }: { f: FlightSample; mine: boolean }) {
   );
 }
 
-const TIER_TEXT: Record<StayTier, string> = { 가성비: "가격 하위 30%", 가심비: "가격 30~70% 구간", 프리미엄: "가격 70~90% 구간", 하이엔드: "가격 상위 10%" };
-export const tierText = (t: StayTier) => TIER_TEXT[t];
+const TIER_TEXT: Record<StayTier, string> = { 실속형: "가격 하위 1/3 구간", 표준형: "가격 중위 1/3 구간", 고급형: "가격 상위 1/3 구간" };
+export const tierText = (t: StayTier) => TIER_TEXT[normalizeStayTier(t)];
 
 export function HotelSheet({ hotel, tier, region, q, onClose }: { hotel: HotelPick; tier: StayTier; region: RegionV1; q: RegionQuery; onClose: () => void }) {
   const { name, rating, reviews, lo, hi, nightUsd, samples } = hotel;
+  const normalizedTier = normalizeStayTier(tier);
   const info = HOTEL_KO[name];
   const ta = (hotel.key ?? info?.[1] ?? "").match(/^g(\d+)-d(\d+)$/);
   const priced = lo != null && hi != null && lo > 0 && hi >= lo;
@@ -119,7 +120,7 @@ export function HotelSheet({ hotel, tier, region, q, onClose }: { hotel: HotelPi
         <dt>평점</dt><dd>{rating != null ? `★ ${rating} / 5 · 후기 ${reviews?.toLocaleString() ?? "미확인"}개 (트립어드바이저)` : "숙소 품질 기준 통과 (세부 평점 미확인)"}</dd>
         {nightUsd != null && <><dt>최근 1박</dt><dd>약 {man(nightUsd * KRW_PER_USD)} (최근 2주 {samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
         <dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>{priced ? `약 ${man(lo! * KRW_PER_USD)} ~ ${man(hi! * KRW_PER_USD)}` : "미확인"}</dd>
-        <dt>숙소 수준</dt><dd>{tier} · {region.name} 품질 기준 통과 숙소 중 {TIER_TEXT[tier]}</dd>
+        <dt>숙소 수준</dt><dd>{normalizedTier} · {region.name} 품질 기준 통과 숙소 중 {TIER_TEXT[normalizedTier]}</dd>
         <dt>객실 종류</dt><dd className="muted">미확인</dd>
         <dt>조식 포함</dt><dd className="muted">미확인</dd>
       </dl>
