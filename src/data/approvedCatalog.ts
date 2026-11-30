@@ -56,10 +56,27 @@ export function admissionEvidence(record?: CatalogRecord): AdmissionEvidence | u
   return evidence.needsCheck || evidence.minimumAge != null || evidence.minimumHeightCm != null ? evidence : undefined;
 }
 
+function approvedPlace(place: PlaceV1) {
+  const regionId = PILOT[place.region] ?? place.region;
+  return approvedByIdentity.get(`id:${place.id}`) ?? approvedByIdentity.get(`${regionId}|en:${normalized(place.en)}`) ?? approvedByIdentity.get(`${regionId}|ko:${normalized(place.name)}`);
+}
+
+/** 확인된 명칭만 카드에 쓰며, 요금이나 방문 편의까지 확인된 것으로 취급하지 않는다. */
+export function verifiedPlaceName(place: PlaceV1): string | undefined {
+  const record = approvedPlace(place);
+  const name = record?.fields.name;
+  if (!record || record.regionId !== (PILOT[place.region] ?? place.region) || name?.status !== "verified" || typeof name.value !== "string" || !name.value.trim()) return;
+  const sourced = name.sourceIds.length > 0 && name.sourceIds.every((id) => {
+    const source = record.sources.find((s) => s.id === id);
+    return source?.kind && !nonEvidenceKinds.has(source.kind) && source.checkedAt && source.url;
+  });
+  return sourced ? name.value : undefined;
+}
+
 /** 확인한 명칭·좌표를 보강하고, 입장 조건은 명시적 동일 ID·별칭에서만 가져온다. */
 export function applyApprovedFacts(place: PlaceV1): PlaceV1 {
   const regionId = PILOT[place.region] ?? place.region;
-  const record = approvedByIdentity.get(`id:${place.id}`) ?? approvedByIdentity.get(`${regionId}|en:${normalized(place.en)}`) ?? approvedByIdentity.get(`${regionId}|ko:${normalized(place.name)}`);
+  const record = approvedPlace(place);
   if (!record) return place;
   const identity: Record<string, unknown> = {};
   for (const field of ["en", "lat", "lon"]) if (record.fields[field]?.status === "verified" && record.fields[field].value != null) identity[field] = record.fields[field].value;
