@@ -8,6 +8,7 @@ import { WORLD_WEATHER, WORLD_WEATHER_SOURCE } from "@/data/worldWeather";
 import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD, KRW_PER_USD } from "@/data/worldPrices";
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
+import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
 import { bestFlightReference, liveHotelPrices, liveSummary } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
@@ -165,9 +166,14 @@ export interface RegionResult {
 
 const MAX_SCORE = 5.5;
 
-// 나라 물가: 10/31 자료 + 새 권역 나라(세계은행 PLI, 11/24 추가)
+// 나라 물가: 10/31 자료 + 새 권역 나라(세계은행 PLI 및 ICP 2021)
 const COUNTRY_PRICE_LEVEL: Record<string, number> = { ...WB_PRICE_LEVEL, ...EXTRA_PRICE_LEVEL };
-/** 숙소 1박이 실측이 아니라 나라 물가로 추정한 값인 권역인지 (권역 키 = 시범 5곳은 세계 id) */
+/** 권역별 지역 물가 지수(미국 평균=1): 국가 물가 수준에 권역별 1인당 총소비 비율을 반영한 값 */
+export function regionalPriceLevel(region: RegionV1): number | null {
+  const key = PILOT_TWIN_OF[region.id] ?? region.id;
+  return REGIONAL_PRICE_LEVEL[key] ?? COUNTRY_PRICE_LEVEL[region.country] ?? null;
+}
+/** 숙소 1박이 실측이 아니라 추정값인 권역인지 (권역 키 = 시범 5곳은 세계 id) */
 export function hotelEstimated(key: string) {
   return HOTEL_ESTIMATED.has(key) || HOTEL_ESTIMATE_USD[key] != null;
 }
@@ -209,8 +215,8 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const days = tripDays(q.startDate, q.endDate);
   const nights = Math.max(0, days - 1);
   const hotelNightUsd = hotelPrice(key, q.stay);
-  const level = COUNTRY_PRICE_LEVEL[region.country];
-  const foodPerDayUsd = level == null ? null : FOOD_USD_US * level;
+  const level = regionalPriceLevel(region);
+  const foodPerDayUsd = level == null ? null : Math.round(FOOD_USD_US * level * 10) / 10;
   const { info: flight, source } = bestFlightReference(key, q.startDate);
   const flightKrw = flight?.krw ?? null;
   const priceSource = { flight: source, hotel: liveHotelPrices(key) ? "live" as const : "static" as const, updatedAt: liveSummary()?.updatedAt ?? null };
@@ -227,14 +233,14 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   return { usd, flightKrw, flightBasis: flight?.basis ?? null, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, budgetStatus, priceSource };
 }
 
-/** 지역 물가는 나라 물가 수준으로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
+/** 현지 물가는 권역별 총소비를 반영한 지역 물가 지수로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
 function stayTiers(rs: RegionResult[]) {
-  const vals = rs.map((r) => COUNTRY_PRICE_LEVEL[r.region.country]).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const vals = rs.map((r) => regionalPriceLevel(r.region)).filter((v): v is number => v != null).sort((a, b) => a - b);
   if (!vals.length) return;
   const cut1 = vals[Math.ceil(vals.length / 3) - 1];
   const cut2 = vals[Math.ceil((vals.length * 2) / 3) - 1];
   for (const r of rs) {
-    const level = COUNTRY_PRICE_LEVEL[r.region.country];
+    const level = regionalPriceLevel(r.region);
     if (level != null) r.stay.tier = level <= cut1 ? "저렴" : level <= cut2 ? "보통" : "높음";
   }
 }

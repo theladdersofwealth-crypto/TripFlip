@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL_REGIONS, PILOT_TWIN_OF, estimateTripCost, hotelEstimated, scoreRegions } from "../src/services/regionScore";
+import { ALL_REGIONS, PILOT_TWIN_OF, estimateTripCost, hotelEstimated, regionalPriceLevel, scoreRegions } from "../src/services/regionScore";
 import { HOTEL_ESTIMATE_USD } from "../src/data/hotelEstimates";
 import { HOTEL_MEDIAN_USD } from "../src/data/worldPrices";
 import { HOTELS } from "../src/data/worldHotels";
@@ -44,4 +44,22 @@ test("같은 나라 안에서도 지역 실지출 주거비용 수준에 비례�
   const la = ALL_REGIONS.find((r) => r.id === "uni-losangeles")!;
   const laStay = estimateTripCost(la, { ...q, stay: "표준형" });
   assert.ok(laStay.hotelNightUsd != null && laStay.hotelNightUsd >= 300 && laStay.hotelNightUsd <= 500, `LA=${laStay.hotelNightUsd}`);
+});
+
+test("1인 1일 식비와 지역 물가 지수도 같은 나라 안에서 권역별 총소비 수준에 따라 차등 산정된다", () => {
+  const food = (id: string) => estimateTripCost(ALL_REGIONS.find((r) => r.id === id)!, q).foodPerDayUsd!;
+  assert.ok(food("uni-newyorkcity") > food("uni-sanfrancisco"));
+  assert.ok(food("uni-sanfrancisco") > food("uni-orlando"));
+  assert.ok(food("jap-tokyo") > food("OS"));
+  assert.ok(food("spa-barcelona") > food("spa-seville"));
+  assert.ok(food("chi-shanghai") > food("chi-qingdao"));
+  assert.ok(food("chi-qingdao") > food("chi-chengdu"));
+  assert.ok(food("uni-london") > food("uni-edinburgh"));
+  assert.ok(food("uni-edinburgh") > food("uni-liverpool"));
+  assert.ok(food("tai-taipei") > food("tai-kaohsiung"));
+  for (const id of ["cub-havana", "new-noumea", "fre-borabora", "coo-rarotonga"]) {
+    const r = ALL_REGIONS.find((x) => x.id === id)!;
+    assert.equal(regionalPriceLevel(r), null);
+    assert.equal(estimateTripCost(r, q).foodPerDayUsd, null);
+  }
 });
