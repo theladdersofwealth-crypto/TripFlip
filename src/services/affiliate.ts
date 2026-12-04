@@ -150,15 +150,18 @@ export function cjLink(url: string, prog: CjProgram, pid: string = CJ.pid): stri
   return `https://${prog.domain}/click-${pid}-${prog.linkId}?url=${encodeURIComponent(url)}`;
 }
 
-/** Stay22 실시간 숙소 지도·가격 위젯 (AID: tripflip) */
+/** Stay22 실시간 숙소 지도·가격 위젯 (AID: tripflip, Map ID: TripFlip Map) */
 export const STAY22_AID = "tripflip";
+export const STAY22_MAP_ID = "6b125b84fb46b829839d29fa";
 
 export function stay22MapUrl(
   o: { address: string; lat?: number | null; lng?: number | null; startDate: string; endDate: string; adults: number; campaign?: string },
   aid: string = STAY22_AID,
+  mapId: string = STAY22_MAP_ID,
 ): string {
   const params = new URLSearchParams({
     aid,
+    ...(mapId ? { id: mapId } : {}),
     viewmode: "all",
     maincolor: "00ACB8",
     adults: String(Math.max(1, Math.round(o.adults) || 1)),
