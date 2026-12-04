@@ -27,7 +27,7 @@ for (const width of [390, 1366]) test(`비회원 예약 미리보기만 공개�
   const details = page.getByRole("region", { name: "비회원 여행지 상세" });
   await expect(details).toBeVisible();
   await expect(details.getByText("현지 교통·입장료·보험 별도")).toBeVisible();
-  const booking = new URL((await details.getByRole("link", { name: /부킹닷컴/ }).getAttribute("href"))!);
+  const booking = new URL((await details.getByRole("link", { name: /^부킹/ }).getAttribute("href"))!);
   expect(booking.searchParams.get("checkin")).toBe("2027-05-13");
   expect(booking.searchParams.get("checkout")).toBe("2027-05-17");
   expect(booking.searchParams.get("group_adults")).toBe("2");

@@ -270,7 +270,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("항공 선호", { exact: true }).selectOption("lowcost");
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
   const flight = new URL(await page.getByRole("link", { name: "스카이스캐너", exact: true }).getAttribute("href") ?? "");
-  const cj = new URL(await page.getByRole("link", { name: /^아고다 검색(?: 제휴)?$/ }).getAttribute("href") ?? "");
+  const cj = new URL(await page.locator('a[data-usage-outbound="hotel"]').filter({ hasText: /^아고다/ }).getAttribute("href") ?? "");
   expect(cj.hostname).toBe("www.tkqlhce.com"); // CJ 딥링크로 감싼 아고다
   const hotel = new URL(cj.searchParams.get("url") ?? "");
   expect(flight.searchParams.get("adultsv2")).toBe("4");
@@ -450,8 +450,8 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
     main: "휴양", subs: ["액티비티"], interests: ["휴양", "액티비티"], perDay: 2, price: "상관없음", stay: "표준형",
   };
   await page.addInitScript((query) => localStorage.setItem("tripflip.flow.query", JSON.stringify(query)), itinerary);
-  const targetOf = async (name: RegExp) => {
-    const link = page.getByRole("link", { name });
+  const targetOf = async (kind: "flight" | "hotel", name: RegExp) => {
+    const link = page.locator(`a[data-usage-outbound="${kind}"]`).filter({ hasText: name });
     const href = await link.getAttribute("href");
     return new URL(new URL(href!).searchParams.get("url")!);
   };
@@ -459,16 +459,16 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
     await page.goto(path);
     if (path.startsWith("/r")) await page.getByRole("tab", { name: "예약", exact: true }).click();
     await expect(page.getByText("청결은 기본입니다", { exact: true })).toBeVisible();
-    const hotel = await targetOf(/^아고다 (고비사막 호텔|검색)/);
+    const hotel = await targetOf("hotel", /^아고다/);
     for (const [key, value] of Object.entries({
       city: "725293", checkIn: itinerary.startDate, checkOut: itinerary.endDate, adults: "2", children: "1", childages: "4", rooms: "2",
     })) expect(hotel.searchParams.get(key)).toBe(value);
-    const flight = await targetOf(/^아고다 항공/);
+    const flight = await targetOf("flight", /^아고다/);
     expect(flight.pathname).toBe("/ko-kr/flights/results");
     expect(flight.searchParams.get("departDate")).toBe(itinerary.startDate);
     if (path.startsWith("/book")) {
       await page.getByLabel("검색할 객실 수").selectOption("3");
-      expect((await targetOf(/^아고다 검색/)).searchParams.get("rooms")).toBe("3");
+      expect((await targetOf("hotel", /^아고다/)).searchParams.get("rooms")).toBe("3");
       await expect(page.getByLabel("검색할 객실 수")).toHaveValue("3");
     }
   }

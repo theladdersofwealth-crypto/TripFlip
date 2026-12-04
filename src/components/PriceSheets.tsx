@@ -55,7 +55,7 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
   return (
     <CenterModal open onClose={onClose} title={`✈️ 인천 ↔ ${region.airportCode.toUpperCase()} 항공`}
       foot={<>
-        <a className="btn btn-primary btn-block" href={agodaFlightUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 항공 (한국어) <Icon name="link" /></a>
+        <a className="btn btn-primary btn-block" href={agodaFlightUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 <Icon name="link" /></a>
         {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
         <a className="btn btn-block" href={flightAffiliateUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아비아세일즈로 내 날짜 검색 (제휴) <Icon name="link" /></a>
         <p className="xs faint" style={{ textAlign: "center" }}>{AFFILIATE_NOTE}</p>

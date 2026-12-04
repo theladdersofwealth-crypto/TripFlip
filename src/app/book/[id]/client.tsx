@@ -16,7 +16,8 @@ import { fmtDate } from "@/services/itineraryV1";
 import { boardKey, emptyBoard } from "@/services/planner";
 import { estimateTripCost, scoreRegions, tripDays } from "@/services/regionScore";
 import type { StayTier } from "@/services/regionScore";
-import { hotelKo, pickPrice } from "@/components/PriceSheets";
+import { FlightSheet, hotelKo, pickPrice } from "@/components/PriceSheets";
+import { FlightOverview } from "@/components/FlightOverview";
 import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import { useLivePrices } from "@/lib/livePrices";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
@@ -33,6 +34,7 @@ export default function BookPage() {
   const [tier, setTier] = useState<StayTier | null>(null);
   const [rooms, setRooms] = useState<number | null | undefined>(undefined);
   const [flightPreference, setFlightPreference] = useState<NonNullable<SavedPlan["flightPreference"]>>("any");
+  const [flightSheetOpen, setFlightSheetOpen] = useState(false);
   const [error, setError] = useState("");
   const [failedPlan, setFailedPlan] = useState<SavedPlan | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -85,12 +87,12 @@ export default function BookPage() {
     <p className="small muted">{r.region.name} · {fmtDate(q.startDate)} ~ {fmtDate(q.endDate)} · {days - 1}박 {days}일 · {q.adults + q.children.length}명</p>
     <div className="stack" style={{ marginTop: 16 }}>
       <section className={`book-card ${booked.flight ? "done" : ""}`}>
-        <div className="row"><Icon name="plane" size={22} /><b style={{ fontSize: 18 }}>항공권</b></div>
-        <p className="small muted">인천 출발 · 도착 공항 {r.region.airportCode.toUpperCase()} · 성인 {q.adults}명{q.children.length ? ` · 자녀 ${q.children.length}명` : ""}</p>
+        <div className="row"><Icon name="plane" size={22} /><b style={{ fontSize: 18 }}>항공</b></div>
+        <FlightOverview region={r.region} q={nextQuery} flightKrw={estimate.flightKrw} flightBasis={estimate.flightBasis} onOpenSheet={() => setFlightSheetOpen(true)} />
         <label className="field"><span className="label">항공 선호</span><select className="input" aria-label="항공 선호" value={flightPreference} onChange={(e) => setFlightPreference(e.target.value as typeof flightPreference)}><option value="any">상관없음</option><option value="lowcost">저가항공 우선</option><option value="fullservice">일반 항공사 우선</option></select></label>
-        <a className="btn btn-teal btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 항공 <BookingAffiliateBadge /> <Icon name="link" /></a>
-        {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
-        <div className="grid-2">
+        <div className="stack" style={{ gap: 8 }}>
+          <a className="btn btn-teal btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 <BookingAffiliateBadge /> <Icon name="link" /></a>
+          {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
           <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <BookingAffiliateBadge /> <Icon name="link" /></a>
           <a className="btn btn-block" href={flightSearchUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer">스카이스캐너 <Icon name="link" /></a>
         </div>
@@ -107,13 +109,12 @@ export default function BookPage() {
         <p className="small muted">객실 {roomInfo.rooms}개{roomInfo.estimated ? " (인원으로 추정)" : " (직접 선택)"} · {days - 1}박</p>
         {hotels.length > 0 ? <div className="stack" style={{ gap: 8 }}>
           <span className="small bold">기존 자료의 비교 후보 · {selectedTier}</span>
-          {hotels.map((h) => <a key={h.name} className="card-soft between" href={bookingComUrl(r.region, nextQuery, h.name)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer"><span><b className="small">{hotelKo(h.name)}</b>{hotelKo(h.name) !== h.name && <span className="xs faint" style={{ display: "block" }}>{h.name}</span>}<span className="xs muted" style={{ display: "block" }}>{[h.rating != null ? `종합 ★ ${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}` : "", pickPrice(h)].filter(Boolean).join(" · ")}</span></span><span className="xs muted">부킹닷컴 이름 검색</span><Icon name="link" size={16} /></a>)}
+          {hotels.map((h) => <a key={h.name} className="card-soft between" href={bookingComUrl(r.region, nextQuery, h.name)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer"><span><b className="small">{hotelKo(h.name)}</b>{hotelKo(h.name) !== h.name && <span className="xs faint" style={{ display: "block" }}>{h.name}</span>}<span className="xs muted" style={{ display: "block" }}>{[h.rating != null ? `종합 ★ ${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}` : "", pickPrice(h)].filter(Boolean).join(" · ")}</span></span><span className="xs muted">부킹 이름 검색</span><Icon name="link" size={16} /></a>)}
         </div> : <p className="small muted">숙소 후보 미확인</p>}
-        <div className="grid-2">
-          {agoda && <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 검색 <BookingAffiliateBadge /> <Icon name="link" /></a>}
-          {!agoda && <a className="btn btn-teal btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" target="_blank" rel="noopener noreferrer">부킹닷컴에서 목적지 검색 <Icon name="link" /></a>}
-          <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 {r.region.name} 호텔 목록 <BookingAffiliateBadge /> <Icon name="link" /></a>
-          <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹닷컴 <Icon name="link" /></a>
+        <div className="stack" style={{ gap: 8 }}>
+          {agoda && <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다 <BookingAffiliateBadge /> <Icon name="link" /></a>}
+          <a className={`btn ${agoda ? "" : "btn-teal "}btn-block`} href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
+          <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 <BookingAffiliateBadge /> <Icon name="link" /></a>
         </div>
         <Stay22HotelMap region={r.region} q={nextQuery} />
         <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>
@@ -137,5 +138,6 @@ export default function BookPage() {
     {failedPlan && <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => downloadPlan(failedPlan)}>계획 파일 내려받기 (JSON)</button>}
     {saving && <p role="status" className="small" style={{ fontWeight: 700 }}>{saving}</p>}
     <div className="sticky-cta stack" style={{ marginTop: 12 }}><button className="btn btn-primary btn-lg btn-block" onClick={save} disabled={!!saving}>일정과 함께 내 여행에 저장</button></div>
+    {flightSheetOpen && <FlightSheet region={r.region} q={nextQuery} flightKrw={estimate.flightKrw} onClose={() => setFlightSheetOpen(false)} />}
   </main>;
 }

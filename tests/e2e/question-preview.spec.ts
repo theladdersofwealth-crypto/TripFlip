@@ -76,7 +76,7 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(/\/r\/.*preview=1/);
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
-    const hotels = new URL((await page.getByRole("link", { name: "부킹닷컴" }).getAttribute("href"))!);
+    const hotels = new URL((await page.getByRole("link", { name: "부킹", exact: true }).getAttribute("href"))!);
     expect(hotels.searchParams.get("checkin")).toBe(q.startDate);
     expect(hotels.searchParams.get("checkout")).toBe(q.endDate);
     expect(hotels.searchParams.get("group_adults")).toBe("3");
