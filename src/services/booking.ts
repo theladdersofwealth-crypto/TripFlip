@@ -6,7 +6,8 @@ import { bookingDates, calendarDays } from "@/lib/travelDates";
 import { HOTELS } from "@/data/worldHotels";
 import type { HotelRow } from "@/data/worldHotels";
 import { AGODA_CITY } from "@/data/agodaCities";
-import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl } from "@/services/affiliate";
+import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl, stay22MapUrl } from "@/services/affiliate";
+import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { liveHotelEntries } from "@/lib/livePrices";
 import { HOTEL_NAMES } from "@/data/hotelNames";
 import { HOTEL_KO } from "@/data/hotelKo";
@@ -147,6 +148,21 @@ export function klookHotelStayUrl(name: string, q: RegionQuery) {
   return klookHotelDetailUrl(name, { startDate: q.startDate, endDate: q.endDate, adults: q.adults, children: q.children.length, rooms: roomEstimate(q).rooms });
 }
 export const klookStayPrefilled = (region: RegionV1) => klookHotelPrefilled(region.id);
+
+/** Stay22 실시간 숙소 지도·가격 위젯 주소(권역 좌표/검색명·날짜·인원 전달) */
+export function stay22HotelMapUrl(region: RegionV1, q: RegionQuery) {
+  const key = PILOT_TWIN_OF[region.id] ?? region.id;
+  const center = verifiedRegionCenter(region.id) ?? verifiedRegionCenter(key);
+  return stay22MapUrl({
+    address: region.searchName,
+    lat: center?.lat,
+    lng: center?.lon,
+    startDate: q.startDate,
+    endDate: q.endDate,
+    adults: Math.max(1, q.adults),
+    campaign: region.id,
+  });
+}
 
 /** 지도 검색은 좌표가 있으면 좌표를, 없으면 주소나 권역명을 함께 전달한다. */
 export function placeMapUrl(p: PlaceV1, regionSearchName?: string): string {

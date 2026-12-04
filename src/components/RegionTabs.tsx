@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BookingAffiliateBadge } from "@/components/BookingAffiliateBadge";
 import { EsimoaBookingCard } from "@/components/EsimoaBookingCard";
+import { Stay22HotelMap } from "@/components/Stay22HotelMap";
 import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
@@ -77,6 +78,7 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
         <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 <BookingAffiliateBadge /> <Icon name="link" /></a>
         {agoda && <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹닷컴 <Icon name="link" /></a>}
       </div>
+      <Stay22HotelMap region={r.region} q={q} />
     </section>
     <section className="book-card">
       <div className="row"><Icon name="car" size={20} /><b>공항 픽업</b></div>

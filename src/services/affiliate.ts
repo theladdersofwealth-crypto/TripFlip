@@ -149,3 +149,31 @@ export function cjLink(url: string, prog: CjProgram, pid: string = CJ.pid): stri
   if (!pid || !prog.domain || !prog.linkId) return url;
   return `https://${prog.domain}/click-${pid}-${prog.linkId}?url=${encodeURIComponent(url)}`;
 }
+
+/** Stay22 실시간 숙소 지도·가격 위젯 (AID: tripflip) */
+export const STAY22_AID = "tripflip";
+
+export function stay22MapUrl(
+  o: { address: string; lat?: number | null; lng?: number | null; startDate: string; endDate: string; adults: number; campaign?: string },
+  aid: string = STAY22_AID,
+): string {
+  const params = new URLSearchParams({
+    aid,
+    viewmode: "all",
+    maincolor: "00ACB8",
+    adults: String(Math.max(1, Math.round(o.adults) || 1)),
+  });
+  if (o.lat != null && o.lng != null && Number.isFinite(o.lat) && Number.isFinite(o.lng)) {
+    params.set("lat", String(o.lat));
+    params.set("lng", String(o.lng));
+  } else if (o.address.trim()) {
+    params.set("address", o.address.trim());
+  }
+  const dates = bookingDates(o.startDate, o.endDate);
+  if (dates) {
+    params.set("checkin", dates.startDate);
+    params.set("checkout", dates.endDate);
+  }
+  if (o.campaign) params.set("campaign", o.campaign);
+  return `https://www.stay22.com/embed/gm?${params}`;
+}

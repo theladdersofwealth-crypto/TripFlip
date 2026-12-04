@@ -5,6 +5,7 @@ import { BackButton } from "@/components/AppShell";
 import { BookingAffiliateBadge } from "@/components/BookingAffiliateBadge";
 import Link from "next/link";
 import { EsimoaBookingCard } from "@/components/EsimoaBookingCard";
+import { Stay22HotelMap } from "@/components/Stay22HotelMap";
 import { Icon } from "@/components/Icon";
 import { currentAccount, loadBoard, loadPrefs, planState, savePlan, saveQuery, useFlowQuery } from "@/lib/flow";
 import { downloadPlan } from "@/lib/planDownload";
@@ -114,6 +115,7 @@ export default function BookPage() {
           <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 {r.region.name} 호텔 목록 <BookingAffiliateBadge /> <Icon name="link" /></a>
           <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹닷컴 <Icon name="link" /></a>
         </div>
+        <Stay22HotelMap region={r.region} q={nextQuery} />
         <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>
       </section>
       <section className="book-card">

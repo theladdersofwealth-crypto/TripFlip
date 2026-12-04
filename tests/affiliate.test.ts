@@ -134,3 +134,24 @@ test("시범 5권역은 아고다 도시 번호를 찾는다(11/25 아고다 직
   assert.equal(agodaCityId("HK"), 16808);
   assert.equal(agodaCityId("PQ"), 17188);
 });
+
+test("Stay22 실시간 숙소 지도 위젯 URL은 AID(tripflip)와 날짜·인원·좌표/도시명을 전달한다", async () => {
+  const { stay22MapUrl } = await import("../src/services/affiliate");
+  const { stay22HotelMapUrl } = await import("../src/services/booking");
+  const { REGIONS_V1 } = await import("../src/data/regionsV1");
+  const u = new URL(stay22MapUrl({ address: "Osaka", lat: 34.6937, lng: 135.5023, startDate: "2027-01-13", endDate: "2027-01-20", adults: 2, campaign: "OS" }));
+  assert.equal(u.origin + u.pathname, "https://www.stay22.com/embed/gm");
+  assert.equal(u.searchParams.get("aid"), "tripflip");
+  assert.equal(u.searchParams.get("viewmode"), "all");
+  assert.equal(u.searchParams.get("lat"), "34.6937");
+  assert.equal(u.searchParams.get("lng"), "135.5023");
+  assert.equal(u.searchParams.get("checkin"), "2027-01-13");
+  assert.equal(u.searchParams.get("checkout"), "2027-01-20");
+  assert.equal(u.searchParams.get("adults"), "2");
+  assert.equal(u.searchParams.get("campaign"), "OS");
+  const osUrl = new URL(stay22HotelMapUrl(REGIONS_V1[0], { startDate: "2027-02-10", endDate: "2027-02-14", adults: 3, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "표준형" }));
+  assert.equal(osUrl.searchParams.get("aid"), "tripflip");
+  assert.equal(osUrl.searchParams.get("adults"), "3");
+  assert.equal(osUrl.searchParams.get("checkin"), "2027-02-10");
+  assert.equal(osUrl.searchParams.get("checkout"), "2027-02-14");
+});
