@@ -116,9 +116,14 @@ function BoardInner({ regionId }: { regionId?: string }) {
     <>
       {!embedded && <BackButton href={plan ? "/my-trips" : preview ? "/results?preview=1" : "/results"} label={plan ? "내 여행" : "추천 목록"} />}
       {HERO_PHOTOS[id] && (
-        <div className="region-photo-banner" aria-hidden="true">
-          <img src={HERO_PHOTOS[id].src} alt="" decoding="async" />
-        </div>
+        <figure className="region-photo-banner">
+          <img src={HERO_PHOTOS[id].src} alt={`${r.region.name} 풍경`} decoding="async" />
+          <figcaption className="region-photo-credit">
+            <a href={HERO_PHOTOS[id].link} target="_blank" rel="noopener noreferrer">
+              사진: {HERO_PHOTOS[id].credit} · {HERO_PHOTOS[id].license}
+            </a>
+          </figcaption>
+        </figure>
       )}
       <div className="between" style={{ marginTop: 4 }}>
         <div>

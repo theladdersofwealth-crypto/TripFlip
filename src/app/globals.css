@@ -868,6 +868,8 @@ article.rank-card { cursor: pointer; }
 .home-photo-credit a { text-decoration: underline; }
 .region-photo-banner { position: relative; width: 100%; height: 168px; border-radius: 22px; overflow: hidden; margin: 10px 0 12px; background: #173b2d; box-shadow: 0 10px 28px rgba(23, 59, 45, 0.08); }
 .region-photo-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.region-photo-credit { position: absolute; right: 10px; bottom: 8px; padding: 2px 9px; border-radius: 999px; background: rgba(16, 40, 31, 0.68); color: rgba(255, 255, 255, 0.92); font-size: 11px; line-height: 1.4; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.region-photo-credit a:hover { text-decoration: underline; }
 .home-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .home-theme { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 14px; text-align: left; color: var(--navy); cursor: pointer; font: inherit; box-shadow: 0 4px 18px rgba(23, 59, 45, 0.04); }
 .home-theme svg { color: var(--navy); margin-bottom: 4px; }
