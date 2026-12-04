@@ -16,7 +16,8 @@ import { membersOf, normalizeParty, roomEstimate } from "@/lib/travelParty";
 import { budgetManwon, perTravelerKrw, totalBudgetFromManwon } from "@/lib/travelBudget";
 import { calendarDays, travelDateError } from "@/lib/travelDates";
 import { track } from "@/lib/analytics";
-import { FlagBg } from "@/components/FlagBg";
+import { FlagBg, flagSrc } from "@/components/FlagBg";
+import { HERO_PHOTOS } from "@/data/heroPhotos";
 import { ALL_REGIONS, estimateFlightHours } from "@/services/regionScore";
 import type { IntensityV1, PriceLevel, RegionQuery, StayTier } from "@/services/regionScore";
 
@@ -188,6 +189,8 @@ export default function Home() {
   const homeRegions=HOME_REGIONS.map(id=>ALL_REGIONS.find(r=>r.id===id)).filter((r):r is NonNullable<typeof r>=>!!r);
   return <main className="container page discovery-form home">
     <section className="home-hero">
+      <img className="home-hero-photo" src={HERO_PHOTOS["home-hero"].src} alt="" aria-hidden="true" decoding="async" />
+      <div className="home-hero-scrim" aria-hidden="true" />
       <p className="home-eyebrow">나에게 맞는 여행을 발견하다</p>
       <h1>어디로 떠나볼까요?</h1>
       <p className="home-intro">누구와 가는지, 언제·어떤 여행인지 한 질문씩 고르면 갈 만한 여행지를 순위로 추천하고 날짜별 일정까지 짜 드려요.</p>
@@ -204,11 +207,30 @@ export default function Home() {
     </section>
     <section className="home-sec" aria-labelledby="home-dest">
       <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">{member?"누르면 여행지 상세를 봐요":"누르면 이 지역으로 추천을 시작해요"} · 비행은 편도 추정</span></div>
-      <div className="home-dest">{homeRegions.map(r=>{const h=estimateFlightHours(r.id);const inner=<>
-        <FlagBg country={r.country} en={r.searchName} fallback={r.tone}/>
-        <span className="home-dest-name">{r.name}</span>
-        <span className="home-dest-sub">{r.country}{h!=null?` · 인천에서 약 ${h}시간`:""}</span>
-      </>;return member?<Link key={r.id} href={`/r/${r.id}`} className="home-dest-card">{inner}</Link>:<button key={r.id} type="button" className="home-dest-card" onClick={()=>openWithArea(r.country)}>{inner}</button>;})}</div>
+      <div className="home-dest">{homeRegions.map(r=>{
+        const h=estimateFlightHours(r.id);
+        const photo=HERO_PHOTOS[r.id];
+        const flag=flagSrc(r.country);
+        const inner=<>
+          <div className="home-dest-media">
+            {photo
+              ? <img className="home-dest-photo" src={photo.src} alt="" loading="lazy" decoding="async" aria-hidden="true" />
+              : <FlagBg country={r.country} en={r.searchName} fallback={r.tone}/>}
+            {photo && flag && <img className="rank-flag home-dest-flag" src={flag} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
+            <span className="home-dest-pill" aria-hidden="true">{r.country}</span>
+          </div>
+          <div className="home-dest-body">
+            <span className="home-dest-name">{r.name}</span>
+            <span className="home-dest-sub">{r.country}{h!=null?` · 인천에서 약 ${h}시간`:""}</span>
+            <span className="home-dest-foot" aria-hidden="true">
+              <span>{member ? "일정·예약 보기" : "이 지역으로 추천"}</span>
+              <span>→</span>
+            </span>
+          </div>
+        </>;
+        return member?<Link key={r.id} href={`/r/${r.id}`} className="home-dest-card">{inner}</Link>:<button key={r.id} type="button" className="home-dest-card" onClick={()=>openWithArea(r.country)}>{inner}</button>;
+      })}</div>
+      <p className="xs faint home-photo-credit">배경 사진: <Link href="/guide#sources">위키미디어 공용</Link> (CC BY / CC0)</p>
     </section>
     <section className="home-sec" aria-labelledby="home-theme">
       <h2 id="home-theme">테마로 시작하기</h2>

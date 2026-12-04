@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "트립플립 | 나에게 맞는 여행지 추천", description: DESC, images: ["/og-image.png"] },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f7f2" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

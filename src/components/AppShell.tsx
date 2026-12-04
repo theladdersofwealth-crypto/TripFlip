@@ -59,8 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="header">
         <div className="container header-inner">
           <Link href="/" className="header-logo" aria-label="TripFlip 홈">
-            {/* 제공된 공식 로고 원본 이미지 사용 */}
-            <img src="/logo-full.png" alt="TripFlip 트립플립" />
+            <span className="header-wordmark" aria-hidden="true">Trip<em>Flip.</em></span>
           </Link>
           <div className="header-right">
             <nav className="header-nav">

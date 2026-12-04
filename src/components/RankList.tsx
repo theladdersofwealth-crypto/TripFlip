@@ -9,7 +9,14 @@ import type { Concept } from "@/data/regionsV1";
 import { PILOT_TWIN_OF, type RegionResult } from "@/services/regionScore";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
 
-const HERO = ["#102f54,#00838c", "#1d497d,#00acb8", "#0b3a5b,#0ca678", "#3b2f63,#00838c", "#5a3a1a,#d9822b", "#102f54,#7a4fb5"];
+const HERO = [
+  "#173b2d,#2f604b",
+  "#1e4537,#4d6e58",
+  "#143328,#3b6a55",
+  "#2a4236,#61795c",
+  "#3d4a36,#6e7f5a",
+  "#1c3a32,#42685b",
+];
 function heroBg(country: string) {
   let h = 0;
   for (const ch of country) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -75,7 +82,7 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 /** 추천 순위 카드 목록. onSelect가 있으면(PC 2단) 페이지 이동 대신 오른쪽 상세를 바꾼다 */
 export function RankCards({ ranked, themes, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false, pendingPrice = false }: { ranked: RegionResult[]; themes: { main: Concept; sub: Concept | null }; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean; pendingPrice?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
-  const detailStyle = { color: "var(--teal-dark)", fontWeight: 700 };
+  const detailStyle = { color: "var(--navy)", fontWeight: 700 };
   const detailLabel = <>자세히 보기 · {guest ? "추천 이유·예약" : "예약·일정·관광지·음식점"} <Icon name="next" size={16} /></>;
   return <>
         {ranked.map((r, i) => {
@@ -111,9 +118,9 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}
             {r.sightseeing.relaxed && <span className="xs muted">여유로운 일정 중심</span>}
             {previewOnly || guest ? (
-              <button type="button" className="row small" style={{ ...detailStyle, background: "none", border: 0, padding: 0, alignSelf: "flex-start", textAlign: "left" }} onClick={(e) => { e.stopPropagation(); go(r.region.id); }}>{detailLabel}</button>
+              <button type="button" className="row small rank-detail-link" style={{ ...detailStyle, background: "none", borderLeft: 0, borderRight: 0, borderBottom: 0, textAlign: "left" }} onClick={(e) => { e.stopPropagation(); go(r.region.id); }}>{detailLabel}</button>
             ) : (
-              <Link href={regionBookingHref(r.region.id, draftPreview)} className="row small" style={detailStyle} onClick={(e) => { e.stopPropagation(); if (onSelect) { e.preventDefault(); onSelect(r.region.id); } }}>{detailLabel}</Link>
+              <Link href={regionBookingHref(r.region.id, draftPreview)} className="row small rank-detail-link" style={detailStyle} onClick={(e) => { e.stopPropagation(); if (onSelect) { e.preventDefault(); onSelect(r.region.id); } }}>{detailLabel}</Link>
             )}
           </article>
           );

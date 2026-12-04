@@ -16,6 +16,7 @@ import type { MealStyle } from "@/services/planner";
 import { scoreRegions } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
 import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip } from "@/components/RegionTabs";
+import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
 
 const CONDITIONS: Condition[] = ["보통", "피곤", "매우 피곤"];
@@ -114,6 +115,11 @@ function BoardInner({ regionId }: { regionId?: string }) {
   return (
     <>
       {!embedded && <BackButton href={plan ? "/my-trips" : preview ? "/results?preview=1" : "/results"} label={plan ? "내 여행" : "추천 목록"} />}
+      {HERO_PHOTOS[id] && (
+        <div className="region-photo-banner" aria-hidden="true">
+          <img src={HERO_PHOTOS[id].src} alt="" decoding="async" />
+        </div>
+      )}
       <div className="between" style={{ marginTop: 4 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 900 }}>{r.region.name}</h1>
