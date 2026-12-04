@@ -162,6 +162,8 @@ export function stay22MapUrl(
   const params = new URLSearchParams({
     aid,
     ...(mapId ? { id: mapId } : {}),
+    ljs: "ko",
+    currency: "KRW",
     viewmode: "all",
     maincolor: "00ACB8",
     adults: String(Math.max(1, Math.round(o.adults) || 1)),

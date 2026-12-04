@@ -143,6 +143,8 @@ test("Stay22 실시간 숙소 지도 위젯 URL은 AID(tripflip)와 날짜·인�
   assert.equal(u.origin + u.pathname, "https://www.stay22.com/embed/gm");
   assert.equal(u.searchParams.get("aid"), "tripflip");
   assert.equal(u.searchParams.get("id"), "6b125b84fb46b829839d29fa");
+  assert.equal(u.searchParams.get("ljs"), "ko");
+  assert.equal(u.searchParams.get("currency"), "KRW");
   assert.equal(u.searchParams.get("viewmode"), "all");
   assert.equal(u.searchParams.get("lat"), "34.6937");
   assert.equal(u.searchParams.get("lng"), "135.5023");
