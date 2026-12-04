@@ -25,9 +25,9 @@ export const INTENSITY: Record<Intensity, { label: string; desc: string }> = {
 };
 
 export const BUDGET: Record<Budget, { label: string; desc: string }> = {
-  value: { label: "가성비", desc: "최대한 싸게" },
-  balanced: { label: "가심비", desc: "적당한 가격 · 만족 우선" },
-  premium: { label: "프리미엄", desc: "가격보다 경험" },
+  value: { label: "실속형", desc: "합리적인 실속 가격대" },
+  balanced: { label: "표준형", desc: "지역 중심 숙소 가격대" },
+  premium: { label: "고급형", desc: "여유 있는 상위 숙소 가격대" },
 };
 
 export function triLabel(v: Tri, yes: string, no: string): string {

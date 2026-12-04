@@ -1,20 +1,21 @@
 import type { PlaceV1, RegionV1 } from "@/data/regionsV1";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
+import { normalizeStayTier, PILOT_TWIN_OF } from "@/services/regionScore";
 import { childBandOf, membersOf, roomEstimate } from "@/lib/travelParty";
 import { bookingDates, calendarDays } from "@/lib/travelDates";
 import { HOTELS } from "@/data/worldHotels";
 import type { HotelRow } from "@/data/worldHotels";
-import { PILOT_TWIN_OF } from "@/services/regionScore";
 import { AGODA_CITY } from "@/data/agodaCities";
-import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl } from "@/services/affiliate";
+import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl, stay22MapUrl } from "@/services/affiliate";
+import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { liveHotelEntries } from "@/lib/livePrices";
 import { HOTEL_NAMES } from "@/data/hotelNames";
 import { HOTEL_KO } from "@/data/hotelKo";
 
-export const STAY_TIERS: StayTier[] = ["가성비", "가심비", "프리미엄", "하이엔드"];
+export const STAY_TIERS: StayTier[] = ["실속형", "표준형", "고급형"];
 
-/** 권역 내 품질 기준(4.5↑·후기 300↑) 통과 숙소를 가격 순으로 나눈 숙소 수준별 후보 */
-const TIER_RANGE: Record<StayTier, [number, number]> = { 가성비: [0, 0.3], 가심비: [0.3, 0.7], 프리미엄: [0.7, 0.9], 하이엔드: [0.9, 1.01] };
+/** 권역 내 품질 기준(4.5↑·후기 300↑) 통과 숙소를 가격 순 3등분으로 나눈 숙소 수준별 후보 */
+const TIER_RANGE: Record<StayTier, [number, number]> = { 실속형: [0, 1 / 3], 표준형: [1 / 3, 2 / 3], 고급형: [2 / 3, 1.01] };
 
 export interface HotelPick {
   name: string;
@@ -38,7 +39,8 @@ const inBand = <T,>(sorted: T[], tier: StayTier) => {
  * 숙소 수준별 추천 숙소 최대 3곳. 경비에 넣는 1박 값(구간 중간값)과 가까운 숙소부터.
  * 최근 수집 가격(숙소 키 포함)이 있으면 그 목록에서 고르고 — 경비 계산과 같은 목록이라 값이 맞는다 —, 없으면 10/31 자료에서 고른다.
  */
-export function hotelCandidates(regionId: string, tier: StayTier): HotelPick[] {
+export function hotelCandidates(regionId: string, rawTier: StayTier): HotelPick[] {
+  const tier = normalizeStayTier(rawTier);
   const key = PILOT_TWIN_OF[regionId] ?? regionId;
   const statics = (HOTELS[key] ?? []).filter((h) => h[1] >= 4.5 && h[2] >= 300);
   const byName = new Map(statics.map((h) => [h[0], h]));
@@ -146,6 +148,21 @@ export function klookHotelStayUrl(name: string, q: RegionQuery) {
   return klookHotelDetailUrl(name, { startDate: q.startDate, endDate: q.endDate, adults: q.adults, children: q.children.length, rooms: roomEstimate(q).rooms });
 }
 export const klookStayPrefilled = (region: RegionV1) => klookHotelPrefilled(region.id);
+
+/** Stay22 실시간 숙소 지도·가격 위젯 주소(권역 좌표/검색명·날짜·인원 전달) */
+export function stay22HotelMapUrl(region: RegionV1, q: RegionQuery) {
+  const key = PILOT_TWIN_OF[region.id] ?? region.id;
+  const center = verifiedRegionCenter(region.id) ?? verifiedRegionCenter(key);
+  return stay22MapUrl({
+    address: region.searchName,
+    lat: center?.lat,
+    lng: center?.lon,
+    startDate: q.startDate,
+    endDate: q.endDate,
+    adults: Math.max(1, q.adults),
+    campaign: region.id,
+  });
+}
 
 /** 지도 검색은 좌표가 있으면 좌표를, 없으면 주소나 권역명을 함께 전달한다. */
 export function placeMapUrl(p: PlaceV1, regionSearchName?: string): string {

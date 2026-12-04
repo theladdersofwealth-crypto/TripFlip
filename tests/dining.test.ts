@@ -415,7 +415,7 @@ test("retired dining remains resolvable on saved plans without becoming a candid
   const q: Parameters<typeof emptyBoard>[1] = {
     startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
     elders: false, pet: false, main: "미식", subs: [], interests: ["미식"],
-    perDay: 2, price: "상관없음", stay: "가심비",
+    perDay: 2, price: "상관없음", stay: "표준형",
   };
   const board = emptyBoard(row.region, q);
   const lunch = "점심";

@@ -11,7 +11,7 @@ import type { RegionQuery } from "../src/services/regionScore";
 
 function query(extra: Partial<RegionQuery> = {}): RegionQuery {
   return { startDate: "2027-05-07", endDate: "2027-05-10", adults: 2, children: [], elders: false, pet: false,
-    main: "휴양", subs: ["액티비티"], perDay: 2, price: "상관없음", stay: "가심비", ...extra };
+    main: "휴양", subs: ["액티비티"], perDay: 2, price: "상관없음", stay: "표준형", ...extra };
 }
 function member(id: string, extra: Partial<TravelMember> = {}): TravelMember {
   return { id, name: id, relationship: "other", age: null, mobility: "standard", stroller: false, preferences: [], ...extra };

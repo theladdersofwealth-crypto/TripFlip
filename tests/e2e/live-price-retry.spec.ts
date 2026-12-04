@@ -24,7 +24,7 @@ for (const scenario of ["버튼", "화면 재진입", "마지막 가격 유지",
       sessionStorage.setItem("tripflip.flow.question-preview", JSON.stringify({
         q: { startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
           children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2,
-          price: "상관없음", stay: "가심비", totalBudgetKrw: 10000000, budgetMode: "cap" },
+          price: "상관없음", stay: "표준형", totalBudgetKrw: 10000000, budgetMode: "cap" },
         progress: { slide: 1, answered: ["when", "who", "budget"] },
       }));
       if (cached) localStorage.setItem(cacheKey, JSON.stringify({

@@ -46,7 +46,7 @@ test("지난 검색이 저장돼 있어도 팝업은 자동으로 안 뜨고, �
   await page.goto("/");
   await page.evaluate(() => {
     localStorage.clear(); sessionStorage.clear();
-    localStorage.setItem("tripflip.flow.query", JSON.stringify({ startDate: "2027-05-10", endDate: "2027-05-14", adults: 4, children: [{ band: "초등", height: null, actualAge: 6 }, { band: "유아", height: null, actualAge: 3 }], elders: false, pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "가심비", maxFlightHours: 8 }));
+    localStorage.setItem("tripflip.flow.query", JSON.stringify({ startDate: "2027-05-10", endDate: "2027-05-14", adults: 4, children: [{ band: "초등", height: null, actualAge: 6 }, { band: "유아", height: null, actualAge: 3 }], elders: false, pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8 }));
   });
   await page.reload();
   await expect(page.getByRole("dialog")).toHaveCount(0);

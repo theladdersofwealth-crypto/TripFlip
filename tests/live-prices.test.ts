@@ -3,13 +3,13 @@ import test from "node:test";
 import { REGIONS_V1 } from "../src/data/regionsV1";
 import { liveFlightKrw, liveHotelPrices, setLiveSummary, staticFlightInfo } from "../src/lib/livePrices";
 import type { LiveSummary } from "../src/lib/livePrices";
-import { estimateTripCost } from "../src/services/regionScore";
+import { estimateTripCost, normalizeStayTier } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
 // @ts-expect-error 수집 Worker의 순수 JS 모듈
 import { buildSummary, mergeFlightAgg, mergeHotelAgg } from "../workers/collector/src/summary.js";
 
 const q: RegionQuery = { startDate: "2027-01-07", endDate: "2027-01-10", adults: 2, children: [], elders: false, pet: false,
-  main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "가심비" };
+  main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" };
 const NT = REGIONS_V1.find((r) => r.id === "NT")!;
 
 test("수집 회차 합계 → 평균가 요약", () => {
@@ -60,13 +60,22 @@ test("평균가가 있으면 예상 경비에 쓰고, 없으면 앱 자료로 �
   setLiveSummary(null);
 });
 
-test("숙소 목록이 없는 권역도 숙소 수준에 따라 1박 가격이 달라진다", () => {
+test("숙소 목록이 없는 권역도 3단계 숙소 기준(실속형·표준형·고급형)에 따라 1박 가격이 달라지며 구버전 표기도 호환된다", () => {
   setLiveSummary(null);
   const region = REGIONS_V1.find((r) => r.id === "NT")!;
   const world = { ...region, id: "vie-halong", country: "베트남" };
-  const cheap = estimateTripCost(world, { ...q, stay: "가성비" }).hotelNightUsd!;
-  const high = estimateTripCost(world, { ...q, stay: "하이엔드" }).hotelNightUsd!;
-  assert.ok(high > cheap * 3, `${cheap} → ${high}`);
+  const low = estimateTripCost(world, { ...q, stay: "실속형" }).hotelNightUsd!;
+  const mid = estimateTripCost(world, { ...q, stay: "표준형" }).hotelNightUsd!;
+  const high = estimateTripCost(world, { ...q, stay: "고급형" }).hotelNightUsd!;
+  assert.ok(low < mid && mid < high, `${low} < ${mid} < ${high}`);
+  assert.ok(high > low * 2.4, `${low} → ${high}`);
+  assert.equal(normalizeStayTier("가성비"), "실속형");
+  assert.equal(normalizeStayTier("가심비"), "표준형");
+  assert.equal(normalizeStayTier("프리미엄"), "고급형");
+  assert.equal(normalizeStayTier("하이엔드"), "고급형");
+  assert.equal(normalizeStayTier("low"), "실속형");
+  assert.equal(normalizeStayTier("mid"), "표준형");
+  assert.equal(normalizeStayTier("high"), "고급형");
 });
 
 test("직항 수집 표본이 없으면 혼합 구버전 가격이나 거리 추정값으로 채우지 않는다", async () => {

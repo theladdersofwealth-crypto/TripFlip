@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const guestSeed = {
   startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
   children: [4, 6].map(actualAge => ({ band: "유아", height: null, actualAge })),
-  elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "가심비",
+  elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "표준형",
 };
 
 for (const width of [390, 1366]) test(`비회원 예약 미리보기만 공개하고 저장·직접 상세는 보호 (${width}px)`, async ({ page }) => {
@@ -67,13 +67,13 @@ test("지역 물가를 숙소 고급 설정에서 바꿔도 숙소 등급과 독
   await page.goto("/");
   await page.getByRole("button", { name: "여행지 추천 받기" }).click();
   for (let i = 0; i < 7; i++) await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByLabel("숙소 선호").selectOption("하이엔드");
+  await page.getByLabel("숙소 선호").selectOption("고급형");
   await page.getByRole("button", { name: /^고급 설정 · 지역 물가/ }).click();
   await page.getByRole("button", { name: "보통", exact: true }).click();
-  await expect(page.getByLabel("숙소 선호")).toHaveValue("하이엔드");
+  await expect(page.getByLabel("숙소 선호")).toHaveValue("고급형");
   await page.getByRole("button", { name: "다음", exact: true }).click();
   await expect(page.getByLabel("검색할 객실 수")).toBeVisible();
   await page.getByRole("button", { name: "트립플립 추천" }).click();
   await page.getByRole("button", { name: "이 조건으로 확정", exact: true }).click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tripflip.flow.query")!))).toMatchObject({ price: "보통", stay: "하이엔드" });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tripflip.flow.query")!))).toMatchObject({ price: "보통", stay: "고급형" });
 });

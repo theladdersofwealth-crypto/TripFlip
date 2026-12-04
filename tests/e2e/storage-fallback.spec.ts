@@ -8,7 +8,7 @@ test("예약 화면에서 기기 저장이 실패해도 같은 계획을 JSON으
     localStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
       children: [], elders: false, pet: false, main: "관광", subs: [],
-      perDay: 2, price: "상관없음", stay: "가심비",
+      perDay: 2, price: "상관없음", stay: "표준형",
     }));
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {

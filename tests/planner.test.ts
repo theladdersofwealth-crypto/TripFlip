@@ -9,7 +9,7 @@ import { ARRIVE, LEAVE, boardKey, completeBoard, emptyBoard, evaluate, isSpecial
 import type { Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 
-const query: RegionQuery = { startDate: "2027-05-07", endDate: "2027-05-09", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 3, price: "상관없음", stay: "가성비" };
+const query: RegionQuery = { startDate: "2027-05-07", endDate: "2027-05-09", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 3, price: "상관없음", stay: "실속형" };
 const place = (id: string): PlaceV1 => ({ id, region: "planner-test", name: id, en: id, concepts: ["관광"], tags: ["사진촬영"], grade: "S", travel: "2시간 이하", penalty: 0 });
 const pref = { wake: "07:30", breakfast: "08:00", breakfastMin: 45, transport: "택시·그랩" as const };
 

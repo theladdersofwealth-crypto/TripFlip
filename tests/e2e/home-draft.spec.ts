@@ -36,7 +36,7 @@ test("모바일에서 추천과 일정의 로고를 눌러도 날짜·설정 단
   await page.getByLabel("1인당 여행 예산 만원", { exact: true }).fill("500");
   await expect(page.getByText("2인 기준 총 1,000만원 · 항공·숙소·식비", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByLabel("숙소 선호", { exact: true }).selectOption("하이엔드");
+  await page.getByLabel("숙소 선호", { exact: true }).selectOption("고급형");
   await page.getByRole("button", { name: "다음", exact: true }).click();
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
   await page.getByRole("button", { name: "다음", exact: true }).click();
@@ -47,7 +47,7 @@ test("모바일에서 추천과 일정의 로고를 눌러도 날짜·설정 단
   await expect(page.getByText("14박 15일", { exact: true })).toBeVisible();
   const query = () => page.evaluate(() => localStorage.getItem("tripflip.flow.query"));
   const original = await query();
-  expect(JSON.parse(original ?? "{}")).toMatchObject({ startDate: "2027-05-07", endDate: "2027-05-21", stay: "하이엔드", roomCount: 2, perDay: 1, totalBudgetKrw: 10000000 });
+  expect(JSON.parse(original ?? "{}")).toMatchObject({ startDate: "2027-05-07", endDate: "2027-05-21", stay: "고급형", roomCount: 2, perDay: 1, totalBudgetKrw: 10000000 });
   await logo.click();
   await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
   await expect(recommend).toBeEnabled();

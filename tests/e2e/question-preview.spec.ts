@@ -32,12 +32,12 @@ test("미선택 추천 → 날짜/동행 → 예산·숙소 → 이어서 고르
   await page.getByRole("button",{name:"상한 금액",exact:true}).click();
   await page.getByLabel("1인당 여행 예산 만원").fill("300");
   await next.click();
-  await page.getByLabel("숙소 선호").selectOption("프리미엄");
+  await page.getByLabel("숙소 선호").selectOption("고급형");
   await recommend.click();
   await expect(page.getByText("1인 300만원 상한",{exact:true})).toBeVisible();
   expect(await readCommitted()).toBe(initial);
   await page.getByRole("link",{name:"조건 이어서 고르기",exact:true}).click();
-  await expect(page.getByLabel("숙소 선호")).toHaveValue("프리미엄");
+  await expect(page.getByLabel("숙소 선호")).toHaveValue("고급형");
   await page.getByRole("button",{name:"이전",exact:true}).click();
   await expect(page.getByLabel("1인당 여행 예산 만원")).toHaveValue("300");
   for(let i=0;i<3;i++)await next.click();
@@ -46,7 +46,7 @@ test("미선택 추천 → 날짜/동행 → 예산·숙소 → 이어서 고르
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await recommend.click();
   await page.getByRole("button",{name:"이 조건으로 확정",exact:true}).click();
-  expect(JSON.parse((await readCommitted())??"{}")).toMatchObject({adults:1,startDate:"2027-05-10",endDate:"2027-05-15",stay:"프리미엄",totalBudgetKrw:3000000,maxFlightHours:5});
+  expect(JSON.parse((await readCommitted())??"{}")).toMatchObject({adults:1,startDate:"2027-05-10",endDate:"2027-05-15",stay:"고급형",totalBudgetKrw:3000000,maxFlightHours:5});
 });
 
 for (const width of [390, 1280]) {
@@ -56,7 +56,7 @@ for (const width of [390, 1280]) {
     await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const own = {
       startDate: "2027-05-10", endDate: "2027-05-12", adults: 2, children: [], elders: false,
-      pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "가심비", maxFlightHours: 8,
+      pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8,
     };
     const q = { ...own, startDate: "2027-06-01", endDate: "2027-06-06", adults: 3, main: "미식", subs: ["휴양"] };
     const progress = { slide: 1, answered: ["when", "who", "vibe"] };

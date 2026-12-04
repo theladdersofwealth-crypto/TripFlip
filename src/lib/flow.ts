@@ -45,7 +45,7 @@ export const DEFAULT_QUERY: RegionQuery = {
   subs: ["휴양"],
   perDay: 2,
   price: "상관없음",
-  stay: "가심비",
+  stay: "표준형",
   maxFlightHours: 8,
 };
 
@@ -104,7 +104,7 @@ export function loadHomeDraft(): { q: RegionQuery; progress: HomeProgress | null
   const committed = committedQuery();
   const draft = read<HomeDraft | null>(K.homeDraft, null);
   if (draft?.base === JSON.stringify(committed) && queryShape(draft.q)) {
-    return { q: draft.q, progress: draft.progress, hasSearch: !!committed };
+    return { q: normalizeParty(draft.q), progress: draft.progress, hasSearch: !!committed };
   }
   return { q: committed ?? normalizeParty(DEFAULT_QUERY), progress: null, hasSearch: !!committed };
 }
@@ -152,7 +152,8 @@ export function loadQuestionPreview(): QuestionPreview | null {
   let snapshot: QuestionPreview | null=previewMemory;
   if(!snapshot) { try { const raw=sessionStorage.getItem(PREVIEW_KEY); snapshot=raw?JSON.parse(raw):null; } catch {} }
   if (!snapshot || !queryShape(snapshot.q) || travelDateError(snapshot.q) || !Array.isArray(snapshot.progress?.answered)) return null;
-  return {...snapshot,defaults:defaultLabels(snapshot.q,selectedQuestions(snapshot.progress.answered))};
+  const normalizedQ = normalizeParty(snapshot.q);
+  return {...snapshot,q:normalizedQ,defaults:defaultLabels(normalizedQ,selectedQuestions(snapshot.progress.answered))};
 }
 export function confirmQuestionPreview(snapshot: QuestionPreview) {
   saveQuery(snapshot.q);
@@ -190,12 +191,16 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
     const sameDays = Array.isArray(b.days) && b.days.length === calendarDays(q.startDate, q.endDate)
       && b.days.every((day, i) => day.date === addCalendarDays(q.startDate, i));
     // A theme-only change refreshes the suggestions without discarding manual locks or editing saved trips.
-    if (!planId && sameDays && b.key.startsWith(prefix)) {
-      const previous = JSON.parse(b.key.slice(prefix.length)) as RegionQuery;
-      const nonTheme = ({ main, subs, interests, ...rest }: RegionQuery) =>
-        Object.entries(rest).sort(([a], [b]) => a.localeCompare(b));
-      if (queryShape(previous) && JSON.stringify(nonTheme(previous)) === JSON.stringify(nonTheme(q))) {
-        return optimize({ ...b, key }, regionId, q);
+    if (sameDays && b.key.startsWith(prefix)) {
+      const rawPrev = JSON.parse(b.key.slice(prefix.length)) as RegionQuery;
+      if (queryShape(rawPrev)) {
+        const previous = normalizeParty(rawPrev);
+        if (JSON.stringify(previous) === JSON.stringify(normalizeParty(q))) return { ...b, key };
+        const nonTheme = ({ main, subs, interests, ...rest }: RegionQuery) =>
+          Object.entries(rest).sort(([a], [b]) => a.localeCompare(b));
+        if (!planId && JSON.stringify(nonTheme(previous)) === JSON.stringify(nonTheme(normalizeParty(q)))) {
+          return optimize({ ...b, key }, regionId, q);
+        }
       }
     }
     const companions = q.companions?.length ? q.companions : [
@@ -217,7 +222,7 @@ export function saveBoard(regionId: string, b: Board, planId?: string | null) {
   }
   return write(K.boards, { ...read<Record<string, Board>>(K.boards, {}), [regionId]: b });
 }
-const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)) : []);
+const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)).map((p) => ({ ...p, query: normalizeParty(p.query) })) : []);
 
 // ── 내 여행 저장소 ───────────────────────────────────────────
 // 비회원: tripflip.guest.plans (이 기기에서 비회원으로 만든 것) + 예전 공용 저장소 tripflip.flow.plans(소유자 불분명, 자동 업로드·삭제 안 함)
