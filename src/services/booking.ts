@@ -133,7 +133,7 @@ export function hotelSearchUrl(region: RegionV1, q: RegionQuery, name?: string) 
   params.set("children", String(q.children.length));
   const ages = childAgesForBooking(q);
   if (ages?.length) params.set("childages", ages.join(","));
-  params.set("textToSearch", city ? region.name : (name ?? region.searchName));
+  params.set("textToSearch", name ?? (city ? region.name : region.searchName));
   return cjLink(`https://www.agoda.com/ko-kr/search?${params}`, CJ.agoda);
 }
 /** 아고다 도시 번호를 아는 권역인지(목적지·날짜·인원이 채워져 열리는지) */

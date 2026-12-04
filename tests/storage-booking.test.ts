@@ -109,6 +109,7 @@ test("아고다 도시 번호를 아는 권역(다카마쓰)은 city·날짜·�
     assert.equal(a.searchParams.get("los"), "6");
     assert.equal(a.searchParams.get("adults"), "2");
     assert.equal(a.searchParams.get("children"), "0");
+    assert.equal(a.searchParams.get("textToSearch"), name ?? region.name);
   }
 });
 

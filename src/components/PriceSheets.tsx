@@ -8,12 +8,10 @@ import { bestFlightReference, liveSummary, STATIC_FLIGHT_COLLECTED_AT } from "@/
 import { loadFlightSamples } from "@/lib/flightSamples";
 import type { FlightSample } from "@/lib/flightSamples";
 import type { HotelPick } from "@/services/booking";
-import { agodaCityId, agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl } from "@/services/booking";
-import { AFFILIATE_NOTE } from "@/lib/legal";
+import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelSearchUrl, klookHotelStayUrl, klookStayUrl } from "@/services/booking";
 import { normalizeStayTier, PILOT_TWIN_OF } from "@/services/regionScore";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
 import { CenterModal } from "@/components/ui";
-import { AgodaStaySummary } from "@/components/AgodaStaySummary";
 import { Icon } from "@/components/Icon";
 
 const man = (krw: number) => `${Math.round(krw / 10000).toLocaleString()}만원`;
@@ -57,9 +55,8 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
       foot={<>
         <a className="btn btn-primary btn-block" href={agodaFlightUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 <Icon name="link" /></a>
         {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
-        <a className="btn btn-block" href={flightAffiliateUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아비아세일즈로 내 날짜 검색 (제휴) <Icon name="link" /></a>
-        <p className="xs faint" style={{ textAlign: "center" }}>{AFFILIATE_NOTE}</p>
-        <a className="btn btn-block" href={flightSearchUrl(region, q)} target="_blank" rel="noopener noreferrer">스카이스캐너 한국어로 검색 <Icon name="link" /></a>
+        <a className="btn btn-block" href={flightAffiliateUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <Icon name="link" /></a>
+        <a className="btn btn-block" href={flightSearchUrl(region, q)} target="_blank" rel="noopener noreferrer">스카이스캐너 <Icon name="link" /></a>
       </>}>
       <div className="sheet-box">
         <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : "출발월 직항 기준"}</span>
@@ -96,9 +93,8 @@ function FlightRow({ f, mine }: { f: FlightSample; mine: boolean }) {
 const TIER_TEXT: Record<StayTier, string> = { 실속형: "가격 하위 1/3 구간", 표준형: "가격 중위 1/3 구간", 고급형: "가격 상위 1/3 구간" };
 export const tierText = (t: StayTier) => TIER_TEXT[normalizeStayTier(t)];
 
-export function HotelSheet({ hotel, tier, region, q, onClose }: { hotel: HotelPick; tier: StayTier; region: RegionV1; q: RegionQuery; onClose: () => void }) {
+export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; tier?: StayTier; region: RegionV1; q: RegionQuery; onClose: () => void }) {
   const { name, rating, reviews, lo, hi, nightUsd, samples } = hotel;
-  const normalizedTier = normalizeStayTier(tier);
   const info = HOTEL_KO[name];
   const ta = (hotel.key ?? info?.[1] ?? "").match(/^g(\d+)-d(\d+)$/);
   const priced = lo != null && hi != null && lo > 0 && hi >= lo;
@@ -106,25 +102,18 @@ export function HotelSheet({ hotel, tier, region, q, onClose }: { hotel: HotelPi
   return (
     <CenterModal open onClose={onClose} title={`🏨 ${info?.[0] ?? name}`}
       foot={<>
-        {!klookDetail && <a className="btn btn-primary btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹닷컴에서 숙소 이름 검색 <Icon name="link" /></a>}
-        {agodaCityId(region.id) && <><a className="btn btn-block" href={hotelSearchUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 {region.name} 전체 숙소 검색 (제휴) <Icon name="link" /></a>
-        <AgodaStaySummary region={region} query={q} /></>}
-        <p className="xs faint" style={{ textAlign: "center" }}>{AFFILIATE_NOTE}</p>
-        {klookDetail && <a className="btn btn-primary btn-block" href={klookDetail} target="_blank" rel="noopener noreferrer sponsored">클룩에서 이 숙소 보기 (제휴 · 날짜·인원 입력됨) <Icon name="link" /></a>}
-        {klookDetail && <a className="btn btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹닷컴에서 숙소 이름 검색 <Icon name="link" /></a>}
+        <a className="btn btn-primary btn-block" href={hotelSearchUrl(region, q, name)} target="_blank" rel="noopener noreferrer sponsored">아고다 예약 <Icon name="link" /></a>
+        <a className="btn btn-block" href={klookDetail ?? klookStayUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">클룩 <Icon name="link" /></a>
         {ta && <a className="btn btn-block" href={`https://www.tripadvisor.co.kr/Hotel_Review-g${ta[1]}-d${ta[2]}.html`} target="_blank" rel="noopener noreferrer">트립어드바이저 사진·후기 <Icon name="link" /></a>}
         <a className="btn btn-block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`} target="_blank" rel="noopener noreferrer">구글 지도에서 위치 보기 <Icon name="link" /></a>
+        <a className="btn btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
       </>}>
       {info && <span className="xs muted">{name}</span>}
       <dl className="info-grid">
         <dt>평점</dt><dd>{rating != null ? `★ ${rating} / 5 · 후기 ${reviews?.toLocaleString() ?? "미확인"}개 (트립어드바이저)` : "숙소 품질 기준 통과 (세부 평점 미확인)"}</dd>
         {nightUsd != null && <><dt>최근 1박</dt><dd>약 {man(nightUsd * KRW_PER_USD)} (최근 2주 {samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
-        <dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>{priced ? `약 ${man(lo! * KRW_PER_USD)} ~ ${man(hi! * KRW_PER_USD)}` : "미확인"}</dd>
-        <dt>숙소 수준</dt><dd>{normalizedTier} · {region.name} 품질 기준 통과 숙소 중 {TIER_TEXT[normalizedTier]}</dd>
-        <dt>객실 종류</dt><dd className="muted">미확인</dd>
-        <dt>조식 포함</dt><dd className="muted">미확인</dd>
+        {priced && <><dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>약 {man(lo! * KRW_PER_USD)} ~ {man(hi! * KRW_PER_USD)}</dd></>}
       </dl>
-      <span className="xs muted">객실 종류·조식은 날짜와 요금제마다 달라 지금 자료에는 없어요. 예약 사이트에서 내 날짜로 확인해 주세요.</span>
       <span className="xs faint">가격은 Xotelo(트립어드바이저 기반) 수집값이고 세금 포함 여부는 미확인이에요. 한글 이름은 영문을 읽는 대로 옮긴 것이라 공식 한글명과 다를 수 있어요.</span>
     </CenterModal>
   );

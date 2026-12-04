@@ -71,11 +71,11 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
         {hotels.length > 3 && !all && <button type="button" className="xs link-btn" onClick={() => setAll(true)}>숙소 더 보기 ({hotels.length}곳) ▾</button>}
       </div>}
       <div className="stack" style={{ gap: 8 }}>
-        {agoda && <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다 <BookingAffiliateBadge /> <Icon name="link" /></a>}
-        <a className={`btn ${agoda ? "" : "btn-teal "}btn-block`} href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹 <Icon name="link" /></a>
+        <a className="btn btn-teal btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다 예약 <BookingAffiliateBadge /> <Icon name="link" /></a>
         <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 <BookingAffiliateBadge /> <Icon name="link" /></a>
       </div>
       <Stay22HotelMap region={r.region} q={q} />
+      <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹 <Icon name="link" /></a>
     </section>
     <section className="book-card">
       <div className="row"><Icon name="car" size={20} /><b>공항 픽업</b></div>
