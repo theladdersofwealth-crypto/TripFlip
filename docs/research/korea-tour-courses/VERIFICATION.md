@@ -1,0 +1,9 @@
+# Global itinerary evidence and status
+
+The original research JSON and generated catalogs remain available, but their rows are not evidence of tour operator coverage. Recollection uses traceable official route sources, with operator closure evidence tracked separately.
+
+- Current verified groupings: 14 of 358 regions. The remaining 344 have legacy entries, not validated itinerary provenance. A grouping records that these places may be visited on one outing, not real-time opening, verified travel minutes, transport accessibility, availability, or a bookable package.
+- Generate the full 358-region verification queue with `python3 scripts/catalog/course-coverage.py`. Unknown attractions, actual transfer time, and sources must stay unknown rather than being backfilled from distance defaults.
+- Add a region only when a specific itinerary page supports its matched place IDs. Record source URL and check date in `src/data/verifiedCourses.ts`. If an agency package is used, note the date, whether stops are optional, and whether transfers require a coach. Recheck the same route independently for self-guided travel. Example: the [HanaTour Africa 13-day package](https://www.hanatour.com/trp/pkg/CHPC0PKG0200M200?pkgCd=FCP131261114EKN) grouped Boulders and Cape Point by vehicle; [Cape Town Tourism](https://www.capetown.travel/how-to-spend-a-day-at-cape-point/) separately supports the driving excursion. This is not treated as a short same-day city walking route.
+- Existing app IDs are maintained for saved trips. New sights that lack a sourced grouping or coordinates remain manually reviewable, but cannot win automatic placement. Travel/visit times still use estimates for the established catalog.
+- User-set local sightseeing start and airport transfer start constrain the available schedule, not inferred airline operations. Known closures exclude new suggestions; already locked user choices remain. Rain/wind selection is user-entered, not a forecast feed.

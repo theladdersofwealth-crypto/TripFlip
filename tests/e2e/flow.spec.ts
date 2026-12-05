@@ -473,3 +473,21 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
     }
   }
 });
+
+test("늦은 도착과 일찍 공항 가는 시간에 고정되지 않은 일정이 자동으로 조정된다", async ({ page }) => {
+  await page.goto("/r/NT?tab=일정");
+  const day = page.locator(".day-card");
+  await expect(day.first()).toBeVisible();
+  await day.first().getByLabel("1일차 하루 설정", { exact: true }).click();
+  const ready = day.first().getByLabel("관광 시작 가능 시각");
+  await ready.fill("21:30");
+  await expect(ready).toHaveValue("21:30");
+  await expect(day.first().getByRole("button", { name: /^오후/ })).toContainText("숙소 휴식");
+  const last = day.last();
+  await last.locator("summary").click();
+  const leave = last.getByLabel("공항 이동 시작 시각");
+  await leave.fill("07:30");
+  await expect(leave).toHaveValue("07:30");
+  await expect(last.getByRole("button", { name: /^오전/ })).toContainText("숙소 휴식");
+  await noHorizontalOverflow(page);
+});

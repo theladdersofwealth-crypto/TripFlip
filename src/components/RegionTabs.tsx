@@ -15,7 +15,7 @@ import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { KRW_PER_USD } from "@/data/worldPrices";
 import { track } from "@/lib/analytics";
-import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
+import { verifiedCoursePlaces } from "@/data/verifiedCourses";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
 import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
@@ -122,7 +122,7 @@ function PlaceRow({ p, food, regionSearchName }: { p: PlaceV1; food?: boolean; r
   return <div className="place-row" ref={ref}>
     <PlaceThumb p={p} img={img} size="wide" />
     <div className="place-head"><div className="place-head-copy">
-      <div className="between"><b>{p.name}</b>{mapRecord ? <DiningStatusBadge place={p} /> : <span className="row" style={{ gap: 4 }}>{!food && ((COURSE_FLAGS[p.id] ?? 0) & COURSE_CORE) ? <span className="badge badge-free">패키지 필수</span> : null}{p.grade && <span className={`grade-pill ${GRADE_CLS[p.grade] ?? "gC"}`}>{p.grade}</span>}</span>}</div>
+      <div className="between"><b>{p.name}</b>{mapRecord ? <DiningStatusBadge place={p} /> : <span className="row" style={{ gap: 4 }}>{!food && verifiedCoursePlaces.has(p.id) ? <span className="badge badge-free">공식 코스 참고</span> : null}{p.grade && <span className={`grade-pill ${GRADE_CLS[p.grade] ?? "gC"}`}>{p.grade}</span>}</span>}</div>
       <span className="xs muted">{sub || "정보 미확인"}</span>
       <button type="button" className="xs link-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "상세 닫기 ▴" : "상세 보기 ▾"}</button>
     </div></div>

@@ -7,14 +7,14 @@ import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
-import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
+import { sharesVerifiedCourse, verifiedCoursePlaces } from "@/data/verifiedCourses";
 import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "@/data/extraSights";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, tripDays, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
-import { addDays, rainFit } from "@/services/itineraryV1";
+import { addDays, rainFit, stayMinutes } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, personalFit } from "@/lib/travelParty";
 
@@ -38,7 +38,7 @@ export const LEAVE = "leave"; // 공항 이동
 export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 
 export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
-export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
+export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean; readyFrom?: string; leaveBy?: string }
 export interface Board { key: string; days: BoardDay[] }
 
 const isDessert = (p: PlaceV1) => p.tags.includes("카페·디저트");
@@ -143,7 +143,8 @@ export function evaluate(p: PlaceV1, q: RegionQuery, day: Pick<BoardDay, "condit
   if (tm > 100) total -= 8;
   if (weather === 0) parts.push(day.weather === "비" ? "비 오면 실외라 감점" : "강풍 시 바다 감점");
   if (cond < 0) parts.push("컨디션 대비 힘듦");
-  if (tm > 60) parts.push(`이동 약 ${tm}분`);
+  if (p.lat == null || p.lon == null) parts.push("좌표·이동시간 미확인");
+  else if (tm > 60) parts.push(`이동 약 ${tm}분`);
   // AI 추정 0점은 이용 금지가 아니다. 확인된 제한이 없는 현재 데이터에서는 점수·안내에만 반영한다.
   total = Math.max(0, Math.min(100, Math.round(total)));
   return { total, label: scoreLabel(total), parts };
@@ -154,20 +155,33 @@ export function familyGrade(p: PlaceV1, q: RegionQuery) {
   return e.blockedBy ? "불가" : e.total >= 85 ? "S" : e.total >= 75 ? "A" : e.total >= 60 ? "B" : "C";
 }
 
-/** 국내 패키지·자유여행 핵심 코스 리서치 기반 내부 배치 보너스(화면의 0~100 적합도에는 더하지 않는다) */
-export function courseBonus(p: PlaceV1, regionId: string, comps: Companion[], weather: DayWeather, dayNo: number, anchors: PlaceV1[]): number {
-  const fl = COURSE_FLAGS[p.id] ?? 0;
-  let b = 0;
-  if (fl & COURSE_CORE) b += dayNo <= 1 ? 10 : 6;
-  if (fl & COURSE_FREE) b += 2;
-  if (fl & COURSE_FILIAL && comps.includes("부모님")) b += 8;
-  if (fl & COURSE_KIDS && (comps.includes("아이") || comps.includes("영유아"))) b += 8;
-  const adultsOnly = !comps.includes("아이") && !comps.includes("영유아") && !comps.includes("10대");
-  if (fl & COURSE_COUPLE && adultsOnly && (comps.includes("부부") || comps.includes("연인"))) b += 6;
-  if (fl & COURSE_INDOOR && weather === "비") b += 12;
-  // 같은 날 묶어 도는 황금 동선: 이미 고른 장소와 같은 묶음이면 가산
-  if (anchors.length && DAY_CLUSTERS[regionId]?.some((c) => c.includes(p.id) && anchors.some((a) => c.includes(a.id)))) b += 12;
-  return b;
+/** Only sourced groupings earn a route bonus. Older generated research stays available for audit. */
+export function courseBonus(p: PlaceV1, regionId: string, anchors: PlaceV1[]): number {
+  return sharesVerifiedCourse(regionId, p.id, anchors.map((a) => a.id)) ? 12 : 0;
+}
+
+const generatedSightIds = new Set(EXTRA_SIGHTS.map((p) => p.id));
+function usableForAuto(p: PlaceV1, day: BoardDay): boolean {
+  if (generatedSightIds.has(p.id) && (!verifiedCoursePlaces.has(p.id)
+    || p.lat == null || p.lon == null)) return false;
+  if (day.weather === "비" && rainFit(p) === "×") return false;
+  if (day.weather === "강풍" && (p.tags.includes("해양") || p.tags.includes("해변·섬"))) return false;
+  return true;
+}
+
+export function localMinutes(t?: string): number | undefined {
+  if (!t || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return;
+  return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+}
+const SLOT_WINDOW: Record<SlotKey, readonly [number, number]> = {
+  오전: [9 * 60, 12 * 60], 점심: [12 * 60, 14 * 60], 오후: [14 * 60, 18 * 60],
+  저녁: [18 * 60, 20 * 60], 디저트: [19 * 60, 21 * 60], 야간: [19 * 60, 22 * 60 + 30],
+};
+function availableMinutes(day: BoardDay, slot: SlotKey) {
+  const ready = localMinutes(day.readyFrom), leave = localMinutes(day.leaveBy);
+  if (ready == null && leave == null) return Infinity; // older plans unchanged
+  const [start, end] = SLOT_WINDOW[slot];
+  return Math.max(0, Math.min(end, leave ?? end) - Math.max(start, ready ?? start));
 }
 
 // ---------- 후보 ----------
@@ -218,6 +232,18 @@ const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL]);
 export function optimize(board: Board, regionId: string, q: RegionQuery): Board {
   const days = completeBoard(board).days;
   const free = (c: Cell) => !c.lock;
+  // Time changes replace only placeholder locks, never a manually fixed place.
+  const firstDay = days[0], lastDay = days.at(-1);
+  if (firstDay) {
+    const c = firstDay.cells;
+    if (localMinutes(firstDay.readyFrom) != null && c["오전"].v === ARRIVE) c["오전"] = { v: null, lock: false };
+    else if (localMinutes(firstDay.readyFrom) == null && !c["오전"].lock) c["오전"] = { v: ARRIVE, lock: true };
+  }
+  if (lastDay) for (const slot of ["오후", "저녁"] as const) {
+    const c = lastDay.cells;
+    if (localMinutes(lastDay.leaveBy) != null && c[slot].v === LEAVE) c[slot] = { v: null, lock: false };
+    else if (localMinutes(lastDay.leaveBy) == null && !c[slot].lock) c[slot] = { v: LEAVE, lock: true, ...(slot === "저녁" ? { cont: true } : {}) };
+  }
   // 고정 칸은 그대로 두고, 고정 안 한 칸은 비운 뒤 다시 채운다
   days.forEach((d) => SLOT_KEYS.forEach((k) => free(d.cells[k]) && (d.cells[k] = { v: null, lock: false })));
   const used = new Set<string>();
@@ -229,7 +255,6 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     if (v && !SPECIAL.has(v)) (k === "점심" || k === "저녁" || k === "디저트" ? usedFood : used).add(v);
   }));
   const goals = coreInterests(q);
-  const comps = companionsOf(q);
   const diningWeight = conceptWeight(["미식"], q);
   const covered = new Map(goals.map((g) => [g, 0]));
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
@@ -243,13 +268,14 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     const d = days[di];
     const normal = d.weather === "맑음" && d.condition !== "매우 피곤";
     return candidates(regionId, slot, q, d)
-      .filter((x) => !x.e.blockedBy && !x.allDay && !used.has(x.p.id))
+      .filter((x) => !x.e.blockedBy && !x.allDay && !used.has(x.p.id) && usableForAuto(x.p, d))
+      .filter((x) => stayMinutes(x.p, false) + travelMin(x.p) <= availableMinutes(d, slot))
       .map((x) => {
         let adj = x.e.total;
         // 내부 배치 점수에서 아직 덜 반영된 구성원의 핵심 취향을 보완한다.
         // 이 보너스는 화면의 0~100 적합도에 더하지 않는다.
         adj += Math.max(0, ...goals.filter((g) => x.p.concepts.includes(g)).map((g) => 12 / (1 + covered.get(g)!)));
-        adj += courseBonus(x.p, regionId, comps, d.weather, di + 1, anchors);
+        adj += courseBonus(x.p, regionId, anchors);
         if (di === last && travelMin(x.p) > 35) adj -= 25;
         if (di === 0 && travelMin(x.p) > 35) adj -= 15;
         // 오후는 오전 장소와 가까운 곳을 우선 (동선)
@@ -291,7 +317,8 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     const prevAll = di > 0 && allDayOn[di - 1];
     const nextAll = di < last && allDayOn[di + 1];
     if (free(c["오전"]) && free(c["오후"]) && middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition !== "매우 피곤" && d.weather !== "강풍") {
-      const best = candidates(regionId, "오전", q, d).filter((x) => x.allDay && !x.e.blockedBy && !used.has(x.p.id))[0];
+      const best = candidates(regionId, "오전", q, d).filter((x) => x.allDay && !x.e.blockedBy && !used.has(x.p.id) && usableForAuto(x.p, d)
+        && stayMinutes(x.p, true) + 2 * travelMin(x.p) + 60 <= availableMinutes(d, "오전") + availableMinutes(d, "점심") + availableMinutes(d, "오후"))[0];
       if (best && best.e.total >= 70) {
         c["오전"] = { v: best.p.id, lock: false };
         c["오후"] = { v: best.p.id, lock: false, cont: true };
@@ -321,7 +348,7 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     if (free(c["야간"]) && !c["야간"].v) {
       const selected = new Set(anchors.map((p) => p.id)).size;
       const capacity = dayVisitCapacity(q.perDay, di, days.length);
-      if (q.perDay === 3 && di < last && d.condition === "보통" && !allDayOn[di] && selected < capacity) {
+      if (q.perDay === 3 && (di < last || localMinutes(d.leaveBy) != null) && d.condition === "보통" && !allDayOn[di] && selected < capacity) {
         const p = dayPick(di, "야간", anchors);
         c["야간"] = { v: p?.p.id ?? null, lock: false };
         if (p) (usePlace(p.p), anchors.push(p.p));
@@ -329,7 +356,7 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     }
     (["점심", "저녁"] as SlotKey[]).forEach((k) => {
       if (!free(c[k]) || c[k].v) return;
-      if (di === last && k === "저녁") return;
+      if ((di === last && k === "저녁" && localMinutes(d.leaveBy) == null) || availableMinutes(d, k) < 60) return;
       const p = mealPick(di, k, anchors);
       if (p && p.adj >= 40) {
         c[k] = { v: p.p.id, lock: false };
@@ -337,7 +364,7 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
         usedCuisine.add(p.cuisine);
       } else c[k] = { v: NEARBY_MEAL, lock: false };
     });
-    if (d.dessert && di < last && free(c["디저트"])) {
+    if (d.dessert && di < last && free(c["디저트"]) && availableMinutes(d, "디저트") >= 45) {
       const p = mealPick(di, "디저트", anchors);
       c["디저트"] = { v: p && p.adj >= 40 ? p.p.id : null, lock: false };
       if (p && p.adj >= 40) usedFood.add(p.p.id);
@@ -367,5 +394,5 @@ export function toDayPlan(d: BoardDay, dayNo: number): DayPlan {
   if (pm) slots.push({ label: "오후", place: pm });
   const night = pl(d.cells["야간"]?.v ?? null);
   if (night) slots.push({ label: "저녁", place: night });
-  return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: d.cells["오후"].v === LEAVE, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, dessert: pl(d.cells["디저트"]?.v ?? null) };
+  return { day: dayNo, date: d.date, slots, fullDay, readyFrom: d.readyFrom, leaveBy: d.leaveBy, arrival: d.cells["오전"].v === ARRIVE || localMinutes(d.readyFrom) != null, departure: d.cells["오후"].v === LEAVE || localMinutes(d.leaveBy) != null, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, dessert: pl(d.cells["디저트"]?.v ?? null) };
 }
