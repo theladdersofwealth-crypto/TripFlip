@@ -22,8 +22,8 @@ import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
 import type { RegionQuery, RegionResult } from "@/services/regionScore";
 
-export type RegionTab = "예약" | "일정" | "관광지" | "음식점";
-export const REGION_TABS: RegionTab[] = ["예약", "일정", "관광지", "음식점"];
+export type RegionTab = "일정" | "예약" | "관광지" | "음식점";
+export const REGION_TABS: RegionTab[] = ["일정", "예약", "관광지", "음식점"];
 
 const man = (krw: number) => `${Math.round(krw / 10000).toLocaleString()}만원`;
 const shortSpan = (s: string, e: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}~${Number(e.slice(5, 7))}/${Number(e.slice(8, 10))}`;

@@ -3,7 +3,8 @@ import { regionBookingHref } from "@/lib/regionRoutes";
 import Link from "next/link";
 import { NEXT_KEY } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
-import { FlagBg } from "@/components/FlagBg";
+import { FlagBg, flagSrc } from "@/components/FlagBg";
+import { HERO_PHOTOS } from "@/data/heroPhotos";
 import { recommendationCardReasons } from "@/lib/recommendationCard";
 import type { Concept } from "@/data/regionsV1";
 import { PILOT_TWIN_OF, type RegionResult } from "@/services/regionScore";
@@ -83,10 +84,12 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 export function RankCards({ ranked, themes, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false, pendingPrice = false }: { ranked: RegionResult[]; themes: { main: Concept; sub: Concept | null }; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean; pendingPrice?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
   const detailStyle = { color: "var(--navy)", fontWeight: 700 };
-  const detailLabel = <>자세히 보기 · 일정·실시간 숙소 가격 <Icon name="next" size={16} /></>;
+  const detailLabel = <>일정표 · 매력 먼저 보기 <Icon name="next" size={16} /></>;
   return <>
         {ranked.map((r, i) => {
           const summary = pendingPrice ? null : r.cardSummary;
+          const photo = HERO_PHOTOS[r.region.id];
+          const flag = flagSrc(r.region.country);
           const flightHasBasis = r.flightHours != null && Number.isFinite(r.flightHours)
             && verifiedRegionCenter(PILOT_TWIN_OF[r.region.id] ?? r.region.id);
           const flightWarning = flightHasBasis ? `희망 비행시간 초과 (편도 약 ${r.flightHours}시간, 거리 기준)` : "비행시간 미확인";
@@ -94,13 +97,22 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
           return (
           <article key={r.region.id} className={`rank-card reveal ${!pendingPrice && i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => go(r.region.id)}>
             <div className="rank-hero">
-              <FlagBg country={r.region.country} en={r.region.searchName} fallback={heroBg(r.region.country)} />
+              {photo ? (
+                <div className="rank-bg has-photo" aria-hidden="true">
+                  <img className="rank-photo" src={photo.src} alt="" loading="lazy" decoding="async" />
+                </div>
+              ) : (
+                <FlagBg country={r.region.country} en={r.region.searchName} fallback={heroBg(r.region.country)} />
+              )}
               <div className="between" style={{ width: "100%" }}>
                 <span className="rank-pill">{pendingPrice ? "여행지 후보" : <>{i === 0 ? "🏆 " : ""}{r.rank}위 추천{!summary && r.weather.judge === "좋음" ? ` · ${r.weather.month}월 날씨 좋음` : ""}</>}</span>
-                {!pendingPrice && Number.isFinite(r.display) && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 매칭</span>}
+                <div className="row" style={{ gap: 6 }}>
+                  {photo && flag && <img className="rank-mini-flag" src={flag} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
+                  {!pendingPrice && Number.isFinite(r.display) && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 매칭</span>}
+                </div>
               </div>
               <div className="rank-hero-name">{r.region.name}</div>
-              <div className="rank-hero-sub">{r.region.country}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
+              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 직항 약 ${r.flightHours}시간` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
               {summary && <p className="rank-summary">{summary}</p>}
             </div>
             <ul className="reason-list" aria-label="테마별 추천 근거">

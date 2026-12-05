@@ -13,7 +13,7 @@ import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, SlotKey } from "@/services/planner";
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isSpecial, optimize, slotsForDay, travelMin } from "@/services/planner";
 import type { MealStyle } from "@/services/planner";
-import { scoreRegions } from "@/services/regionScore";
+import { scoreRegions, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
 import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip } from "@/components/RegionTabs";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
@@ -51,7 +51,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const [pick, setPick] = useState<{ di: number; slot: SlotKey } | null>(null);
   const [toast, setToast] = useState("");
   const tabParam = sp.get("tab") as RegionTab | null;
-  const [tab, setTabState] = useState<RegionTab>(tabParam && REGION_TABS.includes(tabParam) ? tabParam : (embedded ? "예약" : "일정"));
+  const [tab, setTabState] = useState<RegionTab>(tabParam && REGION_TABS.includes(tabParam) ? tabParam : "일정");
   const setTab = (t: RegionTab) => {
     setTabState(t);
     if (embedded) { document.querySelector(".pc-detail")?.scrollTo({ top: 0 }); return; }
@@ -134,6 +134,13 @@ function BoardInner({ regionId }: { regionId?: string }) {
           <span className="rank-score" style={{ fontSize: 26 }}>{Math.round(r.display)}</span><span className="small muted">점</span>
         </div>
       </div>
+      <div className="region-quick-chips" aria-label="여행지 핵심 요약">
+        {r.flightHours != null && <span className="region-quick-chip">✈ 편도 약 {r.flightHours}시간</span>}
+        {r.weather.judge !== "미확인" && <span className="region-quick-chip">☀ {r.weather.month}월 {r.weather.judge}</span>}
+        <span className="region-quick-chip accent">
+          💰 1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
+        </span>
+      </div>
 
       {preview && <div className="card-soft stack" style={{ marginTop: 10 }}>
         <p className="small"><b>추천 미리보기</b> · 확정하기 전에도 둘러볼 수 있어요.</p>
@@ -161,48 +168,86 @@ function BoardInner({ regionId }: { regionId?: string }) {
       </nav>
 
       <div className="stack" style={{ marginTop: 12 }}>
-        {board.days.map((d, di) => (
-          <div key={d.date} id={`day-${di + 1}`} className="day-card">
-            <div className="between" style={{ width: "100%" }}>
-              <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
-              {!preview && <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>}
+        {board.days.map((d, di) => {
+          const daySlots = slotsForDay(d, q);
+          return (
+            <div key={d.date} id={`day-${di + 1}`} className="day-card">
+              <div className="between" style={{ width: "100%" }}>
+                <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
+                {!preview && <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>}
+              </div>
+              {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
+                <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>
+                  {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
+                </select>
+                <select aria-label="날씨" value={d.weather} onChange={(e) => setDay(di, { weather: e.target.value as DayWeather })}>
+                  {WEATHERS.map((w) => <option key={w}>{w}</option>)}
+                </select>
+                <select aria-label={`${di + 1}일차 음식 종류`} value={d.mealStyle ?? "any"} onChange={(e) => setDay(di, { mealStyle: e.target.value as MealStyle })}>
+                  {MEAL_STYLES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+                <label className="small"><input type="checkbox" checked={d.dessert ?? false} onChange={(e) => setDay(di, { dessert: e.target.checked })} /> 디저트 추가</label>
+              </div>
+              <p className="xs muted">설정을 바꾼 뒤 일정 다시 추천을 누르면 선택하지 않은 칸에 반영돼요.</p></details>}
+              <div className="v2-timeline">
+                {daySlots.map((k, si) => {
+                  const c = d.cells[k];
+                  const kind = slotKind(k, c.v);
+                  const p = c.v && !isSpecial(c.v) ? byId(c.v) : undefined;
+                  const nextSlot = daySlots[si + 1];
+                  const nextCell = nextSlot ? d.cells[nextSlot] : undefined;
+                  const nextP = nextCell?.v && !isSpecial(nextCell.v) && !nextCell.cont ? byId(nextCell.v) : undefined;
+                  const isLast = si === daySlots.length - 1;
+                  const label = !c.v && (k === "야간" || k === "디저트") ? "추천 후보 보강 필요 · 직접 선택 가능" : cellLabel(c.v);
+                  return (
+                    <div key={k} className="tl-slot-row">
+                      <div className="tl-rail" aria-hidden="true">
+                        <span className={`tl-dot ${kind}`} />
+                        {!isLast && <span className="tl-line" />}
+                      </div>
+                      <div className={`v2-slot-wrap${isLast ? " last" : ""}`}>
+                        <BoardCell
+                          k={k}
+                          p={p}
+                          cont={!!c.cont}
+                          locked={!!c.lock}
+                          special={isSpecial(c.v)}
+                          label={label}
+                          cls={`board-cell v2-slot slot-${kind} ${c.lock ? "locked" : ""}`}
+                          onClick={preview ? undefined : () => setPick({ di, slot: k })}
+                        />
+                        {!isLast && nextP && (
+                          <div className="tl-move-row">
+                            <span className="tl-move-pill">이동 약 {travelMin(nextP)}분</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
-              <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>
-                {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
-              </select>
-              <select aria-label="날씨" value={d.weather} onChange={(e) => setDay(di, { weather: e.target.value as DayWeather })}>
-                {WEATHERS.map((w) => <option key={w}>{w}</option>)}
-              </select>
-              <select aria-label={`${di + 1}일차 음식 종류`} value={d.mealStyle ?? "any"} onChange={(e) => setDay(di, { mealStyle: e.target.value as MealStyle })}>
-                {MEAL_STYLES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-              <label className="small"><input type="checkbox" checked={d.dessert ?? false} onChange={(e) => setDay(di, { dessert: e.target.checked })} /> 디저트 추가</label>
-            </div>
-            <p className="xs muted">설정을 바꾼 뒤 일정 다시 추천을 누르면 선택하지 않은 칸에 반영돼요.</p></details>}
-            {slotsForDay(d, q).map((k) => {
-              const c = d.cells[k];
-              const p = c.v && !isSpecial(c.v) ? byId(c.v) : undefined;
-
-              return <BoardCell key={k} k={k} p={p} cls={`board-cell slot-${slotKind(k, c.v)} ${c.lock ? "locked" : ""}`} onClick={preview ? undefined : () => setPick({ di, slot: k })}>
-                <span className="v">
-                  {c.cont ? <span className="muted">{cellLabel(c.v)} · 계속</span> : <span className={isSpecial(c.v) ? "muted" : ""}>{!c.v && (k === "야간" || k === "디저트") ? "추천 후보 보강 필요 · 직접 선택 가능" : cellLabel(c.v)}</span>}
-                  {p?.dining?.cuisine && !c.cont && <span className="xs faint">{p.dining.cuisine}</span>}
-                </span>
-                {c.lock && <span className="lock-badge"><Icon name="lock" size={12} />고정</span>}
-              </BoardCell>;
-            })}
-          </div>
-        ))}
+          );
+        })}
       </div>
       <p className="xs faint" style={{ marginTop: 8 }}>사진: 위키미디어 공용(작가·라이선스는 관광지 탭 &gt; 상세 보기). 사진 없는 곳은 색 블록으로 보여요.</p>
+      </>}
 
-      {!plan && (
-        <div className="sticky-cta" style={{ marginTop: 12 }}>
-          <button className="btn btn-primary btn-lg btn-block" onClick={() => setTab("예약")}>이 지역으로 NEXT · 예약 <Icon name="next" /></button>
+      {tab !== "예약" && !plan && (
+        <div className="sticky-conversion-bar">
+          <div className="sticky-conv-copy">
+            <span className="sticky-conv-meta">
+              {fmtDate(q.startDate)} ~ {fmtDate(q.endDate)} ({tripDays(q.startDate, q.endDate) - 1}박) · {q.adults + q.children.length}명
+            </span>
+            <b className="sticky-conv-price">
+              1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
+            </b>
+          </div>
+          <button type="button" className="btn btn-lime btn-sm sticky-conv-btn" onClick={() => setTab("예약")}>
+            항공 · 실시간 숙소 보기 <Icon name="next" size={15} />
+          </button>
         </div>
       )}
-      </>}
 
       {pick && (
         <PickSheet
@@ -291,16 +336,53 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
   </div>;
 }
 
-/** 일정판 한 칸: 장소가 정해진 칸은 구간 이름 → 사진 → 장소 이름 순서로 크게 보여 준다 */
-function BoardCell({ k, p, cls, onClick, children }: { k: string; p?: PlaceV1; cls: string; onClick?: () => void; children: React.ReactNode }) {
+/** 일정판 한 칸: 타임라인 옆 정사각 썸네일(64x64) + 슬롯 태그 + 장소명/특징을 한눈에 보여 준다 */
+function BoardCell({ k, p, cont, locked, special, label, cls, onClick }: {
+  k: string;
+  p?: PlaceV1;
+  cont?: boolean;
+  locked?: boolean;
+  special?: boolean;
+  label: string;
+  cls: string;
+  onClick?: () => void;
+}) {
   const ref = useThumbRef();
   const img = usePlaceImage(p ?? NO_PLACE, ref);
-  if (!p) return <button type="button" className={cls} disabled={!onClick} onClick={onClick}><span className="k">{k}</span>{children}</button>;
-  return <button ref={ref as unknown as React.RefObject<HTMLButtonElement>} type="button" className={`${cls} rich`} disabled={!onClick} onClick={onClick}>
-    <span className="k">{k}</span>
-    <PlaceThumb p={p} img={img} size="wide" creditLine />
-    <span className="rich-row">{children}</span>
-  </button>;
+  if (!p) {
+    return (
+      <button type="button" className={`${cls} is-empty`} disabled={!onClick} onClick={onClick}>
+        <span className="v2-slot-copy">
+          <span className="v2-slot-top">
+            <span className="slot-pill">{k}</span>
+            {locked && <span className="lock-badge"><Icon name="lock" size={12} />고정</span>}
+            {onClick && <span className="v2-slot-swap">변경 ›</span>}
+          </span>
+          <span className={`v2-slot-title${special ? " muted" : ""}`}>{cont ? `${label} · 계속` : label}</span>
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button ref={ref as unknown as React.RefObject<HTMLButtonElement>} type="button" className={`${cls} has-thumb`} disabled={!onClick} onClick={onClick}>
+      <PlaceThumb p={p} img={img} size={64} />
+      <span className="v2-slot-copy">
+        <span className="v2-slot-top">
+          <span className="slot-pill">{k}</span>
+          {locked && <span className="lock-badge"><Icon name="lock" size={12} />고정</span>}
+          {onClick && <span className="v2-slot-swap">교체 ›</span>}
+        </span>
+        <b className={`v2-slot-title${cont ? " muted" : ""}`}>{cont ? `${label} · 계속` : label}</b>
+        {!cont && (
+          p.dining?.cuisine
+            ? <span className="xs muted">{p.dining.cuisine}</span>
+            : p.tags.length > 0
+              ? <span className="xs v2-slot-tags">{p.tags.slice(0, 2).map((t) => `#${t}`).join(" ")}</span>
+              : null
+        )}
+      </span>
+    </button>
+  );
 }
 const NO_PLACE = { id: "", region: "", name: "", en: "", concepts: [], tags: [], travel: "", penalty: 0, grade: null } as PlaceV1;
 

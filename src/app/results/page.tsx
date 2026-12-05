@@ -14,11 +14,11 @@ import { decodeShare } from "@/lib/shareLink";
 import { ShareButton } from "@/components/ShareButton";
 import { CONCEPTS, type Concept } from "@/data/regionsV1";
 import { resultThemes, withResultThemes } from "@/lib/resultThemes";
-import type { RegionQuery } from "@/services/regionScore";
-import { budgetManwon, perTravelerKrw } from "@/lib/travelBudget";
+import type { IntensityV1, RegionQuery, StayTier } from "@/services/regionScore";
+import { budgetManwon, perTravelerKrw, totalBudgetFromManwon } from "@/lib/travelBudget";
 import { coreInterests, membersOf } from "@/lib/travelParty";
 import { scoreRegions, tripDays } from "@/services/regionScore";
-import { normalizeTravelAreas, TRAVEL_AREAS } from "@/data/travelAreas";
+import { normalizeTravelAreas, TRAVEL_AREAS, type TravelArea } from "@/data/travelAreas";
 import { retryLivePrices, useLivePriceStatus } from "@/lib/livePrices";
 import { useTripStore } from "@/store/TripStore";
 
@@ -73,6 +73,14 @@ export default function ResultsPage() {
     </main>
   );
   const { main, sub } = resultThemes(q);
+  const patchQuery = (patch: Partial<RegionQuery>) => {
+    const next = { ...q, ...patch };
+    if (draftPreview && home?.snapshot) {
+      setHome({ ...home, snapshot: saveQuestionPreview(next, home.snapshot.progress) });
+    } else {
+      saveQuery(next);
+    }
+  };
   const changeSub = (sub: Concept | null) => {
     const next = withResultThemes(q, main, sub);
     if (draftPreview && home?.snapshot) {
@@ -80,6 +88,11 @@ export default function ResultsPage() {
     } else {
       saveResultThemes(next, defaults);
     }
+  };
+  const selectedAreas = normalizeTravelAreas(q.preferredAreas);
+  const toggleArea = (area: TravelArea) => {
+    const next = normalizeTravelAreas(selectedAreas.includes(area) ? selectedAreas.filter((a) => a !== area) : [...selectedAreas, area]);
+    patchQuery({ preferredAreas: next.length ? next : undefined });
   };
   const ranked = results.filter((r) => r.status === "ranked").slice(0, 10);
   const pendingBudget = results.filter((r) => r.status === "예산 확인 필요")
@@ -119,28 +132,98 @@ export default function ResultsPage() {
         </div>
       </div>}
       {shared?.bad && <div className="card-soft small muted" role="status" style={{ marginTop: 10 }}>공유 링크를 열 수 없어서(날짜가 지났거나 주소가 잘림) 내 조건으로 보여 드려요.</div>}
-      {(!shared?.q || shared.applied) && <section className="card-soft results-themes" aria-label="추천 테마">
+      {(!shared?.q || shared.applied) && <section className="live-filter-bar" aria-label="실시간 조건 필터">
         <div className="between">
-          <b>추가 반영 항목</b><span className="small muted">메인 · {main}</span>
+          <b className="small">⚡ 실시간 필터</b>
+          <span className="xs muted">{days - 1}박 {days}일 · {who} · 메인 {main}</span>
         </div>
-        <div className="chips" role="group" aria-label="서브 테마 선택">
-          <button type="button" className={`toggle-chip ${sub === null ? "on" : ""}`} aria-pressed={sub === null} onClick={() => changeSub(null)}>없음</button>
-          {CONCEPTS.filter((c) => c !== main).map((c) =>
-            <button key={c} type="button" className={`toggle-chip ${sub === c ? "on also" : ""}`} aria-pressed={sub === c} onClick={() => changeSub(c)}>{c}</button>
-          )}
+        <div className="filter-row">
+          <span className="filter-label">비행</span>
+          <div className="filter-chips" role="group" aria-label="최대 비행시간">
+            {([
+              { label: "전체", v: null },
+              { label: "3시간 이내", v: 3 },
+              { label: "5시간 이내", v: 5 },
+              { label: "8시간 이내", v: 8 },
+              { label: "12시간 이내", v: 12 },
+            ] as const).map((f) => (
+              <button key={f.label} type="button" className={`filter-chip ${(q.maxFlightHours ?? null) === f.v ? "on" : ""}`} aria-pressed={(q.maxFlightHours ?? null) === f.v} onClick={() => patchQuery({ maxFlightHours: f.v })}>{f.label}</button>
+            ))}
+          </div>
         </div>
-        <p className="xs muted">하나만 선택 · 추천과 일정에 함께 반영돼요.</p>
+        <div className="filter-row">
+          <span className="filter-label">숙소</span>
+          <div className="filter-chips" role="group" aria-label="숙소 수준 필터">
+            {(["실속형", "표준형", "고급형"] as StayTier[]).map((st) => (
+              <button key={st} type="button" className={`filter-chip ${q.stay === st ? "on" : ""}`} aria-pressed={q.stay === st} onClick={() => patchQuery({ stay: st })}>{st}</button>
+            ))}
+          </div>
+        </div>
+        <div className="filter-row">
+          <span className="filter-label">예산</span>
+          <div className="filter-chips" role="group" aria-label="1인 예산 상한">
+            {([
+              { label: "제한 없음", man: null },
+              { label: "~80만원", man: 80 },
+              { label: "~120만원", man: 120 },
+              { label: "~200만원", man: 200 },
+            ] as const).map((b) => {
+              const curMan = q.totalBudgetKrw != null ? Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000) : null;
+              const active = b.man === null ? q.totalBudgetKrw == null : curMan === b.man && q.budgetMode === "cap";
+              return (
+                <button key={b.label} type="button" className={`filter-chip ${active ? "on lime" : ""}`} aria-pressed={active}
+                  onClick={() => patchQuery(b.man == null ? { totalBudgetKrw: null } : { totalBudgetKrw: totalBudgetFromManwon(String(b.man), members.length), budgetMode: "cap" })}>
+                  {b.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <details className="filter-more">
+          <summary>세부 필터 더보기 · 서브 테마{sub ? `(${sub})` : ""} · 지역{selectedAreas.length ? `(${selectedAreas.length})` : ""} · 일정 강도</summary>
+          <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+            <div>
+              <span className="xs bold muted">서브 테마 추가 (1개)</span>
+              <div className="chips" role="group" aria-label="서브 테마 선택" style={{ marginTop: 6 }}>
+                <button type="button" className={`toggle-chip ${sub === null ? "on" : ""}`} aria-pressed={sub === null} onClick={() => changeSub(null)}>없음</button>
+                {CONCEPTS.filter((c) => c !== main).map((c) =>
+                  <button key={c} type="button" className={`toggle-chip ${sub === c ? "on also" : ""}`} aria-pressed={sub === c} onClick={() => changeSub(c)}>{c}</button>
+                )}
+              </div>
+            </div>
+            <div>
+              <span className="xs bold muted">하루 일정 강도</span>
+              <div className="filter-chips" style={{ marginTop: 6 }}>
+                {([
+                  { v: 1 as IntensityV1, label: "여유 · 1곳" },
+                  { v: 2 as IntensityV1, label: "보통 · 2곳" },
+                  { v: 3 as IntensityV1, label: "알차게 · 3곳" },
+                ]).map((it) => (
+                  <button key={it.v} type="button" className={`filter-chip ${q.perDay === it.v ? "on" : ""}`} aria-pressed={q.perDay === it.v} onClick={() => patchQuery({ perDay: it.v })}>{it.label}</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="xs bold muted">가고 싶은 지역</span>
+              <div className="chips" style={{ marginTop: 6 }}>
+                <button type="button" className={`toggle-chip ${selectedAreas.length === 0 ? "on" : ""}`} aria-pressed={selectedAreas.length === 0} onClick={() => patchQuery({ preferredAreas: undefined })}>전체</button>
+                {TRAVEL_AREAS.map((a) => (
+                  <button key={a.id} type="button" className={`toggle-chip ${selectedAreas.includes(a.id) ? "on" : ""}`} aria-pressed={selectedAreas.includes(a.id)} onClick={() => toggleArea(a.id)}>{a.label}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
       </section>}
-      <p className="small muted" style={{ marginTop: 8 }}>{defaults.length ? "기본값과 선택 조건을 반영한 적합도 추정이에요." : "이번 일행과 여행 조건에 대한 적합도예요. 조건을 바꾸면 순위도 달라져요."}</p>
-      <div className="row-wrap" style={{ margin: "10px 0 14px" }}>
-        <span className="chip"><Icon name="calendar" />{days - 1}박 {days}일</span>
-        <span className="chip"><Icon name="users" />{who}</span>
-        {shared?.q && !shared.applied && <span className="chip">{coreInterests(q).join(" + ")}</span>}
-        <span className="chip">{q.stay}</span>
-        <span className="chip">편도 {q.maxFlightHours==null?"제한 없음":q.maxFlightHours+"시간 희망"}</span>
-        {normalizeTravelAreas(q.preferredAreas).map((id) => <span key={id} className="chip">{TRAVEL_AREAS.find((a) => a.id === id)!.label}</span>)}
-        {q.totalBudgetKrw != null && <span className="chip">1인 {budgetManwon(perTravelerKrw(q.totalBudgetKrw, membersOf(q).length))}만원 {q.budgetMode === "cap" ? "상한" : "목표"}</span>}
-      </div>
+      {shared?.q && !shared.applied && (
+        <div className="row-wrap" style={{ margin: "10px 0 14px" }}>
+          <span className="chip"><Icon name="calendar" />{days - 1}박 {days}일</span>
+          <span className="chip"><Icon name="users" />{who}</span>
+          <span className="chip">{coreInterests(q).join(" + ")}</span>
+          <span className="chip">{q.stay}</span>
+          {q.totalBudgetKrw != null && <span className="chip">1인 {budgetManwon(perTravelerKrw(q.totalBudgetKrw, members.length))}만원</span>}
+        </div>
+      )}
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
       {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
       <div className="stack">
