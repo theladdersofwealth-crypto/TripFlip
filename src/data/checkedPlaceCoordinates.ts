@@ -1,9 +1,10 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Wikidata P625 (CC0), checked 2026-12-06 KST. The last field links to
-// https://www.wikidata.org/wiki/<QID>. These are place pins, not verified entrances.
+// Wikidata P625 (CC0) or US federal public-domain coordinates, checked 2026-12-06 KST.
+// The final field is for provenance only (a Wikidata QID or official source URL).
+// These are place or representative pins, not verified entrances.
 // Keep original IDs and prefer complete existing coordinates.
-type Location = readonly [region: string, name: string, lat: number, lon: number, wikidata: string];
+type Location = readonly [region: string, name: string, lat: number, lon: number, source: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "alb-tirana-1": ["alb-tirana","스칸데르베그 광장",41.327911,19.818461,"Q609528"],
   "alb-tirana-tc1": ["alb-tirana","에템 베이 모스크",41.327806,19.819389,"Q798610"],
@@ -308,6 +309,44 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "vie-hue-1": ["vie-hue","후에 황성",16.469444,107.577778,"Q10769129"],
   "vie-hue-2": ["vie-hue","티엔무 사원",16.4536,107.544811,"Q975568"],
   "vie-hue-7": ["vie-hue","동바 시장",16.4725,107.588611,"Q97273263"],
+  // Additional checked pins, 2026-12-06 KST.
+  "aus-adelaide-tc3": ["aus-adelaide","실 베이",-35.998611,137.363,"Q3364175"],
+  "can-toronto-tc1": ["can-toronto","테이블 락",43.079167,-79.078333,"Q7673166"],
+  "can-victoria-tc1": ["can-victoria","페어몬트 엠프레스 호텔(외관·정원)",48.421667,-123.368056,"Q1139845"],
+  "chi-xian-tc2": ["chi-xian","진시황릉",34.381667,109.253889,"Q910180"],
+  "cyp-paphos-tc2": ["cyp-paphos","오모도스 마을",34.848231,32.808419,"Q2699026"],
+  "cyp-paphos-tc4": ["cyp-paphos","리마솔 성",34.672311,33.041631,"Q2247315"],
+  "egy-aswan-2": ["egy-aswan","필레 신전",24.025764,32.8842,"Q1503673"],
+  "fra-saintmalo-tc1": ["fra-saintmalo","옹플뢰르",49.418889,0.233056,"Q65442756"],
+  "gre-athens-tc1": ["gre-athens","고린도 운하",37.927031,22.994623,"Q182873"],
+  "HK-tc1": ["HK","1881 헤리티지",22.291944,114.168056,"Q5470101"],
+  "HK-tc2": ["HK","타이퀀",22.281389,114.154167,"Q10871919"],
+  "jap-kanazawa-6": ["jap-kanazawa","시라카와고",36.256661,136.905039,"Q1002193"],
+  "mal-georgetown-tc2": ["mal-georgetown","페낭 페라나칸 맨션",5.414167,100.340833,"Q28034427"],
+  "mal-melaka-tc1": ["mal-melaka","쳉훈텡 사원",2.193611,102.249444,"Q2178942"],
+  "per-cusco-14": ["per-cusco","켄코",-13.510556,-71.971667,"Q2351926"],
+  "phi-manila-tc1": ["phi-manila","팍상한 폭포",14.2625,121.5,"Q38832"],
+  "pol-gdansk-1": ["pol-gdansk","롱 마켓",54.3485,18.653667,"Q679506"],
+  "pol-gdansk-8": ["pol-gdansk","마리아츠카 거리(호박 거리)",54.349722,18.655278,"Q475195"],
+  "ser-belgrade-1": ["ser-belgrade","베오그라드 요새(칼레메그단)",44.823611,20.450278,"Q1409017"],
+  "slo-bratislava-7": ["slo-bratislava","성 마르틴 대성당",48.141944,17.104722,"Q239560"],
+  "spa-madrid-tc2": ["spa-madrid","세고비아 알카사르",40.9525,-4.1325,"Q557337"],
+  "sri-sigiriya-tc2": ["sri-sigiriya","미힌탈레",8.350594,80.516944,"Q1478212"],
+  "tha-bangkok-tc1": ["tha-bangkok","아시아티크",13.706111,100.504722,"Q13026076"],
+  "tha-kohtao-1": ["tha-kohtao","낭유안 섬",10.116836,99.814139,"Q1666277"],
+  "tur-antalya-tc1": ["tur-antalya","안탈리아 구항구(마리나)",36.884372,30.702153,"Q116369972"],
+  "tur-izmir-tc4": ["tur-izmir","에페스 대극장",37.941011,27.342731,"Q15723477"],
+  "uni-alaska-6": ["uni-alaska","마타누스카 빙하",61.655833,-147.581111,"Q673357"],
+  "uni-bath-tc4": ["uni-bath","블레넘 궁전",51.841363,-1.360948,"Q208181"],
+  "uni-edinburgh-tc1": ["uni-edinburgh","스콧 기념탑",55.9525,-3.193333,"Q2502213"],
+  "uni-miami-10": ["uni-miami","헤밍웨이의 집",24.551111,-81.801111,"Q280171"],
+  "uni-miami-8": ["uni-miami","키웨스트",24.564089,-81.776778,"https://edits.nationalmap.gov/apps/gaz-domestic/public/search/names/2404826"],
+  "uni-miami-tc1": ["uni-miami","서던모스트 포인트",24.546389,-81.7975,"Q2304747"],
+  "uni-miami-tc2": ["uni-miami","말로리 스퀘어",24.559394,-81.807428,"Q1887609"],
+  "uni-sedona-1": ["uni-sedona","그랜드캐니언 사우스림",36.058889,-112.109167,"https://www.nps.gov/grca/planyourvisit/directions.htm"],
+  "uni-sedona-5": ["uni-sedona","홀스슈 벤드",36.879444,-111.513889,"Q1064449"],
+  "vie-dalat-tc4": ["vie-dalat","달랏 플라워 가든",11.950381,108.449711,"Q10752061"],
+  "vie-hue-3": ["vie-hue","카이딘 황제릉",16.4,107.59,"Q7818621"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
