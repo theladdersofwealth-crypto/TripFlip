@@ -96,6 +96,8 @@ p { margin: 0; }
 .btn-primary:hover { background: var(--navy-80); border-color: var(--navy-80); }
 .btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
 .btn-teal:hover { background: var(--navy); border-color: var(--navy); }
+.btn-lime { background: var(--lime); border-color: var(--lime); color: var(--navy); font-weight: 800; box-shadow: 0 6px 20px rgba(23, 59, 45, 0.14); }
+.btn-lime:hover { background: var(--lime-hover); border-color: var(--lime-hover); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--navy); }
 .btn-soft { background: var(--teal-50); border-color: var(--teal-50); color: var(--navy); }
 .btn-danger { color: var(--danger); }
@@ -906,3 +908,17 @@ button.home-dest-card { border: 1px solid var(--line); font: inherit; text-align
   font-weight: 650;
   white-space: nowrap;
 }
+
+/* ---------- Booking Conversion UX ---------- */
+.book-summary-strip { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 22px rgba(23, 59, 45, 0.05); }
+.book-autofill-pill { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--teal-50); color: var(--navy); font-size: 12.5px; font-weight: 700; line-height: 1.35; }
+.stay22-wrap { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px solid var(--soft); }
+.stay22-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stay22-frame { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--soft); }
+.book-extras summary { list-style: none; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--navy); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.book-extras summary::-webkit-details-marker { display: none; }
+.book-extras summary::after { content: "▾"; font-size: 13px; color: var(--muted); }
+.book-extras[open] summary::after { content: "▴"; }
+.book-footnote { font-size: 12px; line-height: 1.55; color: var(--faint); margin: 2px 0; }
+.book-footnote a { color: var(--muted); text-decoration: underline; font-weight: 600; }
+.rank-brief-sub { font-variant-numeric: tabular-nums; }

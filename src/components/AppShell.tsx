@@ -98,8 +98,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 export const NEXT_KEY = "tripflip:after-login";
-/** 회원 전용 화면: 권역 일정·일차·예약 비교(추천 결과는 비회원에게 흐리게 보여 줌) */
-export const membersOnly = (path: string) => /^\/(r|book)(\/|$)/.test(path);
+/** 상세·일정·예약 화면은 비회원도 바로 이용할 수 있다 */
+export const membersOnly = (_path: string) => false;
 
 export function BackButton({ href, label = "뒤로" }: { href?: string; label?: string }) {
   if (href) return <Link href={href} className="back-btn"><Icon name="back" />{label}</Link>;

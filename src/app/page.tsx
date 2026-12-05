@@ -6,8 +6,7 @@ import { Icon } from "@/components/Icon";
 import { CompanionChooser } from "@/components/CompanionChooser";
 import { DateEditor } from "@/components/DateEditor";
 import { CONCEPTS } from "@/data/regionsV1";
-import { TRAVEL_AREAS, normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
-import { AUTH_EVENT, loadAuth } from "@/lib/account";
+import { TRAVEL_AREAS, normalizeTravelAreas, type TravelArea } from "@/data/travelAreas";
 import { resultThemes, withResultThemes } from "@/lib/resultThemes";
 import type { Concept } from "@/data/regionsV1";
 import { makeQuestionDraft, saveHomeDraft, saveQuestionPreview } from "@/lib/flow";
@@ -60,9 +59,6 @@ export default function Home() {
   const [prefilled,setPrefilled]=useState<Question[]>([]);
   // 첫 화면은 홈. 질문 팝업은 사용자가 시작 버튼을 누르거나 추천 미리보기에서 돌아올 때만 연다.
   const [show,setShow]=useState(false);
-  // 권역 상세는 회원 전용이라, 비회원이 여행지 카드를 누르면 그 지역으로 질문을 시작한다.
-  const [member,setMember]=useState(false);
-  useEffect(()=>{const on=()=>setMember(!!loadAuth());on();window.addEventListener(AUTH_EVENT,on);return ()=>window.removeEventListener(AUTH_EVENT,on);},[]);
   const [direction,setDirection]=useState<"forward"|"back">("forward");
   const dialog=useRef<HTMLDialogElement>(null);
   const body=useRef<HTMLDivElement>(null);
@@ -181,11 +177,6 @@ export default function Home() {
     mark("vibe");setQ(old=>old?withResultThemes(old,c,null):old);
     setDirection("forward");setSlide(0);setShow(true);
   };
-  const openWithArea=(country:string)=>{
-    const a=travelAreaOf(country);
-    if(a){mark("area");setQ(old=>old?{...old,preferredAreas:[a]}:old);}
-    setDirection("forward");setSlide(0);setShow(true);
-  };
   const homeRegions=HOME_REGIONS.map(id=>ALL_REGIONS.find(r=>r.id===id)).filter((r):r is NonNullable<typeof r>=>!!r);
   return <main className="container page discovery-form home">
     <section className="home-hero">
@@ -195,7 +186,7 @@ export default function Home() {
       <h1>어디로 떠나볼까요?</h1>
       <p className="home-intro">누구와 가는지, 언제·어떤 여행인지 한 질문씩 고르면 갈 만한 여행지를 순위로 추천하고 날짜별 일정까지 짜 드려요.</p>
       <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> {started?"조건 이어서 고르기":"여행지 추천 받기"}</button>
-      <p className="home-cta-note">{started?"지난번 고른 조건이 저장돼 있어요. 이어서 고치거나 바로 추천받을 수 있어요.":"가입 없이 무료로 추천 1~3위까지 볼 수 있어요."}</p>
+      <p className="home-cta-note">{started?"지난번 고른 조건이 저장돼 있어요. 이어서 고치거나 바로 추천받을 수 있어요.":"가입 없이 358개 여행지 추천 · 일정 · 실시간 숙소 가격까지 바로 확인해요."}</p>
     </section>
     <nav className="home-links" aria-label="바로가기">
       <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행 보기</b><small>저장한 일정 다시 열기</small></span><Icon name="next" size={16}/></Link>
@@ -206,7 +197,7 @@ export default function Home() {
       <ol className="home-how">{HOW.map((h,i)=><li key={h.t}><span className="home-how-n">{i+1}</span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>
     </section>
     <section className="home-sec" aria-labelledby="home-dest">
-      <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">{member?"누르면 여행지 상세를 봐요":"누르면 이 지역으로 추천을 시작해요"} · 비행은 편도 추정</span></div>
+      <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">누르면 일정과 실시간 숙소 가격을 바로 확인해요 · 비행은 편도 추정</span></div>
       <div className="home-dest">{homeRegions.map(r=>{
         const h=estimateFlightHours(r.id);
         const photo=HERO_PHOTOS[r.id];
@@ -223,12 +214,12 @@ export default function Home() {
             <span className="home-dest-name">{r.name}</span>
             <span className="home-dest-sub">{r.country}{h!=null?` · 인천에서 약 ${h}시간`:""}</span>
             <span className="home-dest-foot" aria-hidden="true">
-              <span>{member ? "일정·예약 보기" : "이 지역으로 추천"}</span>
+              <span>일정·실시간 가격 보기</span>
               <span>→</span>
             </span>
           </div>
         </>;
-        return member?<Link key={r.id} href={`/r/${r.id}`} className="home-dest-card">{inner}</Link>:<button key={r.id} type="button" className="home-dest-card" onClick={()=>openWithArea(r.country)}>{inner}</button>;
+        return <Link key={r.id} href={`/r/${r.id}`} className="home-dest-card">{inner}</Link>;
       })}</div>
       <p className="xs faint home-photo-credit">배경 사진: <Link href="/guide#sources">위키미디어 공용</Link> (CC BY / CC0)</p>
     </section>

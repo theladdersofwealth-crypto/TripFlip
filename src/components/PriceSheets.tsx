@@ -13,8 +13,10 @@ import { normalizeStayTier, PILOT_TWIN_OF } from "@/services/regionScore";
 import type { RegionQuery, StayTier } from "@/services/regionScore";
 import { CenterModal } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { track } from "@/lib/analytics";
 
 const man = (krw: number) => `${Math.round(krw / 10000).toLocaleString()}만원`;
+const shortSpan = (s: string, e: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}~${Number(e.slice(5, 7))}/${Number(e.slice(8, 10))}`;
 const WD = "일월화수목금토";
 /** "2026-12-10T21:50" → "12/10(목) 21:50" (그 공항 현지 시각) */
 function when(s: string) {
@@ -50,13 +52,16 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
     : info.basis === "median" ? `${month}월 직항 자료가 없어, 다른 달의 직항 왕복 최저가 중간값을 참고로 넣었어요.`
     : source === "live" ? `${month}월 직항 왕복 최저가 ${info.samples}개 표본의 ${info.method === "trim10" ? "상하위 10% 절사평균" : "평균"}이에요.`
     : `${month}월에 출발하는 직항 왕복의 최근 수집본 최저가예요.`;
+  const dates = shortSpan(q.startDate, q.endDate);
   return (
     <CenterModal open onClose={onClose} title={`✈️ 인천 ↔ ${region.airportCode.toUpperCase()} 항공`}
       foot={<>
-        <a className="btn btn-primary btn-block" href={agodaFlightUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">아고다 <Icon name="link" /></a>
+        <a className="btn btn-lime btn-lg btn-block" href={agodaFlightUrl(region, q)} data-usage-outbound="flight" onClick={() => track("flight", region.id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 항공권 보기 <Icon name="link" /></a>
         {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
-        <a className="btn btn-block" href={flightAffiliateUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <Icon name="link" /></a>
-        <a className="btn btn-block" href={flightSearchUrl(region, q)} target="_blank" rel="noopener noreferrer">스카이스캐너 <Icon name="link" /></a>
+        <div className="grid-2">
+          <a className="btn btn-block" href={flightAffiliateUrl(region, q)} data-usage-outbound="flight" onClick={() => track("flight", region.id)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <Icon name="link" /></a>
+          <a className="btn btn-block" href={flightSearchUrl(region, q)} data-usage-outbound="flight" onClick={() => track("flight", region.id)} target="_blank" rel="noopener noreferrer">스카이스캐너 <Icon name="link" /></a>
+        </div>
       </>}>
       <div className="sheet-box">
         <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : "출발월 직항 기준"}</span>
@@ -99,14 +104,17 @@ export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; ti
   const ta = (hotel.key ?? info?.[1] ?? "").match(/^g(\d+)-d(\d+)$/);
   const priced = lo != null && hi != null && lo > 0 && hi >= lo;
   const klookDetail = klookHotelStayUrl(name, q);
+  const dates = shortSpan(q.startDate, q.endDate);
   return (
     <CenterModal open onClose={onClose} title={`🏨 ${info?.[0] ?? name}`}
       foot={<>
-        <a className="btn btn-primary btn-block" href={hotelSearchUrl(region, q, name)} target="_blank" rel="noopener noreferrer sponsored">아고다 예약 <Icon name="link" /></a>
-        <a className="btn btn-block" href={klookDetail ?? klookStayUrl(region, q)} target="_blank" rel="noopener noreferrer sponsored">클룩 <Icon name="link" /></a>
+        <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(region, q, name)} data-usage-outbound="hotel" onClick={() => track("hotel", region.id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 바로 예약 <Icon name="link" /></a>
+        <div className="grid-2">
+          <a className="btn btn-block" href={klookDetail ?? klookStayUrl(region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", region.id)} target="_blank" rel="noopener noreferrer sponsored">클룩 <Icon name="link" /></a>
+          <a className="btn btn-block" href={bookingComUrl(region, q, name)} data-usage-outbound="hotel" onClick={() => track("hotel", region.id)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
+        </div>
         {ta && <a className="btn btn-block" href={`https://www.tripadvisor.co.kr/Hotel_Review-g${ta[1]}-d${ta[2]}.html`} target="_blank" rel="noopener noreferrer">트립어드바이저 사진·후기 <Icon name="link" /></a>}
         <a className="btn btn-block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`} target="_blank" rel="noopener noreferrer">구글 지도에서 위치 보기 <Icon name="link" /></a>
-        <a className="btn btn-block" href={bookingComUrl(region, q, name)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
       </>}>
       {info && <span className="xs muted">{name}</span>}
       <dl className="info-grid">

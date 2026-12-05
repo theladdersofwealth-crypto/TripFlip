@@ -83,7 +83,7 @@ export function GuestPreview({ count, startRank = 1, beforeGo, returnTo = "/resu
 export function RankCards({ ranked, themes, budget, travelers, selected, onSelect, onOpen, guest = false, previewOnly = false, draftPreview = false, pendingPrice = false }: { ranked: RegionResult[]; themes: { main: Concept; sub: Concept | null }; budget: number | null | undefined; travelers: number; selected?: string | null; onSelect?: (id: string) => void; onOpen: (id: string) => void; guest?: boolean; previewOnly?: boolean; draftPreview?: boolean; pendingPrice?: boolean }) {
   const go = (id: string) => (!previewOnly && onSelect ? onSelect(id) : onOpen(id));
   const detailStyle = { color: "var(--navy)", fontWeight: 700 };
-  const detailLabel = <>자세히 보기 · {guest ? "추천 이유·예약" : "예약·일정·관광지·음식점"} <Icon name="next" size={16} /></>;
+  const detailLabel = <>자세히 보기 · 일정·실시간 숙소 가격 <Icon name="next" size={16} /></>;
   return <>
         {ranked.map((r, i) => {
           const summary = pendingPrice ? null : r.cardSummary;
@@ -107,12 +107,13 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
               {recommendationCardReasons(r, themes.main, themes.sub).map((reason) => <li key={reason}>{reason}</li>)}
             </ul>
             {!pendingPrice && <div className="rank-brief">
-              <b className="small">1인 예상 경비 {r.stay.totalKrw == null ? "미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>
+              <div className="stack" style={{ gap: 2 }}>
+                <b className="small">1인 예상 경비 {r.stay.totalKrw == null ? "미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>
+                {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted rank-brief-sub">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원</span>}
+              </div>
               <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
             </div>}
             {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted">1인 숙소·식비 약 {Math.round(r.stay.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 별도</span>}
-            {r.stay.partyTotalKrw != null && <span className="xs muted">항공·숙소 참고가 및 식비 가정 · 교통·입장료·보험 별도</span>}
-            {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원</span>}
             {warnings.length > 0 && <span className="xs warn">⚠ {warnings.join(" · ")}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}
