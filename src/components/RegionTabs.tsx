@@ -37,7 +37,7 @@ export function TabBar({ tab, onTab }: { tab: RegionTab; onTab: (t: RegionTab) =
 }
 
 /** 예약 탭: 자동 입력 요약 → 항공 → 숙소 + 실시간 지도 → 현지 준비 접이식 서랍. */
-export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void }) {
+export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void }) {
   const s = r.stay;
   const tier = q.stay;
   const [open, setOpen] = useState<"flight" | HotelPick | null>(null);
@@ -102,7 +102,9 @@ export function BookTab({ r, q, onConfirmDraft }: { r: RegionResult; q: RegionQu
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
     {onConfirmDraft
       ? <button type="button" className="btn btn-primary btn-block" onClick={onConfirmDraft}>이 조건으로 확정하고 저장 단계로 <Icon name="next" /></button>
-      : <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>}
+      : onGuestSave
+        ? <button type="button" className="btn btn-primary btn-block" onClick={onGuestSave}>간편 가입하고 이 일정표 그대로 저장 <Icon name="next" /></button>
+        : <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>}
     {open === "flight" && <FlightSheet region={r.region} q={q} flightKrw={s.flightKrw} onClose={() => setOpen(null)} />}
     {open && open !== "flight" && <HotelSheet hotel={open} tier={tier} region={r.region} q={q} onClose={() => setOpen(null)} />}
   </div>;

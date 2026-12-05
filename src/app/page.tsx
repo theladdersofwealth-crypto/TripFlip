@@ -9,7 +9,8 @@ import { CONCEPTS } from "@/data/regionsV1";
 import { TRAVEL_AREAS, normalizeTravelAreas, type TravelArea } from "@/data/travelAreas";
 import { resultThemes, withResultThemes } from "@/lib/resultThemes";
 import type { Concept } from "@/data/regionsV1";
-import { makeQuestionDraft, saveHomeDraft, saveQuery } from "@/lib/flow";
+import { clearGuestPrompted, makeQuestionDraft, saveHomeDraft, saveQuery } from "@/lib/flow";
+import { AUTH_EVENT } from "@/lib/account";
 import { QUESTIONS, type Question } from "@/lib/questionFlow";
 import { membersOf, normalizeParty } from "@/lib/travelParty";
 import { calendarDays, travelDateError } from "@/lib/travelDates";
@@ -53,12 +54,18 @@ export default function Home() {
   const heading=useRef<HTMLHeadingElement>(null);
   const progress=()=>({open:null,question:0,done:[false,false,false],choice:null,slide,answered,prefilled});
   useEffect(()=>{
+    const syncDraft = (resumeFlag: boolean) => {
+      const draft=makeQuestionDraft(resumeFlag);
+      setQ(draft.q);setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
+      setAnswered(draft.answered);setPrefilled(draft.prefilled);
+    };
     const resume = new URLSearchParams(location.search).get("resume")==="1";
-    const draft=makeQuestionDraft(resume);
     if(resume) history.replaceState(history.state,"","/");
-    setQ(draft.q);setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
-    setAnswered(draft.answered);setPrefilled(draft.prefilled);
+    syncDraft(resume);
     if(resume)setShow(true);
+    const onAuth = () => syncDraft(false);
+    window.addEventListener(AUTH_EVENT, onAuth);
+    return () => window.removeEventListener(AUTH_EVENT, onAuth);
   },[]);
   useEffect(()=>{if(q)saveHomeDraft(q,progress());},[q,slide,answered,prefilled]);
   useEffect(()=>{
@@ -96,6 +103,7 @@ export default function Home() {
     const { main, sub } = resultThemes(q);
     const nextQ = withResultThemes(q, main, sub);
     saveQuery(nextQ);
+    clearGuestPrompted();
     track("search",undefined,undefined,selectedAreas);
     setFlying(true);
     startTransition(()=>router.push("/results"));

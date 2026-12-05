@@ -1,41 +1,77 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { Empty } from "@/components/ui";
-import { loadGuestPlans, loadLegacyTrips, loadPlans, moveGuestPlansToAccount, planState, removePlan } from "@/lib/flow";
-import type { LegacyTrip, SavedPlan } from "@/lib/flow";
+import { loadPlans, peekTransplantPlan, planState, removePlan, stageTransplantPlan } from "@/lib/flow";
+import type { SavedPlan } from "@/lib/flow";
 import { fmtDate } from "@/services/itineraryV1";
 import { tripDays } from "@/services/regionScore";
 import { PLANS_SYNCED_EVENT, syncPlans } from "@/lib/planSync";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
 
 export default function MyTripsPage() {
+  const router = useRouter();
   const [plans, setPlans] = useState<SavedPlan[] | null>(null);
-  const [legacy, setLegacy] = useState<LegacyTrip[]>([]);
   const [member, setMember] = useState<string | null>(null);
-  const [guestCount, setGuestCount] = useState(0);
+  const [guestDraft, setGuestDraft] = useState<SavedPlan | null>(null);
   const [, setTick] = useState(0);
   useEffect(() => {
-    const on = () => { setPlans(loadPlans()); setMember(loadAuth()?.nick ?? null); setGuestCount(loadAuth() ? loadGuestPlans().length : 0); setTick((n) => n + 1); };
-    on(); setLegacy(loadLegacyTrips());
+    const on = () => {
+      const auth = loadAuth();
+      setMember(auth?.nick ?? null);
+      setPlans(auth ? loadPlans() : []);
+      setGuestDraft(auth ? null : peekTransplantPlan());
+      setTick((n) => n + 1);
+    };
+    on();
     window.addEventListener(PLANS_SYNCED_EVENT, on);
     window.addEventListener(AUTH_EVENT, on);
     return () => { window.removeEventListener(PLANS_SYNCED_EVENT, on); window.removeEventListener(AUTH_EVENT, on); };
   }, []);
   if (!plans) return null;
 
+  if (!member) {
+    const draftDays = guestDraft ? tripDays(guestDraft.query.startDate, guestDraft.query.endDate) : 0;
+    return (
+      <main className="container page" style={{ maxWidth: 560 }}>
+        <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
+        <p className="xs muted" style={{ marginTop: 4 }}>게스트 상태에서는 조회한 여행 조건과 일정표가 기록되지 않고 초기화돼요.</p>
+        {guestDraft ? (
+          <div className="transplant-banner" style={{ marginTop: 16 }}>
+            <span className="step-badge">🔒 아직 저장되지 않은 일정표</span>
+            <b style={{ fontSize: 18 }}>{guestDraft.regionName} · {draftDays - 1}박 {draftDays}일</b>
+            <p className="small muted">창을 닫으면 이 일정표가 사라져요. 지금 간편 가입·로그인하면 방금 조회한 일정표를 내 계정에 그대로 이식해 드려요.</p>
+            <button
+              type="button"
+              className="btn btn-lime btn-lg btn-block"
+              style={{ marginTop: 4 }}
+              onClick={() => {
+                stageTransplantPlan(guestDraft);
+                router.push("/account#transplant");
+              }}
+            >
+              간편 가입하고 이 일정표 그대로 저장 →
+            </button>
+          </div>
+        ) : (
+          <Empty
+            icon="suitcase"
+            title="저장된 일정은 회원 전용이에요"
+            desc="게스트(비회원) 상태에서는 여행 기록이 남지 않아요. 간편 가입·로그인하면 추천받은 일정표를 내 계정에 보관하고 다른 기기에서도 열어볼 수 있어요."
+            action={<Link href="/account" className="btn btn-lime">간편 가입 · 로그인하기</Link>}
+          />
+        )}
+      </main>
+    );
+  }
+
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
-      {member ? <p className="xs muted">{member} 님 계정에 자동 저장돼요 · 다른 폰에서 로그인하면 그대로 보여요.</p>
-        : <p className="xs muted">이 기기·브라우저에 저장돼요. <Link href="/account">간편 가입·로그인</Link>하면 계정에 보관돼 다른 기기에서도 보여요.</p>}
-      {member && guestCount > 0 && <div className="card-soft stack" style={{ marginTop: 12, gap: 8 }}>
-        <b className="small">로그인 전에 이 기기에 저장한 여행이 {guestCount}개 있어요</b>
-        <p className="xs muted">내 계정으로 옮기면 다른 기기에서도 보여요. 옮기지 않으면 로그아웃했을 때 이 기기에서만 보여요.</p>
-        <button className="btn btn-sm btn-primary" onClick={() => { moveGuestPlansToAccount(); setGuestCount(loadGuestPlans().length); setPlans(loadPlans()); }}>내 계정으로 옮기기</button>
-      </div>}
-      {plans.length === 0 ? (legacy.length ? null : 
+      <p className="xs muted">{member} 님 계정에 자동 저장돼요 · 다른 기기에서 로그인하면 그대로 보여요.</p>
+      {plans.length === 0 ? (
         <Empty icon="suitcase" title="아직 저장된 여행이 없어요" desc="추천받은 지역을 예약하고 저장하면 여기에 모여요." action={<Link href="/" className="btn btn-primary">여행지 추천받기</Link>} />
       ) : (
         <div className="stack" style={{ marginTop: 14 }}>
@@ -47,7 +83,7 @@ export default function MyTripsPage() {
                   <div>
                     <div style={{ fontSize: 19, fontWeight: 800 }}>{p.regionName}</div>
                     <div className="small muted">{fmtDate(p.query.startDate)} ~ {fmtDate(p.query.endDate)} · {d - 1}박 {d}일 · {p.query.adults + p.query.children.length}명</div>
-                    {member && <SyncBadge id={p.id} />}
+                    <SyncBadge id={p.id} />
                   </div>
                   <Icon name="next" />
                 </Link>
@@ -61,13 +97,6 @@ export default function MyTripsPage() {
             );
           })}
         </div>
-      )}
-      {legacy.length > 0 && (
-        <section className="stack" style={{ marginTop: 20, gap: 8 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 800 }}>이전 형식으로 만든 계획</h2>
-          <p className="xs muted">예전 화면에서 만든 계획이에요. 원본 그대로 두고 예전 편집기로 열어요.</p>
-          {legacy.map((t) => <Link key={t.id} href={`/trip/${t.id}`} className="card-soft between"><span className="small"><b>{t.title}</b>{t.createdAt && <span className="xs muted" style={{ display: "block" }}>만든 날 {String(t.createdAt).slice(0, 10)}</span>}</span><Icon name="next" size={16} /></Link>)}
-        </section>
       )}
     </main>
   );

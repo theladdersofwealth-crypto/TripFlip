@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { STORAGE_FAIL_EVENT } from "@/lib/flow";
+import { GUEST_TAB_KEY, PLANS_CHANGED_EVENT, STORAGE_FAIL_EVENT, resetGuestState } from "@/lib/flow";
 import { trackPage } from "@/lib/analytics";
 import { AUTH_EVENT, loadAuth, refreshAuth } from "@/lib/account";
-import { PLANS_CHANGED_EVENT } from "@/lib/flow";
 import { syncPlans } from "@/lib/planSync";
 import { Icon } from "./Icon";
 import { MemberUsageTracker } from "./MemberUsageTracker";
@@ -41,8 +40,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [blocked, path, router]);
 
   useEffect(() => {
-    // 로그인·계정 전환, 여행 저장·삭제, 인터넷 다시 연결 때 그 계정과 맞춘다(비회원 여행은 자동으로 올리지 않음)
-    const on = () => { setNick(loadAuth()?.nick ?? null); if (loadAuth()) void syncPlans(); };
+    // 비회원(게스트)이 새 창·탭으로 처음 진입할 때 이전 기록이 남아 있지 않도록 무조건 초기화한다.
+    if (!loadAuth()) {
+      try {
+        if (!sessionStorage.getItem(GUEST_TAB_KEY)) {
+          resetGuestState();
+          sessionStorage.setItem(GUEST_TAB_KEY, "1");
+        }
+      } catch {
+        resetGuestState();
+      }
+    }
+    // 로그인·계정 전환, 여행 저장·삭제, 인터넷 다시 연결 때 그 계정과 맞춘다
+    const on = () => {
+      const auth = loadAuth();
+      setNick(auth?.nick ?? null);
+      if (auth) {
+        try { sessionStorage.removeItem(GUEST_TAB_KEY); } catch {}
+        void syncPlans();
+      } else {
+        try { sessionStorage.setItem(GUEST_TAB_KEY, "1"); } catch {}
+      }
+    };
     const onPlans = () => { if (loadAuth()) void syncPlans(); };
     setNick(loadAuth()?.nick ?? null);
     setReady(true);

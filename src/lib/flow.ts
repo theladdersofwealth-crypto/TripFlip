@@ -55,8 +55,40 @@ const K = { query: "tripflip.flow.query", homeDraft: "tripflip.flow.home-draft",
 // (저장 실패 후 예전 저장값·기본값으로 조용히 되돌아가는 문제 방지. 새로고침하면 사라진다.)
 const mem = new Map<string, unknown>();
 export const STORAGE_FAIL_EVENT = "tripflip:storage-fail";
+export const GUEST_TAB_KEY = "tripflip:guest-tab-active";
+export const GUEST_PROMPTED_KEY = "tripflip:guest-schedule-prompted";
+export const GUEST_LIVE_DRAFT_KEY = "tripflip:guest-live-draft";
+export const TRANSPLANT_KEY = "tripflip:transplant-plan";
+const TRANSPLANT_BACKUP_KEY = "tripflip:transplant-plan-backup";
+const TRANSPLANT_TTL_MS = 30 * 60 * 1000;
+let liveDraftMemory: SavedPlan | null = null;
+let transplantMemory: SavedPlan | null = null;
+
 /** 테스트용: 메모리 대체 저장 비우기 */
-export const resetStorageFallback = () => { mem.clear(); previewMemory = null; };
+export const resetStorageFallback = () => {
+  mem.clear();
+  previewMemory = null;
+  liveDraftMemory = null;
+  transplantMemory = null;
+};
+
+function removeKey(key: string) {
+  mem.delete(key);
+  try {
+    if (typeof localStorage !== "undefined") {
+      if (typeof localStorage.removeItem === "function") localStorage.removeItem(key);
+      else localStorage.setItem(key, "");
+    }
+  } catch {}
+}
+
+function removeSessionKey(key: string) {
+  try {
+    if (typeof sessionStorage !== "undefined" && typeof sessionStorage.removeItem === "function") {
+      sessionStorage.removeItem(key);
+    }
+  } catch {}
+}
 
 function read<T>(key: string, fallback: T): T {
   if (mem.has(key)) return mem.get(key) as T;
@@ -338,6 +370,138 @@ export function moveGuestPlansToAccount(ids?: string[]): number {
   write(GUEST_PLANS_KEY, guest.filter((p) => !moving.includes(p)));
   changed();
   return moving.length;
+}
+
+/** 로그아웃 시 또는 새 게스트 세션 진입 시 기기에 남은 검색 조건·일정판·비회원 저장 기록을 모두 초기화한다 */
+export function resetGuestState() {
+  for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", TRANSPLANT_BACKUP_KEY]) {
+    removeKey(k);
+  }
+  for (const sk of [PREVIEW_KEY, GUEST_PROMPTED_KEY, GUEST_LIVE_DRAFT_KEY, TRANSPLANT_KEY]) {
+    removeSessionKey(sk);
+  }
+  previewMemory = null;
+  liveDraftMemory = null;
+  transplantMemory = null;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(QUERY_EVENT));
+    window.dispatchEvent(new Event(PLANS_CHANGED_EVENT));
+  }
+}
+
+export function clearGuestPrompted() {
+  removeSessionKey(GUEST_PROMPTED_KEY);
+}
+
+const normalizeTransplantPlan = (raw: unknown): SavedPlan | null => {
+  const list = validPlans(raw ? [raw] : []);
+  return list[0] ?? null;
+};
+
+/** 게스트가 현재 화면에서 보고 있거나 수정한 일정표를 세션 메모리에 임시 기록한다(가입 시 그대로 이식용) */
+export function saveGuestScheduleDraft(plan: SavedPlan) {
+  const valid = normalizeTransplantPlan(plan);
+  if (!valid) return;
+  liveDraftMemory = valid;
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
+  } catch {}
+}
+
+export function loadGuestScheduleDraft(): SavedPlan | null {
+  if (liveDraftMemory) return normalizeTransplantPlan(liveDraftMemory);
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      const raw = sessionStorage.getItem(GUEST_LIVE_DRAFT_KEY);
+      if (raw) return normalizeTransplantPlan(JSON.parse(raw));
+    }
+  } catch {}
+  return null;
+}
+
+/** 게스트가 '가입하고 이 일정표 저장'을 눌렀을 때 소셜 OAuth 리다이렉트 전후로 일정을 안전하게 전달한다 */
+export function stageTransplantPlan(plan: SavedPlan): boolean {
+  const valid = normalizeTransplantPlan(plan);
+  if (!valid) return false;
+  transplantMemory = valid;
+  liveDraftMemory = valid;
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(TRANSPLANT_KEY, JSON.stringify(valid));
+      sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
+    }
+  } catch {}
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(TRANSPLANT_BACKUP_KEY, JSON.stringify({ plan: valid, expiresAt: Date.now() + TRANSPLANT_TTL_MS }));
+    }
+  } catch {}
+  return true;
+}
+
+function readStagedTransplant(): SavedPlan | null {
+  if (transplantMemory) return normalizeTransplantPlan(transplantMemory);
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      const raw = sessionStorage.getItem(TRANSPLANT_KEY);
+      if (raw) {
+        const parsed = normalizeTransplantPlan(JSON.parse(raw));
+        if (parsed) return parsed;
+      }
+    }
+  } catch {}
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(TRANSPLANT_BACKUP_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { plan?: unknown; expiresAt?: number };
+        if (typeof parsed?.expiresAt === "number" && parsed.expiresAt > Date.now()) {
+          const valid = normalizeTransplantPlan(parsed.plan);
+          if (valid) return valid;
+        } else {
+          removeKey(TRANSPLANT_BACKUP_KEY);
+        }
+      }
+    }
+  } catch {}
+  return null;
+}
+
+/** 가입·로그인 화면에서 이식 예정인 일정표가 있는지 미리 확인한다 */
+export function peekTransplantPlan(): SavedPlan | null {
+  return readStagedTransplant() ?? loadGuestScheduleDraft();
+}
+
+/** 회원가입·로그인 직후 게스트 상태에서 방금 조회한 일정표를 로그인한 계정으로 그대로 이식한다 */
+export function commitTransplantToAccount(): SavedPlan | null {
+  const acct = currentAccount();
+  if (!acct?.uid) return null;
+  const candidate = peekTransplantPlan();
+  transplantMemory = null;
+  liveDraftMemory = null;
+  removeSessionKey(TRANSPLANT_KEY);
+  removeSessionKey(GUEST_LIVE_DRAFT_KEY);
+  removeSessionKey(GUEST_PROMPTED_KEY);
+  removeKey(TRANSPLANT_BACKUP_KEY);
+  removeKey(GUEST_PLANS_KEY);
+  if (!candidate) return null;
+  const existing = loadPlans().find(
+    (p) => p.regionId === candidate.regionId
+      && p.query.startDate === candidate.query.startDate
+      && p.query.endDate === candidate.query.endDate
+      && JSON.stringify(p.board?.days ?? null) === JSON.stringify(candidate.board?.days ?? null),
+  );
+  if (existing) return existing;
+  const transplanted: SavedPlan = {
+    ...candidate,
+    id: `${candidate.regionId}-${candidate.query.startDate}-${Date.now().toString(36)}`,
+    createdAt: new Date().toISOString(),
+  };
+  saveQuery(transplanted.query);
+  if (transplanted.board) saveBoard(transplanted.regionId, transplanted.board);
+  if (transplanted.prefs) savePrefs(transplanted.regionId, transplanted.prefs);
+  if (!savePlan(transplanted)) return null;
+  return transplanted;
 }
 
 /** 저장된 계획(?plan=)이 있으면 그 조건을, 없으면 마지막 입력 조건을 쓴다 */

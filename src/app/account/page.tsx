@@ -6,15 +6,20 @@ import { MemberUsagePreference } from "@/components/MemberUsagePreference";
 import { NEXT_KEY } from "@/components/AppShell";
 import { AUTH_EVENT, loadAuth, logout, startSocial, finishSocial, SOCIAL_PROVIDERS } from "@/lib/account";
 import type { Auth, SocialIntent, SocialProvider } from "@/lib/account";
+import { commitTransplantToAccount, peekTransplantPlan, type SavedPlan } from "@/lib/flow";
 import { syncPlans } from "@/lib/planSync";
+import { tripDays } from "@/services/regionScore";
+import { useTripStore } from "@/store/TripStore";
 
 const names = { google: "구글", kakao: "카카오", naver: "네이버" };
 export default function AccountPage() {
   const [auth, setAuth] = useState<Auth | null | undefined>(undefined);
+  const [pendingPlan, setPendingPlan] = useState<SavedPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [withdraw, setWithdraw] = useState(false);
   const router = useRouter();
+  const { showToast } = useTripStore();
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     const outcome = query.get("oauth"), reason = query.get("reason");
@@ -22,7 +27,16 @@ export default function AccountPage() {
     const on = () => {
       const a = loadAuth();
       setAuth(a);
+      setPendingPlan(a ? null : peekTransplantPlan());
       if (a && !completing) {
+        const transplanted = a.uid ? commitTransplantToAccount() : null;
+        if (transplanted) {
+          try { sessionStorage.removeItem(NEXT_KEY); } catch {}
+          void syncPlans();
+          showToast(`✓ 방금 조회한 ${transplanted.regionName} 일정표를 내 계정에 저장했어요!`);
+          router.replace(`/r/${encodeURIComponent(transplanted.regionId)}?plan=${encodeURIComponent(transplanted.id)}`);
+          return;
+        }
         let next: string | null = null;
         try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch {}
         if (next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) router.replace(next);
@@ -41,9 +55,10 @@ export default function AccountPage() {
       });
     }
     return () => window.removeEventListener(AUTH_EVENT, on);
-  }, [router]);
+  }, [router, showToast]);
   if (auth === undefined) return null;
   if (busy) return <main className="container page" style={{ maxWidth: 420 }} aria-busy="true"><p role="status" className="small muted">소셜 인증 확인 중…</p></main>;
+  const pendingDays = pendingPlan ? tripDays(pendingPlan.query.startDate, pendingPlan.query.endDate) : 0;
   return <main className="container page" style={{ maxWidth: 420 }}>
     <h1 style={{ fontSize: 22, fontWeight: 900 }}>{auth ? "내 계정" : "가입 · 로그인"}</h1>
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}
@@ -52,7 +67,7 @@ export default function AccountPage() {
         <p><b>{auth.nick}</b> 님으로 로그인 중이에요.</p>
         <Link href="/" className="btn btn-primary btn-block">여행지 추천 받기</Link>
         <Link href="/my-trips" className="btn btn-block">내 여행 (계정에 저장됨)</Link>
-        <button className="btn btn-block" onClick={() => logout(syncPlans)}>로그아웃</button>
+        <button className="btn btn-block" onClick={async () => { await logout(syncPlans); showToast("로그아웃되었어요. 게스트 상태로 모든 기록을 초기화했어요."); }}>로그아웃</button>
       </div>
       <MemberUsagePreference key={auth.token} token={auth.token} />
       {withdraw ? <section className="card-soft stack" style={{ marginTop: 20 }}>
@@ -61,7 +76,15 @@ export default function AccountPage() {
         <button type="button" className="btn btn-ghost btn-block" onClick={() => setWithdraw(false)}>취소</button>
       </section> : <button type="button" className="btn btn-ghost btn-block xs" style={{ marginTop: 20 }} onClick={() => setWithdraw(true)}>회원 탈퇴</button>}
     </> : <>
-      <p className="small muted" style={{ marginTop: 10 }}>소셜 계정으로 가입하고 여행 계획을 저장해 보세요.</p>
+      {pendingPlan ? (
+        <div className="transplant-banner" role="status">
+          <span className="step-badge">✨ 일정표 자동 이식 대기 중</span>
+          <b>{pendingPlan.regionName} · {pendingDays - 1}박 {pendingDays}일 일정표</b>
+          <p className="xs muted">소셜 계정으로 가입·로그인을 완료하시면 방금 조회하신 일정표가 내 계정에 그대로 이식돼요.</p>
+        </div>
+      ) : (
+        <p className="small muted" style={{ marginTop: 10 }}>게스트 상태에서는 조회 기록이 남지 않아요. 소셜 계정으로 가입하고 일정표를 보관해 보세요.</p>
+      )}
       <SocialButtons intent="login" />
       <Link href="/" className="btn btn-ghost btn-block" style={{ marginTop: 12 }}>첫 화면으로</Link>
     </>}

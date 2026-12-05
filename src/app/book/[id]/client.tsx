@@ -1,12 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BackButton } from "@/components/AppShell";
+import { BackButton, NEXT_KEY } from "@/components/AppShell";
+import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import Link from "next/link";
 import { EsimoaBookingCard } from "@/components/EsimoaBookingCard";
 import { Stay22HotelMap } from "@/components/Stay22HotelMap";
 import { Icon } from "@/components/Icon";
-import { currentAccount, loadBoard, loadPrefs, planState, savePlan, saveQuery, useFlowQuery } from "@/lib/flow";
+import { currentAccount, loadBoard, loadPrefs, planState, savePlan, saveQuery, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
 import { downloadPlan } from "@/lib/planDownload";
 import { syncPlans } from "@/lib/planSync";
 import type { SavedPlan } from "@/lib/flow";
@@ -39,6 +40,13 @@ export default function BookPage() {
   const [error, setError] = useState("");
   const [failedPlan, setFailedPlan] = useState<SavedPlan | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [isMember, setIsMember] = useState(false);
+  useEffect(() => {
+    const on = () => setIsMember(!!loadAuth());
+    on();
+    window.addEventListener(AUTH_EVENT, on);
+    return () => window.removeEventListener(AUTH_EVENT, on);
+  }, []);
   if (!q) return null;
   if (!r) return <main className="container page"><p className="muted">지역을 찾을 수 없어요.</p></main>;
   const selectedTier = tier ?? q.stay;
@@ -59,7 +67,13 @@ export default function BookPage() {
   const save = async () => {
     const plan = makePlan();
     const account = currentAccount();
-    const acctPending = account != null && !account.uid;
+    if (!account) {
+      stageTransplantPlan(plan);
+      try { sessionStorage.setItem(NEXT_KEY, `/r/${encodeURIComponent(id)}`); } catch {}
+      router.push("/account#transplant");
+      return;
+    }
+    const acctPending = !account.uid;
     if (!savePlan(plan)) {
       setFailedPlan(acctPending ? null : plan);
       setError(acctPending ? "계정 확인 중이에요. 잠시 뒤 다시 눌러 주세요." : "이 브라우저에 저장하지 못했어요. 파일로 내려받아 보관해 주세요.");
@@ -69,18 +83,13 @@ export default function BookPage() {
     setError("");
     saveQuery(nextQuery);
     track("save", id);
-    if (currentAccount()) {
-      // 회원: 서버가 저장을 확인한 뒤에만 '저장 완료'
-      setSaving("계정에 저장하는 중…");
-      await syncPlans();
-      const st = planState(plan.id);
-      if (st.state === "synced") setSaving("✓ 계정에 저장 완료");
-      else if (st.state === "failed") { setSaving(null); setError(`저장 실패${st.error ? `: ${st.error}` : ""}. 내 여행에서 다시 시도할 수 있어요.`); return; }
-      else setSaving("⏳ 인터넷 연결이 안 돼 '동기화 대기'로 이 기기에 보관했어요. 연결되면 자동으로 저장돼요.");
-      setTimeout(() => router.push("/my-trips"), 900);
-      return;
-    }
-    router.push("/my-trips");
+    setSaving("계정에 저장하는 중…");
+    await syncPlans();
+    const st = planState(plan.id);
+    if (st.state === "synced") setSaving("✓ 계정에 저장 완료");
+    else if (st.state === "failed") { setSaving(null); setError(`저장 실패${st.error ? `: ${st.error}` : ""}. 내 여행에서 다시 시도할 수 있어요.`); return; }
+    else setSaving("⏳ 인터넷 연결이 안 돼 '동기화 대기'로 이 기기에 보관했어요. 연결되면 자동으로 저장돼요.");
+    setTimeout(() => router.push("/my-trips"), 900);
   };
 
   return <main className="container page" style={{ maxWidth: 560 }}>
@@ -143,7 +152,11 @@ export default function BookPage() {
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}
     {failedPlan && <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => downloadPlan(failedPlan)}>계획 파일 내려받기 (JSON)</button>}
     {saving && <p role="status" className="small" style={{ fontWeight: 700 }}>{saving}</p>}
-    <div className="sticky-cta stack" style={{ marginTop: 12 }}><button className="btn btn-primary btn-lg btn-block" onClick={save} disabled={!!saving}>일정과 함께 내 여행에 저장</button></div>
+    <div className="sticky-cta stack" style={{ marginTop: 12 }}>
+      <button className={`btn ${isMember ? "btn-primary" : "btn-lime"} btn-lg btn-block`} onClick={save} disabled={!!saving}>
+        {isMember ? "일정과 함께 내 여행에 저장" : "간편 가입하고 이 일정표 그대로 저장 →"}
+      </button>
+    </div>
     {flightSheetOpen && <FlightSheet region={r.region} q={nextQuery} flightKrw={estimate.flightKrw} onClose={() => setFlightSheetOpen(false)} />}
   </main>;
 }

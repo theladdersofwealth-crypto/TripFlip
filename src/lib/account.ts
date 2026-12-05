@@ -2,6 +2,7 @@
 // 소셜 회원. 기존 Stats Worker 세션 및 여행 저장 구조를 사용.
 // 로그인하면 이 기기의 화면 이동이 계정 이용 기록으로 묶인다. 가입 없이도 앱은 모두 쓸 수 있다.
 import { STATS_URL, deviceId } from "./analytics";
+import { clearAccountCache, resetGuestState } from "./flow";
 
 export const AUTH_KEY = "tripflip:auth";
 export const SIGNUP_LATER_KEY = "tripflip:signup-later";
@@ -93,7 +94,8 @@ export async function finishSocial(outcome: string, reason?: string | null) {
   const r = await socialPost(provider, "complete", { v, intent, state, token: a?.token ?? null });
   if ((loadAuth()?.token ?? null) !== (a?.token ?? null)) return { ok: false, error: "계정이 변경됐어요. 다시 시도해 주세요." };
   if (r.ok && intent === "withdraw" && r.withdrawn) {
-    if (a?.uid) { try { localStorage.removeItem(`tripflip.acct.${a.uid}.plans`); localStorage.removeItem(`tripflip.acct.${a.uid}.pending`); } catch {} }
+    if (a?.uid) { clearAccountCache(a.uid); try { localStorage.removeItem?.(`tripflip.acct.${a.uid}.pending`); } catch {} }
+    resetGuestState();
     saveAuth(null);
     return { ok: true };
   }
@@ -104,16 +106,17 @@ export async function finishSocial(outcome: string, reason?: string | null) {
   return { ok: false, error: r.error ?? SOCIAL_FAILURE };
 }
 
-/** 로그아웃. 그 계정 여행은 이 기기 화면에서 바로 숨김(서버 사본 삭제). 아직 안 올라간 변경은 남겨 두고 같은 계정으로 다시 로그인할 때만 재시도 */
+/** 로그아웃. 그 계정 여행과 기기에 남은 검색·일정 기록을 모두 초기화하고, 아직 서버에 안 올라간 변경만 같은 계정 재로그인 시 재시도하도록 남긴다 */
 export async function logout(beforeLeave?: () => Promise<unknown>) {
   const a = loadAuth();
   if (a && beforeLeave) await Promise.race([beforeLeave(), new Promise((r) => setTimeout(r, 4000))]);
-  if (a?.uid) { try { localStorage.removeItem(`tripflip.acct.${a.uid}.plans`); } catch {} }
+  if (a?.uid) clearAccountCache(a.uid);
+  resetGuestState();
   saveAuth(null);
   if (a) await post("/logout", { token: a.token });
 }
 
-/** 앱을 열 때 로그인 상태 확인(서버에서 지워진 계정이면 로그아웃) */
+/** 앱을 열 때 로그인 상태 확인(서버에서 지워진 계정이면 로그아웃 및 기록 초기화) */
 export async function refreshAuth() {
   const a = loadAuth();
   if (!a) return;
@@ -121,5 +124,9 @@ export async function refreshAuth() {
   if (loadAuth()?.token !== a.token) return; // 늦은 응답이 다른 계정을 덮지 않도록
   if (r.ok && r.uid && (r.uid !== a.uid || (r.nick && r.nick !== a.nick))) {
     saveAuth({ ...a, uid: r.uid, nick: r.nick ?? a.nick });
-  } else if (!r.ok && r.error !== undefined && !/연결하지 못했/.test(r.error)) saveAuth(null);
+  } else if (!r.ok && r.error !== undefined && !/연결하지 못했/.test(r.error)) {
+    if (a.uid) clearAccountCache(a.uid);
+    resetGuestState();
+    saveAuth(null);
+  }
 }

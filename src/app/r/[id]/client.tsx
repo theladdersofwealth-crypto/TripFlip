@@ -2,13 +2,14 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { BackButton } from "@/components/AppShell";
+import { BackButton, NEXT_KEY } from "@/components/AppShell";
+import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { confirmQuestionPreview, loadBoard, loadQuestionPreview, saveBoard, useFlowQuery } from "@/lib/flow";
+import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, SlotKey } from "@/services/planner";
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isSpecial, optimize, slotsForDay, travelMin } from "@/services/planner";
@@ -50,6 +51,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const [board, setBoard] = useState<Board | null>(null);
   const [pick, setPick] = useState<{ di: number; slot: SlotKey } | null>(null);
   const [toast, setToast] = useState("");
+  const [isMember, setIsMember] = useState<boolean | null>(null);
+  const [guestPromptOpen, setGuestPromptOpen] = useState(false);
   const tabParam = sp.get("tab") as RegionTab | null;
   const [tab, setTabState] = useState<RegionTab>(tabParam && REGION_TABS.includes(tabParam) ? tabParam : "일정");
   const setTab = (t: RegionTab) => {
@@ -62,9 +65,45 @@ function BoardInner({ regionId }: { regionId?: string }) {
   };
 
   useEffect(() => {
+    const on = () => {
+      const m = !!loadAuth();
+      setIsMember(m);
+      if (m) setGuestPromptOpen(false);
+    };
+    on();
+    window.addEventListener(AUTH_EVENT, on);
+    return () => window.removeEventListener(AUTH_EVENT, on);
+  }, []);
+
+  useEffect(() => {
     if (!q) return;
     setBoard(completeBoard((preview ? null : loadBoard(id, boardKey(id, q), plan)) ?? emptyBoard(id, q)));
   }, [q, id, plan, preview]);
+
+  useEffect(() => {
+    if (isMember !== false || plan || preview || !q || !board || !r) return;
+    saveGuestScheduleDraft({
+      id: `${id}-${q.startDate}-draft`,
+      schemaVersion: 2,
+      regionId: id,
+      regionName: r.region.name,
+      query: q,
+      display: r.display,
+      booked: { flight: false, hotel: false },
+      createdAt: new Date().toISOString(),
+      board,
+      prefs: loadPrefs(id),
+    });
+  }, [isMember, plan, preview, id, q, board, r]);
+
+  useEffect(() => {
+    if (isMember !== false || plan || preview || tab !== "일정" || !q || !board || !r) return;
+    try {
+      if (!sessionStorage.getItem(GUEST_PROMPTED_KEY)) setGuestPromptOpen(true);
+    } catch {
+      setGuestPromptOpen(true);
+    }
+  }, [isMember, plan, preview, tab, q, board, r]);
   if (preview && snapshot === null) return <>
     <BackButton href="/" label="조건 선택" />
     <p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p>
@@ -101,6 +140,31 @@ function BoardInner({ regionId }: { regionId?: string }) {
   };
   const reset = () => update(emptyBoard(id, q));
   const comps = companionsOf(q);
+  const dismissGuestPrompt = () => {
+    try { sessionStorage.setItem(GUEST_PROMPTED_KEY, "1"); } catch {}
+    setGuestPromptOpen(false);
+  };
+  const goTransplant = () => {
+    const planToSave = {
+      id: `${id}-${q.startDate}-${Date.now().toString(36)}`,
+      schemaVersion: 2 as const,
+      regionId: id,
+      regionName: r.region.name,
+      query: q,
+      display: r.display,
+      booked: { flight: false, hotel: false },
+      createdAt: new Date().toISOString(),
+      board,
+      prefs: loadPrefs(id),
+    };
+    stageTransplantPlan(planToSave);
+    try {
+      sessionStorage.setItem(GUEST_PROMPTED_KEY, "1");
+      sessionStorage.setItem(NEXT_KEY, `/r/${encodeURIComponent(id)}`);
+    } catch {}
+    setGuestPromptOpen(false);
+    router.push("/account#transplant");
+  };
   const confirm = (goToSave = false) => {
     if (!preview || !snapshot) return;
     confirmQuestionPreview(snapshot);
@@ -147,10 +211,16 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <div className="row-wrap"><button type="button" className="btn btn-sm" onClick={() => confirm()}>이 조건으로 확정</button></div>
       </div>}
       <TabBar tab={tab} onTab={setTab} />
-      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} />}
+      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} onGuestSave={isMember === false && !plan ? goTransplant : undefined} />}
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
+      {isMember === false && !plan && !preview && (
+        <div className="guest-unsaved-strip" role="status">
+          <span>🔒 게스트는 창을 닫으면 이 일정표가 초기화돼요</span>
+          <button type="button" className="guest-unsaved-btn" onClick={goTransplant}>가입하고 그대로 저장 ›</button>
+        </div>
+      )}
       {!preview && <div className="grid-2" style={{ marginTop: 12 }}>
         <button className="btn btn-teal" onClick={reopt}><Icon name="sparkle" /> 일정 다시 추천</button>
         <button className="btn" onClick={reset}>처음부터 다시</button>
@@ -273,6 +343,30 @@ function BoardInner({ regionId }: { regionId?: string }) {
             setPick(null);
           }}
         />
+      )}
+      {guestPromptOpen && isMember === false && !plan && !preview && (
+        <div className="center-modal-back" onClick={dismissGuestPrompt}>
+          <div className="center-modal guest-transplant-modal" role="dialog" aria-modal="true" aria-labelledby="guest-prompt-title" onClick={(e) => e.stopPropagation()}>
+            <div className="between">
+              <span className="step-badge">🔒 게스트 일정 초기화 안내</span>
+              <button type="button" className="icon-btn" aria-label="안내 닫기" onClick={dismissGuestPrompt}>×</button>
+            </div>
+            <h3 id="guest-prompt-title" style={{ fontSize: 19, fontWeight: 900, lineHeight: 1.35 }}>
+              방금 만든 {r.region.name} 일정표,<br />나가면 기록이 사라져요
+            </h3>
+            <p className="small muted" style={{ lineHeight: 1.6 }}>
+              게스트(비회원) 상태에서는 추천 조건과 일정표가 저장되지 않고 모두 초기화돼요. 지금 간편 회원가입·로그인하시면 보고 계신 <b>{r.region.name} {tripDays(q.startDate, q.endDate) - 1}박 {tripDays(q.startDate, q.endDate)}일 일정표</b>를 내 계정에 그대로 이식해 드려요.
+            </p>
+            <div className="center-modal-foot" style={{ marginTop: 4 }}>
+              <button type="button" className="btn btn-lime btn-lg btn-block" onClick={goTransplant}>
+                간편 가입하고 이 일정표 그대로 저장 →
+              </button>
+              <button type="button" className="btn btn-ghost btn-block small muted" onClick={dismissGuestPrompt}>
+                기록 없이 일정표만 먼저 볼게요
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </>

@@ -1004,3 +1004,10 @@ button.home-dest-card { border: 1px solid var(--line); font: inherit; text-align
 @media (min-width: 1200px) {
   .pc-detail .sticky-conversion-bar { bottom: 14px; margin-bottom: 14px; }
 }
+
+/* ---------- Guest Reset & Schedule Transplant ---------- */
+.guest-unsaved-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: var(--teal-50); border: 1px solid #cfe0ca; font-size: 13px; font-weight: 700; color: var(--navy); }
+.guest-unsaved-btn { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--navy); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.guest-unsaved-btn:hover { background: var(--navy-80); }
+.transplant-banner { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--teal-50); border: 1.5px solid var(--navy); display: flex; flex-direction: column; gap: 8px; color: var(--navy); }
+.guest-transplant-modal { border: 1px solid var(--line); }
