@@ -7,14 +7,22 @@ import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
+import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
+import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "@/data/extraSights";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
-import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, tripDays } from "@/services/regionScore";
+import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, tripDays, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, personalFit } from "@/lib/travelParty";
+
+// 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
+if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
+  Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS);
+  ALL_PLACES.push(...EXTRA_SIGHTS.map(withConcepts));
+}
 
 export type SlotKey = "오전" | "점심" | "오후" | "저녁" | "야간" | "디저트";
 export const SLOT_KEYS: SlotKey[] = ["오전", "점심", "오후", "저녁", "디저트", "야간"];
@@ -146,6 +154,22 @@ export function familyGrade(p: PlaceV1, q: RegionQuery) {
   return e.blockedBy ? "불가" : e.total >= 85 ? "S" : e.total >= 75 ? "A" : e.total >= 60 ? "B" : "C";
 }
 
+/** 국내 패키지·자유여행 핵심 코스 리서치 기반 내부 배치 보너스(화면의 0~100 적합도에는 더하지 않는다) */
+export function courseBonus(p: PlaceV1, regionId: string, comps: Companion[], weather: DayWeather, dayNo: number, anchors: PlaceV1[]): number {
+  const fl = COURSE_FLAGS[p.id] ?? 0;
+  let b = 0;
+  if (fl & COURSE_CORE) b += dayNo <= 1 ? 10 : 6;
+  if (fl & COURSE_FREE) b += 2;
+  if (fl & COURSE_FILIAL && comps.includes("부모님")) b += 8;
+  if (fl & COURSE_KIDS && (comps.includes("아이") || comps.includes("영유아"))) b += 8;
+  const adultsOnly = !comps.includes("아이") && !comps.includes("영유아") && !comps.includes("10대");
+  if (fl & COURSE_COUPLE && adultsOnly && (comps.includes("부부") || comps.includes("연인"))) b += 6;
+  if (fl & COURSE_INDOOR && weather === "비") b += 12;
+  // 같은 날 묶어 도는 황금 동선: 이미 고른 장소와 같은 묶음이면 가산
+  if (anchors.length && DAY_CLUSTERS[regionId]?.some((c) => c.includes(p.id) && anchors.some((a) => c.includes(a.id)))) b += 12;
+  return b;
+}
+
 // ---------- 후보 ----------
 export const placesOf = (regionId: string) => ALL_PLACES.filter((p) => p.region === regionId);
 // Preserve lookup of manually saved places; new Hong Kong candidates exclude Macau.
@@ -205,6 +229,7 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
     if (v && !SPECIAL.has(v)) (k === "점심" || k === "저녁" || k === "디저트" ? usedFood : used).add(v);
   }));
   const goals = coreInterests(q);
+  const comps = companionsOf(q);
   const diningWeight = conceptWeight(["미식"], q);
   const covered = new Map(goals.map((g) => [g, 0]));
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
@@ -224,6 +249,7 @@ export function optimize(board: Board, regionId: string, q: RegionQuery): Board 
         // 내부 배치 점수에서 아직 덜 반영된 구성원의 핵심 취향을 보완한다.
         // 이 보너스는 화면의 0~100 적합도에 더하지 않는다.
         adj += Math.max(0, ...goals.filter((g) => x.p.concepts.includes(g)).map((g) => 12 / (1 + covered.get(g)!)));
+        adj += courseBonus(x.p, regionId, comps, d.weather, di + 1, anchors);
         if (di === last && travelMin(x.p) > 35) adj -= 25;
         if (di === 0 && travelMin(x.p) > 35) adj -= 15;
         // 오후는 오전 장소와 가까운 곳을 우선 (동선)
