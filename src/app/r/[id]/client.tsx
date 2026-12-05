@@ -7,6 +7,7 @@ import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
+import { isConfirmedUnavailable } from "@/data/verifiedCourses";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
 import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
@@ -120,6 +121,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
     saveBoard(id, b, plan);
   };
   const setDay = (di: number, patch: Partial<Board["days"][number]>) => update({ ...board, days: board.days.map((d, i) => (i === di ? { ...d, ...patch } : d)) });
+  const adjustDay = (di: number, patch: Partial<Board["days"][number]>) =>
+    update(optimize({ ...board, days: board.days.map((d, i) => (i === di ? { ...d, ...patch } : d)) }, id, q));
   const setCell = (di: number, slot: SlotKey, v: string | null, lock = true) => {
     const d = board.days[di];
     const cells = { ...d.cells, [slot]: { v, lock } };
@@ -285,10 +288,10 @@ function BoardInner({ regionId }: { regionId?: string }) {
                 {!preview && <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>}
               </div>
               {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
-                <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>
+                <select aria-label="컨디션" value={d.condition} onChange={(e) => adjustDay(di, { condition: e.target.value as Condition })}>
                   {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
                 </select>
-                <select aria-label="날씨" value={d.weather} onChange={(e) => setDay(di, { weather: e.target.value as DayWeather })}>
+                <select aria-label="날씨" value={d.weather} onChange={(e) => adjustDay(di, { weather: e.target.value as DayWeather })}>
                   {WEATHERS.map((w) => <option key={w}>{w}</option>)}
                 </select>
                 <select aria-label={`${di + 1}일차 음식 종류`} value={d.mealStyle ?? "any"} onChange={(e) => setDay(di, { mealStyle: e.target.value as MealStyle })}>
@@ -296,7 +299,11 @@ function BoardInner({ regionId }: { regionId?: string }) {
                 </select>
                 <label className="small"><input type="checkbox" checked={d.dessert ?? false} onChange={(e) => setDay(di, { dessert: e.target.checked })} /> 디저트 추가</label>
               </div>
-              <p className="xs muted">설정을 바꾼 뒤 일정 다시 추천을 누르면 선택하지 않은 칸에 반영돼요.</p></details>}
+              {(di === 0 || di === board.days.length - 1) && <div className="board-ctl">
+                {di === 0 && <label className="small">관광 시작 가능 (현지 시각) <input type="time" aria-label="관광 시작 가능 시각" value={d.readyFrom ?? ""} onChange={(e) => adjustDay(di, { readyFrom: e.target.value || undefined })} /></label>}
+                {di === board.days.length - 1 && <label className="small">공항으로 출발 (현지 시각) <input type="time" aria-label="공항 이동 시작 시각" value={d.leaveBy ?? ""} onChange={(e) => adjustDay(di, { leaveBy: e.target.value || undefined })} /></label>}
+              </div>}
+              <p className="xs muted">날씨·컨디션·여행 시각을 바꾸면 고정하지 않은 일정을 다시 짜요. 시각은 비행기 시간이 아니라 관광을 할 수 있는 시간 기준이에요.</p></details>}
               <div className="v2-timeline">
                 {daySlots.map((k, si) => {
                   const c = d.cells[k];
@@ -324,9 +331,10 @@ function BoardInner({ regionId }: { regionId?: string }) {
                           cls={`board-cell v2-slot slot-${kind} ${c.lock ? "locked" : ""}`}
                           onClick={preview ? undefined : () => setPick({ di, slot: k })}
                         />
+                        {c.lock && p && isConfirmedUnavailable(p.id, d.date) && <p role="status" className="xs muted">이 날짜는 휴관·폐쇄가 확인됐어요. 고정한 일정은 유지했어요.</p>}
                         {!isLast && nextP && (
                           <div className="tl-move-row">
-                            <span className="tl-move-pill">이동 약 {travelMin(nextP)}분</span>
+                            <span className="tl-move-pill">{nextP.lat == null || nextP.lon == null ? "이동시간 미확인" : `거점에서 약 ${travelMin(nextP)}분 (추정)`}</span>
                           </div>
                         )}
                       </div>

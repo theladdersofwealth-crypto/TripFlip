@@ -1,5 +1,6 @@
 // 기간 한정 장소(행사·시즌). 여행 날짜에 운영 월이 하나도 없으면 추천 근거·일정 후보에서 뺀다.
 // 월은 해마다 공개되는 일반 일정 기준(정확한 날짜는 연도마다 달라 "방문 전 확인"). 여기 없는 장소는 상시로 본다.
+import { isConfirmedUnavailable, VISIT_RESTRICTIONS } from "@/data/verifiedCourses";
 import type { PlaceV1 } from "@/data/regionsV1";
 
 export const SEASONAL: Record<string, { months: number[]; note: string }> = {
@@ -14,15 +15,14 @@ const monthOf = (date: string) => Number(date.slice(5, 7));
 /** 그 날짜(YYYY-MM-DD)에 운영하는가. 등록 안 된 장소는 상시. */
 export function openOn(p: Pick<PlaceV1, "id">, date: string): boolean {
   const s = SEASONAL[p.id];
-  return !s || s.months.includes(monthOf(date));
+  return !isConfirmedUnavailable(p.id, date) && (!s || s.months.includes(monthOf(date)));
 }
 
 /** 여행 기간 중 하루라도 운영 월에 걸리는가 */
 export function openDuring(p: Pick<PlaceV1, "id">, start: string, end: string): boolean {
-  const s = SEASONAL[p.id];
-  if (!s) return true;
+  if (!SEASONAL[p.id] && !VISIT_RESTRICTIONS[p.id]) return true;
   const d = new Date(`${start}T00:00:00Z`);
   const last = new Date(`${end}T00:00:00Z`);
-  for (; d <= last; d.setUTCDate(d.getUTCDate() + 1)) if (s.months.includes(d.getUTCMonth() + 1)) return true;
+  for (; d <= last; d.setUTCDate(d.getUTCDate() + 1)) if (openOn(p, d.toISOString().slice(0, 10))) return true;
   return false;
 }
