@@ -11,6 +11,7 @@ import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
 import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
 import { bestFlightReference, liveHotelPrices, liveSummary } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
+import { applyCheckedPlaceCoordinates } from "@/data/checkedPlaceCoordinates";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
 import { conceptWeight, coreInterests, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
@@ -50,6 +51,7 @@ const TAG_CONCEPT: Record<string, Concept[]> = {
 };
 /** 복합 태그에서 실제 시장/음식점만 미식으로 보강. 기존 명시 컨셉과 쇼핑 분류는 유지한다. */
 export function withConcepts(p: PlaceV1): PlaceV1 {
+  p = applyCheckedPlaceCoordinates(p);
   const inferred = p.tags.flatMap((t) => TAG_CONCEPT[t] ?? []);
   const ambiguous = p.tags.includes("야경·야시장") || p.tags.includes("핫플");
   const namedMarket = /야시장|나이트\s*마켓|\bnight[\s-]*market\b|어시장|\bfish\s+market\b/i.test(p.name + " " + p.en);
