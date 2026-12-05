@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { Empty } from "@/components/ui";
-import { loadPlans, peekTransplantPlan, planState, removePlan, stageTransplantPlan } from "@/lib/flow";
+import { loadPlans, peekTransplantPlan, planState, purgeLegacyPhoneStorage, removePlan, stageTransplantPlan } from "@/lib/flow";
 import type { SavedPlan } from "@/lib/flow";
 import { fmtDate } from "@/services/itineraryV1";
 import { tripDays } from "@/services/regionScore";
@@ -18,6 +18,7 @@ export default function MyTripsPage() {
   const [guestDraft, setGuestDraft] = useState<SavedPlan | null>(null);
   const [, setTick] = useState(0);
   useEffect(() => {
+    purgeLegacyPhoneStorage();
     const on = () => {
       const auth = loadAuth();
       setMember(auth?.nick ?? null);
@@ -26,6 +27,7 @@ export default function MyTripsPage() {
       setTick((n) => n + 1);
     };
     on();
+    if (loadAuth()) void syncPlans();
     window.addEventListener(PLANS_SYNCED_EVENT, on);
     window.addEventListener(AUTH_EVENT, on);
     return () => { window.removeEventListener(PLANS_SYNCED_EVENT, on); window.removeEventListener(AUTH_EVENT, on); };

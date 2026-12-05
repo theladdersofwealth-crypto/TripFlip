@@ -1,4 +1,4 @@
-import { beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PREFS,
@@ -58,10 +58,19 @@ beforeEach(() => {
       removeItem: (k: string) => { sessionMap.delete(k); },
     },
   });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: {},
+  });
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: { dispatchEvent: () => true },
   });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, "sessionStorage");
+  Reflect.deleteProperty(globalThis, "document");
 });
 
 test("로그아웃하면 기기에 남은 검색 조건·홈 초안·일정판·비회원 일정까지 모두 초기화된다", async () => {
@@ -93,6 +102,13 @@ test("로그아웃하면 기기에 남은 검색 조건·홈 초안·일정판·
     booked: { flight: true, hotel: false },
     createdAt: "2026-12-05",
   }]);
+
+  // 검색 조건·임시 일정판은 폰(localStorage)에 저장되지 않고 탭 세션에만 머물며, 이전 버전 잔재도 즉시 삭제됨
+  localMap.set("tripflip.flow.query", JSON.stringify(customQuery));
+  localMap.set("tripflip.flow.home-draft", JSON.stringify({ q: customQuery }));
+  saveQuery(customQuery);
+  assert.equal(localMap.get("tripflip.flow.query"), undefined);
+  assert.equal(localMap.get("tripflip.flow.home-draft"), undefined);
 
   globalThis.fetch = (async () => new Response(JSON.stringify({ ok: true }))) as typeof fetch;
   await logout();

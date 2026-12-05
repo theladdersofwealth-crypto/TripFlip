@@ -59,8 +59,6 @@ export const GUEST_TAB_KEY = "tripflip:guest-tab-active";
 export const GUEST_PROMPTED_KEY = "tripflip:guest-schedule-prompted";
 export const GUEST_LIVE_DRAFT_KEY = "tripflip:guest-live-draft";
 export const TRANSPLANT_KEY = "tripflip:transplant-plan";
-const TRANSPLANT_BACKUP_KEY = "tripflip:transplant-plan-backup";
-const TRANSPLANT_TTL_MS = 30 * 60 * 1000;
 let liveDraftMemory: SavedPlan | null = null;
 let transplantMemory: SavedPlan | null = null;
 
@@ -71,6 +69,8 @@ export const resetStorageFallback = () => {
   liveDraftMemory = null;
   transplantMemory = null;
 };
+
+const hasSession = () => typeof document !== "undefined" && typeof sessionStorage !== "undefined";
 
 function removeKey(key: string) {
   mem.delete(key);
@@ -83,8 +83,9 @@ function removeKey(key: string) {
 }
 
 function removeSessionKey(key: string) {
+  mem.delete(`ss:${key}`);
   try {
-    if (typeof sessionStorage !== "undefined" && typeof sessionStorage.removeItem === "function") {
+    if (hasSession() && typeof sessionStorage.removeItem === "function") {
       sessionStorage.removeItem(key);
     }
   } catch {}
@@ -112,17 +113,55 @@ function write(key: string, v: unknown): boolean {
   }
 }
 
+/** 검색 조건·임시 일정판은 폰(localStorage)에 영구 저장하지 않고 현재 탭 세션(sessionStorage)에만 둔다.
+ *  (sessionStorage가 없는 Node 단위 테스트 환경에서만 기존 localStorage 목을 사용한다) */
+function readFlow<T>(key: string, fallback: T): T {
+  if (!hasSession()) return read(key, fallback);
+  const memKey = `ss:${key}`;
+  if (mem.has(memKey)) return mem.get(memKey) as T;
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeFlow(key: string, v: unknown): boolean {
+  if (!hasSession()) return write(key, v);
+  const memKey = `ss:${key}`;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(v));
+    mem.delete(memKey);
+    return true;
+  } catch {
+    mem.set(memKey, JSON.parse(JSON.stringify(v)));
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(STORAGE_FAIL_EVENT));
+    return false;
+  }
+}
+
+/** 이전 버전에서 폰 localStorage에 남겼던 검색 조건·초안·임시 일정·비회원 기록을 즉시 삭제한다 */
+export function purgeLegacyPhoneStorage() {
+  if (!hasSession()) return;
+  for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", "tripflip:transplant-plan-backup"]) {
+    removeKey(k);
+  }
+}
+
 const queryShape = (q: RegionQuery | null | undefined): q is RegionQuery =>
   !!q && typeof q.startDate === "string" && typeof q.endDate === "string" && Array.isArray(q.children) && Array.isArray(q.subs);
 
 function committedQuery(): RegionQuery | null {
-  const raw = read<RegionQuery | null>(K.query, null);
+  purgeLegacyPhoneStorage();
+  const raw = readFlow<RegionQuery | null>(K.query, null);
   return queryShape(raw) && !travelDateError(raw) ? normalizeParty({ ...DEFAULT_QUERY, ...raw }) : null;
 }
 export const loadQuery = (): RegionQuery => committedQuery() ?? normalizeParty(DEFAULT_QUERY);
-const QUERY_EVENT = "tripflip:query-changed";
+export const QUERY_EVENT = "tripflip:query-changed";
 export const saveQuery = (q: RegionQuery) => {
-  const ok = write(K.query, q);
+  purgeLegacyPhoneStorage();
+  const ok = writeFlow(K.query, q);
   if (typeof window !== "undefined") window.dispatchEvent(new Event(QUERY_EVENT));
   return ok;
 };
@@ -133,15 +172,17 @@ type HomeDraft = { q: RegionQuery; progress: HomeProgress; base: string };
 // 홈에서 아직 추천에 적용하지 않은 편집은 기존 결과·일정과 별도. 다른 화면에서 조건을
 // 바꿨으면(공유 조건 적용, 예약 저장 등) 예전 홈 초안으로 새 조건을 덮지 않는다.
 export function loadHomeDraft(): { q: RegionQuery; progress: HomeProgress | null; hasSearch: boolean } {
+  purgeLegacyPhoneStorage();
   const committed = committedQuery();
-  const draft = read<HomeDraft | null>(K.homeDraft, null);
+  const draft = readFlow<HomeDraft | null>(K.homeDraft, null);
   if (draft?.base === JSON.stringify(committed) && queryShape(draft.q)) {
     return { q: normalizeParty(draft.q), progress: draft.progress, hasSearch: !!committed };
   }
   return { q: committed ?? normalizeParty(DEFAULT_QUERY), progress: null, hasSearch: !!committed };
 }
 export function saveHomeDraft(q: RegionQuery, progress: HomeProgress) {
-  write(K.homeDraft, { q, progress, base: JSON.stringify(committedQuery()) });
+  purgeLegacyPhoneStorage();
+  writeFlow(K.homeDraft, { q, progress, base: JSON.stringify(committedQuery()) });
 }
 // Preview is tab-local; it never writes the confirmed search or boards.
 const PREVIEW_KEY = "tripflip.flow.question-preview";
@@ -190,28 +231,28 @@ export function loadQuestionPreview(): QuestionPreview | null {
 export function confirmQuestionPreview(snapshot: QuestionPreview) {
   saveQuery(snapshot.q);
   saveHomeDraft(snapshot.q,snapshot.progress);
-  write(CONFIRMED_DEFAULTS,{base:JSON.stringify(committedQuery()),defaults:snapshot.defaults});
+  writeFlow(CONFIRMED_DEFAULTS,{base:JSON.stringify(committedQuery()),defaults:snapshot.defaults});
 }
 export function saveResultThemes(q: RegionQuery, defaults: string[]) {
   saveQuery(q);
-  write(CONFIRMED_DEFAULTS,{base:JSON.stringify(committedQuery()),defaults});
+  writeFlow(CONFIRMED_DEFAULTS,{base:JSON.stringify(committedQuery()),defaults});
 }
 export function confirmedDefaultLabels(q: RegionQuery): string[] {
-  const record=read<{base:string;defaults:string[]}|null>(CONFIRMED_DEFAULTS,null);
+  const record=readFlow<{base:string;defaults:string[]}|null>(CONFIRMED_DEFAULTS,null);
   return record?.base===JSON.stringify(q) && Array.isArray(record.defaults) ? record.defaults : [];
 }
-export const loadPrefs = (regionId: string, planId?: string | null) => ({ ...DEFAULT_PREFS, ...((planId ? loadPlans().find((p) => p.id === planId)?.prefs : undefined) ?? read<Record<string, DayPrefs>>(K.prefs, {})[regionId]) });
+export const loadPrefs = (regionId: string, planId?: string | null) => ({ ...DEFAULT_PREFS, ...((planId ? loadPlans().find((p) => p.id === planId)?.prefs : undefined) ?? readFlow<Record<string, DayPrefs>>(K.prefs, {})[regionId]) });
 export function savePrefs(regionId: string, p: DayPrefs, planId?: string | null) {
   if (planId) {
     const plan = loadPlans().find((x) => x.id === planId);
     if (plan) return savePlan({ ...plan, prefs: p });
   }
-  return write(K.prefs, { ...read<Record<string, DayPrefs>>(K.prefs, {}), [regionId]: p });
+  return writeFlow(K.prefs, { ...readFlow<Record<string, DayPrefs>>(K.prefs, {}), [regionId]: p });
 }
 /** 일정판(일자별 4칸)은 권역별로 저장. 조건이 바뀌면 key가 달라져 새로 만든다 */
 export const loadBoard = (regionId: string, key: string, planId?: string | null) => {
   const saved = planId ? loadPlans().find((p) => p.id === planId)?.board : undefined;
-  const b = saved ?? read<Record<string, Board>>(K.boards, {})[regionId];
+  const b = saved ?? readFlow<Record<string, Board>>(K.boards, {})[regionId];
   if (!b || typeof b.key !== "string") return null;
   if (b.key === key) return b;
   // V2의 짧은 키를 사용하던 저장본도 동일한 조건·날짜일 때 고정 칸을 보존한다.
@@ -252,7 +293,7 @@ export function saveBoard(regionId: string, b: Board, planId?: string | null) {
     const plan = loadPlans().find((x) => x.id === planId);
     if (plan) return savePlan({ ...plan, board: b });
   }
-  return write(K.boards, { ...read<Record<string, Board>>(K.boards, {}), [regionId]: b });
+  return writeFlow(K.boards, { ...readFlow<Record<string, Board>>(K.boards, {}), [regionId]: b });
 }
 const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)).map((p) => ({ ...p, query: normalizeParty(p.query) })) : []);
 
@@ -374,8 +415,9 @@ export function moveGuestPlansToAccount(ids?: string[]): number {
 
 /** 로그아웃 시 또는 새 게스트 세션 진입 시 기기에 남은 검색 조건·일정판·비회원 저장 기록을 모두 초기화한다 */
 export function resetGuestState() {
-  for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", TRANSPLANT_BACKUP_KEY]) {
+  for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", "tripflip:transplant-plan-backup"]) {
     removeKey(k);
+    removeSessionKey(k);
   }
   for (const sk of [PREVIEW_KEY, GUEST_PROMPTED_KEY, GUEST_LIVE_DRAFT_KEY, TRANSPLANT_KEY]) {
     removeSessionKey(sk);
@@ -398,20 +440,21 @@ const normalizeTransplantPlan = (raw: unknown): SavedPlan | null => {
   return list[0] ?? null;
 };
 
-/** 게스트가 현재 화면에서 보고 있거나 수정한 일정표를 세션 메모리에 임시 기록한다(가입 시 그대로 이식용) */
+/** 게스트가 현재 화면에서 보고 있거나 수정한 일정표를 세션 메모리에 임시 기록한다(가입 시 그대로 이식용, 폰 localStorage에는 저장 안 함) */
 export function saveGuestScheduleDraft(plan: SavedPlan) {
+  purgeLegacyPhoneStorage();
   const valid = normalizeTransplantPlan(plan);
   if (!valid) return;
   liveDraftMemory = valid;
   try {
-    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
+    if (hasSession()) sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
   } catch {}
 }
 
 export function loadGuestScheduleDraft(): SavedPlan | null {
   if (liveDraftMemory) return normalizeTransplantPlan(liveDraftMemory);
   try {
-    if (typeof sessionStorage !== "undefined") {
+    if (hasSession()) {
       const raw = sessionStorage.getItem(GUEST_LIVE_DRAFT_KEY);
       if (raw) return normalizeTransplantPlan(JSON.parse(raw));
     }
@@ -419,21 +462,17 @@ export function loadGuestScheduleDraft(): SavedPlan | null {
   return null;
 }
 
-/** 게스트가 '가입하고 이 일정표 저장'을 눌렀을 때 소셜 OAuth 리다이렉트 전후로 일정을 안전하게 전달한다 */
+/** 게스트가 '가입하고 이 일정표 저장'을 눌렀을 때 같은 탭 세션으로만 일정을 전달한다(폰 영구 저장 없음) */
 export function stageTransplantPlan(plan: SavedPlan): boolean {
+  purgeLegacyPhoneStorage();
   const valid = normalizeTransplantPlan(plan);
   if (!valid) return false;
   transplantMemory = valid;
   liveDraftMemory = valid;
   try {
-    if (typeof sessionStorage !== "undefined") {
+    if (hasSession()) {
       sessionStorage.setItem(TRANSPLANT_KEY, JSON.stringify(valid));
       sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
-    }
-  } catch {}
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(TRANSPLANT_BACKUP_KEY, JSON.stringify({ plan: valid, expiresAt: Date.now() + TRANSPLANT_TTL_MS }));
     }
   } catch {}
   return true;
@@ -442,25 +481,11 @@ export function stageTransplantPlan(plan: SavedPlan): boolean {
 function readStagedTransplant(): SavedPlan | null {
   if (transplantMemory) return normalizeTransplantPlan(transplantMemory);
   try {
-    if (typeof sessionStorage !== "undefined") {
+    if (hasSession()) {
       const raw = sessionStorage.getItem(TRANSPLANT_KEY);
       if (raw) {
         const parsed = normalizeTransplantPlan(JSON.parse(raw));
         if (parsed) return parsed;
-      }
-    }
-  } catch {}
-  try {
-    if (typeof localStorage !== "undefined") {
-      const raw = localStorage.getItem(TRANSPLANT_BACKUP_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { plan?: unknown; expiresAt?: number };
-        if (typeof parsed?.expiresAt === "number" && parsed.expiresAt > Date.now()) {
-          const valid = normalizeTransplantPlan(parsed.plan);
-          if (valid) return valid;
-        } else {
-          removeKey(TRANSPLANT_BACKUP_KEY);
-        }
       }
     }
   } catch {}
@@ -482,8 +507,7 @@ export function commitTransplantToAccount(): SavedPlan | null {
   removeSessionKey(TRANSPLANT_KEY);
   removeSessionKey(GUEST_LIVE_DRAFT_KEY);
   removeSessionKey(GUEST_PROMPTED_KEY);
-  removeKey(TRANSPLANT_BACKUP_KEY);
-  removeKey(GUEST_PLANS_KEY);
+  purgeLegacyPhoneStorage();
   if (!candidate) return null;
   const existing = loadPlans().find(
     (p) => p.regionId === candidate.regionId

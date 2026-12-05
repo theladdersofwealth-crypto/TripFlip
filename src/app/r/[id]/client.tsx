@@ -9,7 +9,9 @@ import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/component
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { syncPlans } from "@/lib/planSync";
+import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, SlotKey } from "@/services/planner";
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isSpecial, optimize, slotsForDay, travelMin } from "@/services/planner";
@@ -53,6 +55,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const [toast, setToast] = useState("");
   const [isMember, setIsMember] = useState<boolean | null>(null);
   const [guestPromptOpen, setGuestPromptOpen] = useState(false);
+  const [savingAccount, setSavingAccount] = useState(false);
   const tabParam = sp.get("tab") as RegionTab | null;
   const [tab, setTabState] = useState<RegionTab>(tabParam && REGION_TABS.includes(tabParam) ? tabParam : "일정");
   const setTab = (t: RegionTab) => {
@@ -165,6 +168,33 @@ function BoardInner({ regionId }: { regionId?: string }) {
     setGuestPromptOpen(false);
     router.push("/account#transplant");
   };
+  const saveDirectToAccount = async () => {
+    if (savingAccount) return;
+    const newPlan = {
+      id: `${id}-${q.startDate}-${Date.now().toString(36)}`,
+      schemaVersion: 2 as const,
+      regionId: id,
+      regionName: r.region.name,
+      query: q,
+      display: r.display,
+      booked: { flight: false, hotel: false },
+      createdAt: new Date().toISOString(),
+      board,
+      prefs: loadPrefs(id),
+    };
+    if (!savePlan(newPlan)) {
+      setToast("계정 확인 중이에요. 잠시 뒤 다시 눌러 주세요.");
+      setTimeout(() => setToast(""), 2400);
+      return;
+    }
+    setSavingAccount(true);
+    track("save", id);
+    await syncPlans();
+    setSavingAccount(false);
+    setToast("✓ 내 계정에 일정표를 저장했어요!");
+    setTimeout(() => setToast(""), 2400);
+    router.replace(`/r/${encodeURIComponent(id)}?plan=${encodeURIComponent(newPlan.id)}`);
+  };
   const confirm = (goToSave = false) => {
     if (!preview || !snapshot) return;
     confirmQuestionPreview(snapshot);
@@ -217,8 +247,16 @@ function BoardInner({ regionId }: { regionId?: string }) {
       {tab === "일정" && <>
       {isMember === false && !plan && !preview && (
         <div className="guest-unsaved-strip" role="status">
-          <span>🔒 게스트는 창을 닫으면 이 일정표가 초기화돼요</span>
-          <button type="button" className="guest-unsaved-btn" onClick={goTransplant}>가입하고 그대로 저장 ›</button>
+          <span>🔒 게스트는 기기에 기록이 남지 않고 창을 닫으면 초기화돼요</span>
+          <button type="button" className="guest-unsaved-btn" onClick={goTransplant}>가입하고 계정에 저장 ›</button>
+        </div>
+      )}
+      {isMember === true && !plan && !preview && (
+        <div className="guest-unsaved-strip" role="status">
+          <span>☁ 보고 계신 일정표를 내 계정에 바로 보관할 수 있어요</span>
+          <button type="button" className="guest-unsaved-btn" disabled={savingAccount} onClick={() => void saveDirectToAccount()}>
+            {savingAccount ? "계정에 저장 중…" : "내 계정에 저장 ›"}
+          </button>
         </div>
       )}
       {!preview && <div className="grid-2" style={{ marginTop: 12 }}>

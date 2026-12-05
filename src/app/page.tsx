@@ -9,9 +9,9 @@ import { CONCEPTS } from "@/data/regionsV1";
 import { TRAVEL_AREAS, normalizeTravelAreas, type TravelArea } from "@/data/travelAreas";
 import { resultThemes, withResultThemes } from "@/lib/resultThemes";
 import type { Concept } from "@/data/regionsV1";
-import { clearGuestPrompted, makeQuestionDraft, saveHomeDraft, saveQuery } from "@/lib/flow";
-import { AUTH_EVENT } from "@/lib/account";
-import { QUESTIONS, type Question } from "@/lib/questionFlow";
+import { DEFAULT_QUERY, GUEST_TAB_KEY, clearGuestPrompted, makeQuestionDraft, purgeLegacyPhoneStorage, resetGuestState, saveQuery } from "@/lib/flow";
+import { recommendationDefaults, QUESTIONS, type Question } from "@/lib/questionFlow";
+import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { membersOf, normalizeParty } from "@/lib/travelParty";
 import { calendarDays, travelDateError } from "@/lib/travelDates";
 import { track } from "@/lib/analytics";
@@ -49,25 +49,46 @@ export default function Home() {
   const [prefilled,setPrefilled]=useState<Question[]>([]);
   // 첫 화면은 홈. 질문 팝업은 사용자가 시작 버튼을 누르거나 추천 미리보기에서 돌아올 때만 연다.
   const [show,setShow]=useState(false);
+  const [memberNick, setMemberNick] = useState<string | null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const body=useRef<HTMLDivElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
-  const progress=()=>({open:null,question:0,done:[false,false,false],choice:null,slide,answered,prefilled});
   useEffect(()=>{
-    const syncDraft = (resumeFlag: boolean) => {
-      const draft=makeQuestionDraft(resumeFlag);
-      setQ(draft.q);setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
-      setAnswered(draft.answered);setPrefilled(draft.prefilled);
+    purgeLegacyPhoneStorage();
+    const syncHome = (resumeFlag: boolean) => {
+      const auth = loadAuth();
+      setMemberNick(auth?.nick ?? null);
+      if (!auth) {
+        try {
+          if (!sessionStorage.getItem(GUEST_TAB_KEY)) {
+            resetGuestState();
+            sessionStorage.setItem(GUEST_TAB_KEY, "1");
+          }
+        } catch {
+          resetGuestState();
+        }
+      }
+      if (resumeFlag) {
+        const draft = makeQuestionDraft(true);
+        setQ(draft.q);
+        setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
+        setAnswered(draft.answered);
+        setPrefilled(draft.prefilled);
+        return;
+      }
+      setQ(recommendationDefaults(DEFAULT_QUERY));
+      setSlide(0);
+      setAnswered([]);
+      setPrefilled([]);
     };
     const resume = new URLSearchParams(location.search).get("resume")==="1";
     if(resume) history.replaceState(history.state,"","/");
-    syncDraft(resume);
+    syncHome(resume);
     if(resume)setShow(true);
-    const onAuth = () => syncDraft(false);
+    const onAuth = () => syncHome(false);
     window.addEventListener(AUTH_EVENT, onAuth);
     return () => window.removeEventListener(AUTH_EVENT, onAuth);
   },[]);
-  useEffect(()=>{if(q)saveHomeDraft(q,progress());},[q,slide,answered,prefilled]);
   useEffect(()=>{
     const el=dialog.current;
     if(!ready||!show||!el)return;
@@ -88,7 +109,6 @@ export default function Home() {
   const error = dateError || partyError || budgetError;
   const mark=(k:Question)=>{setAnswered(old=>old.includes(k)?old:[...old,k]);setPrefilled(old=>old.filter(x=>x!==k));};
   const picked=(k:Question)=>answered.includes(k)&&!prefilled.includes(k);
-  const started=answered.length>0;
   const toggleArea = (area: TravelArea) => {
     mark("area");
     const next = normalizeTravelAreas(selectedAreas.includes(area) ? selectedAreas.filter((a) => a !== area) : [...selectedAreas, area]);
@@ -120,11 +140,11 @@ export default function Home() {
       <p className="home-eyebrow">나에게 맞는 여행을 발견하다</p>
       <h1>어디로 떠나볼까요?</h1>
       <p className="home-intro">언제·누구와·어떤 분위기인지 딱 3가지만 고르면 갈 만한 여행지를 순위로 추천하고 사진 일정표까지 바로 짜 드려요.</p>
-      <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> {started?"조건 다시 고르기":"여행지 추천 받기"}</button>
-      <p className="home-cta-note">{started?"지난번 고른 조건이 저장돼 있어요. 이어서 고치거나 바로 추천받을 수 있어요.":"가입 없이 358개 여행지 추천 · 일정 · 실시간 숙소 가격까지 바로 확인해요."}</p>
+      <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> 여행지 추천 받기</button>
+      <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 폰이 아닌 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 게스트 기록은 폰에 남지 않고 계정에만 저장돼요."}</p>
     </section>
     <nav className="home-links" aria-label="바로가기">
-      <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행 보기</b><small>저장한 일정 다시 열기</small></span><Icon name="next" size={16}/></Link>
+      <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>{memberNick ? "내 여행 보기" : "내 여행 (계정 전용)"}</b><small>{memberNick ? "계정에 저장된 일정 열기" : "로그인 후 계정에 저장된 일정 열기"}</small></span><Icon name="next" size={16}/></Link>
       <Link href="/guide" className="home-link"><Icon name="info"/><span><b>자주 묻는 질문</b><small>가격·예약·데이터 출처 안내</small></span><Icon name="next" size={16}/></Link>
     </nav>
     <section className="home-sec" aria-labelledby="home-how">
