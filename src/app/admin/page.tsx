@@ -274,7 +274,7 @@ interface UsageReport {
   optedInSince: number | null; measuredFrom: string | null;
   activeSeconds: number; logins: number; clicks: number; visits: number; saves: number;
   outbound: number; hotelOutbound: number; otherOutbound: number;
-  recent: { ts: number; kind: string; provider: string }[];
+  recent: { ts: number; kind: string; provider: string; country?: string | null }[];
 }
 interface MemberDetail {
   canDelete?: boolean;
@@ -433,6 +433,7 @@ const usageLabels: Record<string, string> = {
   flight: "항공 링크 클릭", hotel: "숙소 링크 클릭", outbound: "기타 예약 링크 클릭",
 };
 
+const countryNames = new Intl.DisplayNames(["ko"], { type: "region" });
 function AccountUsage({ usage }: { usage?: UsageReport | null }) {
   return <section className="card-soft stack" aria-label="회원 행동 분석">
     <b>회원 행동 분석</b>
@@ -451,7 +452,12 @@ function AccountUsage({ usage }: { usage?: UsageReport | null }) {
         <p className="xs muted">외부 링크를 누른 시점까지만 확인돼요. 외부 사이트 열림·열람·결제는 확인할 수 없어요.</p>
         <b>최근 행동 타임라인 (한국 시간)</b>
         {!usage.recent.length ? <p className="small muted">이 기간에 기록된 행동이 없어요.</p> : <ol className="admin-log small">
-          {usage.recent.map((e, i) => <li key={i}><time className="xs muted" dateTime={new Date(e.ts).toISOString()}>{kst(e.ts).slice(0, 19).replace("T", " ")}</time> {usageLabels[e.kind] ?? e.kind}{e.provider ? ` · ${providerLabel(e.provider)}` : ""}</li>)}
+          {usage.recent.map((e, i) => <li key={i}>
+            <time className="xs muted" dateTime={new Date(e.ts).toISOString()}>{kst(e.ts).slice(0, 19).replace("T", " ")}</time>{" "}
+            {usageLabels[e.kind] ?? e.kind}{e.provider ? ` · ${providerLabel(e.provider)}` : ""}
+            {e.kind === "login" && e.country && /^[A-Z]{2}$/.test(e.country) &&
+              <small className="muted"> · {countryNames.of(e.country)} (IP 추정)</small>}
+          </li>)}
         </ol>}
       </>}
   </section>;

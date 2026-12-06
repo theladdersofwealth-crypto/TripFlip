@@ -14,6 +14,8 @@ export function reportRange(params, days, now = Date.now()) {
 
 export function initUsage(sql) {
   sql.exec(`CREATE TABLE IF NOT EXISTS usage_optin (uid TEXT PRIMARY KEY, since INTEGER NOT NULL)`);
+  sql.exec(`CREATE TABLE IF NOT EXISTS country_optin (uid TEXT PRIMARY KEY)`);
+  sql.exec(`CREATE TABLE IF NOT EXISTS login_country (uid TEXT NOT NULL, id TEXT NOT NULL, country TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY(uid,id))`);
   sql.exec(`CREATE TABLE IF NOT EXISTS usage_windows (uid TEXT NOT NULL, bucket INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY(uid,bucket))`);
   sql.exec(`CREATE INDEX IF NOT EXISTS usage_windows_day ON usage_windows(day)`);
   sql.exec(`CREATE TABLE IF NOT EXISTS usage_actions (uid TEXT NOT NULL, id TEXT NOT NULL, ts INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, provider TEXT NOT NULL DEFAULT '', PRIMARY KEY(uid,id))`);
@@ -26,20 +28,23 @@ export function usageAllowed(sql, uid) {
 }
 
 export function eraseUsage(sql, uid) {
-  for (const table of ["usage_optin", "usage_windows", "usage_actions"]) sql.exec(`DELETE FROM ${table} WHERE uid = ?`, uid);
+  for (const table of ["usage_optin", "usage_windows", "usage_actions", "country_optin", "login_country"]) sql.exec(`DELETE FROM ${table} WHERE uid = ?`, uid);
 }
 
 export function purgeUsage(sql) {
-  for (const table of ["usage_windows", "usage_actions"]) sql.exec(`DELETE FROM ${table} WHERE day < ?`, kstDay(Date.now() - (USAGE_DAYS - 1) * DAY));
+  for (const table of ["usage_windows", "usage_actions", "login_country"]) sql.exec(`DELETE FROM ${table} WHERE day < ?`, kstDay(Date.now() - (USAGE_DAYS - 1) * DAY));
 }
 
-export function noteUsage(sql, uid, kind, id, provider = "", now = Date.now()) {
+export function noteUsage(sql, uid, kind, id, provider = "", now = Date.now(), country) {
   if (!usageAllowed(sql, uid)) return;
   const day = kstDay(now);
   // At most one foreground sample per account in a 15-second window, even across tabs/devices.
   if (kind === "active") {
     sql.exec("INSERT OR IGNORE INTO usage_windows VALUES (?, ?, ?)", uid, Math.floor(now / 15000), day);
   } else {
+    if (kind === "login" && typeof country === "string" && /^[A-Z]{2}$/.test(country) && country !== "XX") {
+      sql.exec("INSERT OR IGNORE INTO login_country SELECT uid, ?, ?, ? FROM country_optin WHERE uid = ?", id, country, day, uid);
+    }
     sql.exec("INSERT OR IGNORE INTO usage_actions VALUES (?, ?, ?, ?, ?, ?)", uid, id, now, day, kind, provider);
   }
 }
@@ -61,7 +66,7 @@ export function usageReport(sql, uid, range) {
     outbound: counts.flight ?? 0,
     hotelOutbound: counts.hotel ?? 0,
     otherOutbound: counts.outbound ?? 0,
-    recent: rows(`SELECT ts, kind, provider FROM usage_actions WHERE uid = ? AND day BETWEEN ? AND ?
+    recent: rows(`SELECT a.ts, a.kind, a.provider, c.country FROM usage_actions a LEFT JOIN login_country c ON c.uid=a.uid AND c.id=a.id WHERE a.uid = ? AND a.day BETWEEN ? AND ?
       AND kind != 'click' ORDER BY ts DESC LIMIT 100`, uid, from, range.to),
   };
 }
