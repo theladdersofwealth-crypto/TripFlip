@@ -9,6 +9,7 @@ import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
 import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
 import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "@/data/extraSights";
+import { CHECKED_SUPPLEMENTAL_SIGHTS } from "@/data/checkedPlaceCoordinates";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
@@ -21,7 +22,7 @@ import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, persona
 // 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
 if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
   Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS);
-  ALL_PLACES.push(...EXTRA_SIGHTS.map(withConcepts));
+  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS].map(withConcepts));
 }
 
 export type SlotKey = "오전" | "점심" | "오후" | "저녁" | "야간" | "디저트";
