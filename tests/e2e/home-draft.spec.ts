@@ -21,7 +21,7 @@ test("모바일에서 추천과 일정의 로고를 눌러도 날짜·설정 단
   await page.getByRole("button", { name: "메인 휴양", exact: true }).click();
   // 추천 전의 진행 중 질문과 값도 홈을 다시 열었을 때 남는다.
   await page.getByRole("button", { name: "질문 닫기" }).click();
-  await page.getByRole("link", { name: /자주 묻는 질문/ }).click();
+  await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "안내", exact: true }).click();
   await expect(page).toHaveURL(/\/guide/);
   await logo.click();
   await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();

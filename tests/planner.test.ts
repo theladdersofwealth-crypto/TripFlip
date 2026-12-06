@@ -5,7 +5,7 @@ import { PLACE_FIT } from "../src/data/placeFit";
 import type { PlaceV1 } from "../src/data/regionsV1";
 import { ALL_PLACES } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
-import { ARRIVE, LEAVE, boardKey, candidates, completeBoard, emptyBoard, evaluate, isSpecial, optimize, scheduleQuery, toDayPlan } from "../src/services/planner";
+import { ARRIVE, LEAVE, boardKey, candidates, completeBoard, emptyBoard, evaluate, isSpecial, optimize, repairDaytimeNightVisits, scheduleQuery, toDayPlan } from "../src/services/planner";
 import type { Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 
@@ -174,4 +174,27 @@ test("일정 전용 설정은 저장 후에도 재사용하고 원본 여행 조
   assert.deepEqual(scheduleQuery(q, customized.order).subs, ["미식"]);
   assert.equal(scheduleQuery(q, customized.order).perDay, 1);
   assert.deepEqual(optimize(JSON.parse(JSON.stringify(customized)), "jap-sapporo", q), customized);
+});
+
+test("홍콩 국제상업센터와 야경 후보는 오전·오후에서 제외하고 야간에는 남긴다", () => {
+  const q: RegionQuery = { ...query, startDate: "2026-12-16", endDate: "2026-12-25", perDay: 3 };
+  const id = "hon-hongkong-x24";
+  const board = emptyBoard("HK", q);
+  const day = board.days[5];
+  for (const slot of ["오전", "오후"] as const) {
+    const daytime = candidates("HK", slot, q, day);
+    assert.ok(!daytime.some(({ p }) => p.id === id || p.tags.includes("야경·야시장")));
+  }
+  assert.ok(candidates("HK", "야간", q, day).some(({ p }) => p.id === id));
+  board.days[5].cells.오전 = { v: id, lock: false };
+  board.days[5].cells.야간 = { v: null, lock: false };
+  const old = JSON.stringify(board);
+  const repaired = repairDaytimeNightVisits(board, "HK", q);
+  assert.notEqual(repaired.days[5].cells.오전.v, id);
+  const elsewhere = repaired.days.some((d, i) => i !== 5 && d.cells.야간.v === id);
+  if (!elsewhere) assert.equal(repaired.days[5].cells.야간.v, id);
+  assert.deepEqual(repaired.days[5].cells.점심, board.days[5].cells.점심);
+  assert.equal(JSON.stringify(board), old);
+  board.days[5].cells.오전.lock = true;
+  assert.deepEqual(repairDaytimeNightVisits(board, "HK", q).days[5].cells.오전, board.days[5].cells.오전);
 });

@@ -33,10 +33,10 @@ const THEMES: { c: Concept; icon: string; sub: string }[] = [
   { c: "미식", icon: "utensils", sub: "확인된 식당 기준 맛집" },
   { c: "쇼핑", icon: "card", sub: "시장·쇼핑 거리" },
 ];
-const HOW: { t: string; d: string }[] = [
-  { t: "3초 조건 고르기", d: "누구와 · 언제 · 메인 테마 딱 3가지만 고르면 바로 맞춤 순위를 계산해요." },
-  { t: "실시간 필터 & 비교", d: "비행시간·숙소 수준·예산을 칩 하나로 바꾸며 358개 여행지 순위를 즉시 비교해요." },
-  { t: "타임라인 일정 · 예약", d: "사진 타임라인 일정표를 먼저 둘러보고, 날짜·인원이 자동 입력된 숙소·항공을 확인해요." },
+const HOW = [
+  { t: "조건 선택", d: "동행·날짜·테마", icon: "calendar" },
+  { t: "여행지 비교", d: "예산·비행시간", icon: "compass" },
+  { t: "일정·예약", d: "항공·숙소 확인", icon: "plane" },
 ];
 export default function Home() {
   const router = useRouter();
@@ -144,12 +144,11 @@ export default function Home() {
       <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 폰이 아닌 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 게스트 기록은 폰에 남지 않고 계정에만 저장돼요."}</p>
     </section>
     <nav className="home-links" aria-label="바로가기">
-      <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>{memberNick ? "내 여행 보기" : "내 여행 (계정 전용)"}</b><small>{memberNick ? "계정에 저장된 일정 열기" : "로그인 후 계정에 저장된 일정 열기"}</small></span><Icon name="next" size={16}/></Link>
-      <Link href="/guide" className="home-link"><Icon name="info"/><span><b>자주 묻는 질문</b><small>가격·예약·데이터 출처 안내</small></span><Icon name="next" size={16}/></Link>
+      <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행</b><small>{memberNick ? "저장한 일정 보기" : "로그인하고 저장한 일정 보기"}</small></span><Icon name="next" size={16}/></Link>
     </nav>
     <section className="home-sec" aria-labelledby="home-how">
       <h2 id="home-how">이렇게 추천해요</h2>
-      <ol className="home-how">{HOW.map((h,i)=><li key={h.t}><span className="home-how-n">{i+1}</span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>
+      <ol className="home-how">{HOW.map((h)=><li key={h.t}><span className="home-how-icon"><Icon name={h.icon} size={18}/></span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>
     </section>
     <section className="home-sec" aria-labelledby="home-dest">
       <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">누르면 일정과 실시간 숙소 가격을 바로 확인해요 · 비행은 편도 추정</span></div>

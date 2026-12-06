@@ -113,11 +113,14 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
               </div>
               <div className="rank-hero-name">{r.region.name}</div>
               <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 직항 약 ${r.flightHours}시간` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
-              {summary && <p className="rank-summary">{summary}</p>}
+              {summary && <div className="rank-summary">
+                <span title="최근 5년의 월별 기후를 여행일수로 환산한 값이며 예보가 아니에요.">{summary.weather}</span>
+                <span title={summary.landmark}>{summary.landmark}</span>
+              </div>}
             </div>
-            <ul className="reason-list" aria-label="테마별 추천 근거">
+            {!summary && <ul className="reason-list" aria-label="테마별 추천 근거">
               {recommendationCardReasons(r, themes.main, themes.sub).map((reason) => <li key={reason}>{reason}</li>)}
-            </ul>
+            </ul>}
             {!pendingPrice && <div className="rank-brief">
               <div className="stack" style={{ gap: 2 }}>
                 <b className="small">1인 예상 경비 {r.stay.totalKrw == null ? "미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>

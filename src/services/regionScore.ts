@@ -16,7 +16,7 @@ import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
 import { conceptWeight, coreInterests, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
 import type { TravelMember } from "@/lib/travelParty";
-import { recommendationSummary } from "@/lib/recommendationSummary";
+import { recommendationSummary, type RecommendationSummary } from "@/lib/recommendationSummary";
 import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
 
 // 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
@@ -146,7 +146,7 @@ export interface RegionResult {
   reasons: string[];
   /** 선택 테마별 대표 명소 (추천 이유 맨 위) */
   themes?: { theme: Concept; icon: string; names: string[]; count: number }[];
-  cardSummary?: string;
+  cardSummary?: RecommendationSummary;
   // 숙박은 박수, 식비는 일수로 계산. 실제 날짜별 요금·아동 요금은 미확인이다.
   stay: {
     usd: number | null;
@@ -349,7 +349,6 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   const N = plannedVisitCount(q);
   const days = tripDays(q.startDate, q.endDate);
   const month = weatherMonth(q.startDate, q.endDate);
-  const departureMonth = Number(q.startDate.slice(5, 7));
   const interests = coreInterests(q);
   const diningWeight = interests.includes("미식") ? conceptWeight(["미식"], q) : 0;
   const minors = q.children.length > 0;
@@ -451,11 +450,9 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     const display = Math.min(100, Math.max(0, (score / MAX_SCORE) * 100));
     const cardSummary = recommendationSummary({
       query: q,
-      regionName: region.name,
-      climate: climate?.[departureMonth],
+      climate,
       scored,
-      meals: diningWeight ? mealPlaces.filter((p) => openDuring(p, q.startDate, q.endDate) && admissionFor(p, members) !== "blocked") : [],
-      budgetStatus: base.stay.budgetStatus,
+      landmarkCandidates: places.filter((p) => openDuring(p, q.startDate, q.endDate) && admissionFor(p, members) !== "blocked"),
     });
     return { ...base, status: "ranked", score, display, top, filled: top.length, reasons, cardSummary, themes: themeHighlights(coreInterests(q), scored).map((h) => ({ ...h, icon: THEME_ICON[h.theme] })) };
   });

@@ -2,7 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { RegionQuery } from "@/services/regionScore";
-import { optimize, type Board } from "@/services/planner";
+import { optimize, repairDaytimeNightVisits, type Board } from "@/services/planner";
 import { normalizeParty } from "@/lib/travelParty";
 import { QUESTIONS, recommendationDefaults, selectedQuestions, questionIndex, defaultLabels, type Question } from "@/lib/questionFlow";
 import { addCalendarDays, calendarDays, travelDateError } from "@/lib/travelDates";
@@ -254,13 +254,13 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
   const saved = planId ? loadPlans().find((p) => p.id === planId)?.board : undefined;
   const b = saved ?? readFlow<Record<string, Board>>(K.boards, {})[regionId];
   if (!b || typeof b.key !== "string") return null;
-  if (b.key === key) return b;
   // V2의 짧은 키를 사용하던 저장본도 동일한 조건·날짜일 때 고정 칸을 보존한다.
   const prefix = `v3|${regionId}|`;
-  if (!key.startsWith(prefix)) return null;
+  if (!key.startsWith(prefix)) return b.key === key ? b : null;
   try {
     const q = JSON.parse(key.slice(prefix.length)) as RegionQuery;
-    if (!q || !Array.isArray(q.children) || !Array.isArray(q.subs) || travelDateError(q)) return null;
+    if (!q || !Array.isArray(q.children) || !Array.isArray(q.subs) || travelDateError(q)) return b.key === key ? b : null;
+    if (b.key === key) return Array.isArray(b.days) ? repairDaytimeNightVisits(b, regionId, q) : b;
     const sameDays = Array.isArray(b.days) && b.days.length === calendarDays(q.startDate, q.endDate)
       && b.days.every((day, i) => day.date === addCalendarDays(q.startDate, i));
     // A theme-only change refreshes the suggestions without discarding manual locks or editing saved trips.
@@ -268,7 +268,7 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
       const rawPrev = JSON.parse(b.key.slice(prefix.length)) as RegionQuery;
       if (queryShape(rawPrev)) {
         const previous = normalizeParty(rawPrev);
-        if (JSON.stringify(previous) === JSON.stringify(normalizeParty(q))) return { ...b, key };
+        if (JSON.stringify(previous) === JSON.stringify(normalizeParty(q))) return repairDaytimeNightVisits({ ...b, key }, regionId, q);
         const nonTheme = ({ main, subs, interests, ...rest }: RegionQuery) =>
           Object.entries(rest).sort(([a], [b]) => a.localeCompare(b));
         if (!planId && JSON.stringify(nonTheme(previous)) === JSON.stringify(nonTheme(normalizeParty(q)))) {
@@ -285,7 +285,7 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
     ];
     const legacyKey = [regionId, q.startDate, q.endDate, companions.join(","), q.main, q.subs.join(","), q.perDay].join("|");
     if (b.key !== legacyKey || !sameDays) return null;
-    return { ...b, key };
+    return repairDaytimeNightVisits({ ...b, key }, regionId, q);
   } catch { return null; }
 };
 export function saveBoard(regionId: string, b: Board, planId?: string | null) {
