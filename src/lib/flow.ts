@@ -272,7 +272,7 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
         const nonTheme = ({ main, subs, interests, ...rest }: RegionQuery) =>
           Object.entries(rest).sort(([a], [b]) => a.localeCompare(b));
         if (!planId && JSON.stringify(nonTheme(previous)) === JSON.stringify(nonTheme(normalizeParty(q)))) {
-          return optimize({ ...b, key }, regionId, q);
+          return optimize({ ...b, key, order: b.order ? { perDay: b.order.perDay } : undefined }, regionId, q);
         }
       }
     }

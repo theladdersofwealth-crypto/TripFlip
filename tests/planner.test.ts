@@ -5,7 +5,7 @@ import { PLACE_FIT } from "../src/data/placeFit";
 import type { PlaceV1 } from "../src/data/regionsV1";
 import { ALL_PLACES } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
-import { ARRIVE, LEAVE, boardKey, completeBoard, emptyBoard, evaluate, isSpecial, optimize, toDayPlan } from "../src/services/planner";
+import { ARRIVE, LEAVE, boardKey, candidates, completeBoard, emptyBoard, evaluate, isSpecial, optimize, scheduleQuery, toDayPlan } from "../src/services/planner";
 import type { Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 
@@ -100,4 +100,78 @@ test("타임테이블 식사 안내 문구는 지도 확인 식당(좌표 미등
   assert.match(lunch.sub ?? "", /그랑 불바르 · 좌표 미등록 후보/);
   assert.ok(!lunch.sub?.includes("주소만 등록된 후보"));
   assert.match(dinner.sub ?? "", /주소만 등록된 후보/);
+});
+
+test("같은 권역 후보는 메인·서브 테마와 강도에 따라 정렬되고, 자동 배치가 그 정렬을 쓴다", () => {
+  const calm = { ...place("rank-rest"), concepts: ["휴양"] as PlaceV1["concepts"], tags: ["사진촬영"] };
+  const active = { ...place("rank-active"), concepts: ["액티비티"] as PlaceV1["concepts"], tags: ["트레킹·하이킹"], grade: "S" as const };
+  const fixtures = [calm, active];
+  ALL_PLACES.push(...fixtures);
+  fixtures.forEach((p) => { PLACE_ATTRS[p.id] = ["아무때나", 60, "중"]; });
+  try {
+    const preset = { ...query, perDay: 2 as const };
+    const blank = emptyBoard("planner-test", preset);
+    const d = blank.days[1];
+    // 다른 날짜에서 이미 사용하면 순서/배치 비교에 영향을 주므로 이동 칸만 남긴다.
+    blank.days[0].cells.오후 = { v: ARRIVE, lock: true };
+    blank.days[2].cells.오전 = { v: LEAVE, lock: true };
+    const top = (q: RegionQuery) => candidates("planner-test", "오전", q, d)[0]?.p.id;
+    for (const [main, id] of [["휴양", calm.id], ["액티비티", active.id]] as const) {
+      const q = { ...preset, main };
+      assert.equal(top(q), id);
+      assert.equal(optimize(blank, "planner-test", q).days[1].cells.오전.v, id);
+    }
+    assert.equal(top({ ...preset, subs: ["휴양"] }), calm.id);
+    assert.equal(top({ ...preset, subs: ["액티비티"], perDay: 3 }), active.id);
+    assert.equal(top({ ...preset, subs: ["액티비티"], perDay: 1 }), calm.id);
+  } finally {
+    ALL_PLACES.splice(-fixtures.length);
+    fixtures.forEach((p) => { delete PLACE_ATTRS[p.id]; });
+  }
+});
+
+test("실제 삿포로 시즌 데이터는 월 경계에서 후보를 바꾼다", () => {
+  const q = { ...query, startDate: "2027-01-30", endDate: "2027-02-03" };
+  const board = emptyBoard("jap-sapporo", q);
+  const hasFestival = (i: number) => candidates("jap-sapporo", "오전", q, board.days[i])
+    .some(({ p }) => p.id === "jap-sapporo-x13");
+  assert.equal(hasFestival(1), false);
+  assert.equal(hasFestival(2), true);
+});
+
+test("종일 후보는 시작·귀국일에 빼고, 고정한 종일 일정의 두 칸은 보존한다", () => {
+  const full = { ...place("rank-fullday"), tags: ["테마파크"] };
+  ALL_PLACES.push(full);
+  PLACE_ATTRS[full.id] = ["종일", 300, "중"];
+  try {
+    const board = emptyBoard("planner-test", query);
+    const pickable = (i: number, slot: "오전" | "오후") =>
+      candidates("planner-test", slot, query, board.days[i]).some(({ p }) => p.id === full.id);
+    assert.equal(pickable(0, "오후"), false);
+    assert.equal(pickable(2, "오전"), false);
+    assert.equal(pickable(1, "오전"), true);
+    const cells = board.days[1].cells;
+    cells.오전 = { v: full.id, lock: true };
+    cells.오후 = { v: full.id, lock: false, cont: true };
+    const updated = optimize(board, "planner-test", { ...query, perDay: 1, main: "쇼핑" });
+    assert.deepEqual(updated.days[1].cells.오전, cells.오전);
+    assert.deepEqual(updated.days[1].cells.오후, cells.오후);
+  } finally {
+    ALL_PLACES.pop();
+    delete PLACE_ATTRS[full.id];
+  }
+});
+
+test("일정 전용 설정은 저장 후에도 재사용하고 원본 여행 조건은 수정하지 않는다", () => {
+  const q = { ...query, interests: ["관광" as const], perDay: 3 as const };
+  const original = JSON.stringify(q);
+  const base = emptyBoard("jap-sapporo", q);
+  const order = { themes: ["휴양", "미식"], perDay: 1 } as const;
+  const customized = optimize({ ...base, order: { themes: [...order.themes], perDay: order.perDay } }, "jap-sapporo", q);
+  assert.equal(JSON.stringify(q), original);
+  assert.deepEqual(customized.order, order);
+  assert.equal(scheduleQuery(q, customized.order).main, "휴양");
+  assert.deepEqual(scheduleQuery(q, customized.order).subs, ["미식"]);
+  assert.equal(scheduleQuery(q, customized.order).perDay, 1);
+  assert.deepEqual(optimize(JSON.parse(JSON.stringify(customized)), "jap-sapporo", q), customized);
 });
