@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byId, courseBonus, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
+import { byId, candidates, courseBonus, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
 import { COURSE_CORE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_KIDS, DAY_CLUSTERS } from "../src/data/koreaCourses";
-import { ALL_PLACES, type RegionQuery } from "../src/services/regionScore";
+import { ALL_PLACES, scoreRegions, type RegionQuery } from "../src/services/regionScore";
 import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
@@ -109,4 +109,50 @@ test("courseBonus가 기간·인원수·3세대 시너지에 따라 정확히 �
   const soloFree = courseBonus(freeOnly, freeOnly.region, ["혼자"], "맑음", 3, [], { totalDays: 4, partySize: 1, perDay: 3 });
   const groupFree = courseBonus(freeOnly, freeOnly.region, ["부부"], "맑음", 3, [], { totalDays: 4, partySize: 2, perDay: 3 });
   assert.ok(soloFree > groupFree, "1인 혼자 여행은 자유일정·숨은 명소 보너스 추가");
+});
+
+test("메인·서브 컨셉 조합, 월별 기후(우기·혹서·혹한), 예산 상한이 추천과 일정에 모두 반영된다", () => {
+  // 1) 메인 + 서브 컨셉 조합별 일정 반영 확인
+  for (const [main, sub] of [["관광", "휴양"], ["휴양", "액티비티"], ["관광", "쇼핑"]] as const) {
+    const q = normalizeParty({
+      ...DEFAULT_QUERY, startDate: "2027-03-10", endDate: "2027-03-14",
+      perDay: 2, main, subs: [sub], interests: [main, sub], maxFlightHours: null,
+    });
+    const board = emptyBoard("DN", q);
+    const places = board.days.flatMap((d) =>
+      (["오전", "오후", "야간"] as const)
+        .map((s) => (!d.cells[s].cont && d.cells[s].v && !isSpecial(d.cells[s].v) ? byId(d.cells[s].v!) : undefined))
+        .filter((p): p is NonNullable<typeof p> => !!p)
+    );
+    assert.ok(places.some((p) => p.concepts.includes(main)), `${main}+${sub}: 메인(${main}) 명소 포함`);
+    assert.ok(places.some((p) => p.concepts.includes(sub)), `${main}+${sub}: 서브(${sub}) 명소 포함`);
+  }
+
+  // 2) 월별 기후(건기 3월 vs 지속형 우기 11월 다낭): 우기에는 실내·스파 우선순위 상승, 야외 트레킹/해변 우선순위 하락
+  const dryQ = normalizeParty({ ...DEFAULT_QUERY, startDate: "2027-03-10", endDate: "2027-03-13", main: "관광", subs: ["휴양"], interests: ["관광", "휴양"] });
+  const wetQ = normalizeParty({ ...DEFAULT_QUERY, startDate: "2027-11-10", endDate: "2027-11-13", main: "관광", subs: ["휴양"], interests: ["관광", "휴양"] });
+  const dryCands = candidates("DN", "오전", dryQ, { date: "2027-03-11", condition: "보통", weather: "맑음", cells: { 오전: { v: null, lock: false }, 점심: { v: null, lock: false }, 오후: { v: null, lock: false }, 저녁: { v: null, lock: false }, 디저트: { v: null, lock: false }, 야간: { v: null, lock: false } } });
+  const wetCands = candidates("DN", "오전", wetQ, { date: "2027-11-11", condition: "보통", weather: "맑음", cells: { 오전: { v: null, lock: false }, 점심: { v: null, lock: false }, 오후: { v: null, lock: false }, 저녁: { v: null, lock: false }, 디저트: { v: null, lock: false }, 야간: { v: null, lock: false } } });
+  const indoorDry = dryCands.find((x) => x.p.tags.includes("마사지·스파") || x.p.tags.includes("박물관"));
+  const indoorWet = wetCands.find((x) => x.p.id === indoorDry?.p.id);
+  const outdoorDry = dryCands.find((x) => x.p.tags.includes("해변·섬"));
+  const outdoorWet = wetCands.find((x) => x.p.id === outdoorDry?.p.id);
+  assert.ok(indoorDry && indoorWet && indoorWet.priority > indoorDry.priority, "지속형 우기에는 실내·스파 우선순위 상승");
+  assert.ok(outdoorDry && outdoorWet && outdoorWet.priority < outdoorDry.priority, "지속형 우기에는 해변·실외 우선순위 하락");
+
+  // 3) 예산 상한(cap)에 따라 저예산이면 장거리·고비용 지역이 예산 초과로 밀리고, 일정 내에서도 가성비 명소 우선
+  const lowBudgetQ = normalizeParty({
+    ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-14",
+    adults: 2, totalBudgetKrw: 1_400_000, budgetMode: "cap", stay: "실속형", maxFlightHours: null,
+  });
+  const rankedLow = scoreRegions(lowBudgetQ).filter((r) => r.status === "ranked");
+  const top3Ids = rankedLow.slice(0, 3).map((r) => r.region.id);
+  assert.ok(!top3Ids.includes("swi-interlaken") && !top3Ids.includes("uni-newyorkcity"), "1인 70만원 상한 시 고비용 장거리 지역은 상위권 제외");
+
+  const luxQ = normalizeParty({ ...lowBudgetQ, totalBudgetKrw: 10_000_000, stay: "고급형" });
+  const lowB = candidates("NT", "오전", lowBudgetQ, { date: "2027-05-11", condition: "보통", weather: "맑음", cells: { 오전: { v: null, lock: false }, 점심: { v: null, lock: false }, 오후: { v: null, lock: false }, 저녁: { v: null, lock: false }, 디저트: { v: null, lock: false }, 야간: { v: null, lock: false } } });
+  const luxB = candidates("NT", "오전", luxQ, { date: "2027-05-11", condition: "보통", weather: "맑음", cells: { 오전: { v: null, lock: false }, 점심: { v: null, lock: false }, 오후: { v: null, lock: false }, 저녁: { v: null, lock: false }, 디저트: { v: null, lock: false }, 야간: { v: null, lock: false } } });
+  const marketLow = lowB.find((x) => x.p.tags.includes("시장"))!;
+  const marketLux = luxB.find((x) => x.p.id === marketLow.p.id)!;
+  assert.ok(marketLow.priority > marketLux.priority, "실속형·저예산에서는 시장·가성비 명소 우선");
 });

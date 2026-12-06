@@ -4,7 +4,7 @@
 import { CONCEPTS, GRADE_SCORE } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/dining";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
-import type { Concept, PlaceV1 } from "@/data/regionsV1";
+import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
 import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
@@ -12,12 +12,14 @@ import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "@/data/extraSights";
 import { CHECKED_SUPPLEMENTAL_SIGHTS } from "@/data/checkedPlaceCoordinates";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
+import { WORLD_WEATHER } from "@/data/worldWeather";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
-import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, tripDays, withConcepts } from "@/services/regionScore";
+import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, personalFit } from "@/lib/travelParty";
+import { perTravelerKrw } from "@/lib/travelBudget";
 
 // 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
 if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
@@ -173,7 +175,7 @@ export function courseBonus(
   weather: DayWeather,
   dayNo: number,
   anchors: PlaceV1[],
-  ctx?: { totalDays?: number; partySize?: number; perDay?: 1 | 2 | 3 },
+  ctx?: { totalDays?: number; partySize?: number; perDay?: 1 | 2 | 3; themeMatch?: boolean },
 ): number {
   const fl = COURSE_FLAGS[p.id] ?? 0;
   const totalDays = ctx?.totalDays ?? 4;
@@ -181,15 +183,16 @@ export function courseBonus(
   const perDay = ctx?.perDay ?? 2;
   let b = 0;
 
-  // 1) 기간 × 강도별 코어 집중 vs 자유일정 확장
+  // 1) 기간 × 강도 × 컨셉 일치율에 따른 코어 집중 vs 자유일정 확장
+  const themeScale = ctx?.themeMatch === false ? 0.5 : 1;
   if (fl & COURSE_CORE) {
     const shortBonus = totalDays <= 2 ? 18 : totalDays === 3 ? 12 : 0;
     const relaxedBonus = perDay === 1 ? 8 : 0;
-    b += (dayNo <= 1 ? 10 : 6) + shortBonus + relaxedBonus;
+    b += Math.round(((dayNo <= 1 ? 10 : 6) + shortBonus + relaxedBonus) * themeScale);
   }
   if (fl & COURSE_FREE) {
     // 1~2박은 핵심 랜드마크 우선, 3박4일 이상 또는 혼자 여행에서 자유일정·숨은 명소 가산
-    b += totalDays >= 4 || dayNo >= 3 ? 6 : 2;
+    b += Math.round((totalDays >= 4 || dayNo >= 3 ? 6 : 2) * themeScale);
     if (partySize === 1) b += 6;
   }
 
@@ -224,11 +227,54 @@ interface SightOrderContext {
   anchors?: PlaceV1[];
 }
 
-function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext) {
+function regionSeasonJudge(regionId: string, q: RegionQuery): WeatherJudge {
+  const key = PILOT_TWIN_OF[regionId] ?? regionId;
+  const month = weatherMonth(q.startDate, q.endDate);
+  const mw = WORLD_WEATHER[key]?.[month];
+  if (!mw) return "미확인";
+  const year = Number(q.startDate.slice(0, 4)) || 2026;
+  return judgeWeather(mw, month, year).judge;
+}
+
+function seasonPlaceBonus(p: PlaceV1, judge: WeatherJudge, weather: DayWeather): number {
+  if (weather !== "맑음") return 0; // 사용자가 하루 날씨를 직접 바꿨으면 그 날씨 우선
+  const rf = rainFit(p);
+  const fl = COURSE_FLAGS[p.id] ?? 0;
+  if (judge === "지속형 우기") {
+    if (rf === "○" || (fl & COURSE_INDOOR)) return 10;
+    if (rf === "×") return -10;
+  } else if (judge === "스콜성 우기") {
+    if (rf === "○" || (fl & COURSE_INDOOR)) return 5;
+    if (p.tags.some((t) => t === "트레킹·하이킹" || t === "해양")) return -4;
+  } else if (judge === "혹서기") {
+    if (p.tags.some((t) => ["박물관", "쇼핑몰·아웃렛", "마사지·스파", "해양", "야경·야시장"].includes(t))) return 6;
+    if (p.tags.includes("트레킹·하이킹")) return -10;
+  } else if (judge === "혹한기") {
+    if (p.tags.some((t) => ["온천", "박물관", "쇼핑몰·아웃렛"].includes(t))) return 8;
+    if (p.tags.some((t) => ["해변·섬", "해양"].includes(t))) return -12;
+  }
+  return 0;
+}
+
+function budgetPlaceBonus(p: PlaceV1, q: RegionQuery, partySize: number): number {
+  const perPerson = q.totalBudgetKrw != null ? perTravelerKrw(q.totalBudgetKrw, partySize) : null;
+  const tight = q.stay === "실속형" || (perPerson != null && perPerson <= 900000);
+  if (tight) {
+    if (p.tags.includes("골프")) return -12;
+    if (p.tags.includes("테마파크")) return -6;
+    if (p.tags.some((t) => ["시장", "해변·섬", "자연경관", "역사·문화"].includes(t))) return 4;
+  } else if (q.stay === "고급형") {
+    if (p.tags.some((t) => ["마사지·스파", "테마파크", "전망대", "골프"].includes(t))) return 4;
+  }
+  return 0;
+}
+
+function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext, seasonJudge: WeatherJudge) {
   const effort = fatigue(p);
   const travel = travelMin(p);
   const totalDays = tripDays(q.startDate, q.endDate);
   const partySize = q.members?.length ?? (q.adults + q.children.length);
+  const cw = conceptWeight(p.concepts, q);
   // 밀도·인원 수·구성원에 따라 체력 및 이동 부담 민감도를 다르게 반영한다.
   const paceCost = q.perDay === 1 ? 8 : q.perDay === 2 ? 3 : 1;
   const partyFatiguePenalty =
@@ -247,8 +293,10 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
     return n == null ? 0 : 8 / (1 + n);
   }));
   const preferredSlot = slot === "야간" ? "저녁" : slot;
-  return base + 22 * conceptWeight(p.concepts, q) + balance + cluster
-    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay })
+  return base + 22 * cw + balance + cluster
+    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay, themeMatch: cw > 0 })
+    + seasonPlaceBonus(p, seasonJudge, day.weather)
+    + budgetPlaceBonus(p, q, partySize)
     + (slot === "야간" && isNight(p) ? 14 : slotHint === preferredSlot ? 5 : 0)
     - paceCost * Math.max(0, effort - 1)
     - partyFatiguePenalty
@@ -266,6 +314,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     return p ? [p] : [];
   }).filter((p, i, all) => all.findIndex((a) => a.id === p.id) === i);
   const comps = meal ? [] : companionsOf(q);
+  const seasonJudge = meal ? "미확인" : regionSeasonJudge(regionId, q);
   const fullDayFits = slot === "오전" && !edge && day.condition !== "매우 피곤" && day.weather !== "강풍";
   const normalize = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const places = placesOf(regionId);
@@ -280,7 +329,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day);
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
       if (slot === "야간") e.parts.push("야간 운영시간 확인 필요");
-      const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context);
+      const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context, seasonJudge);
       return { p, e, priority, allDay: isAllDay(p), distance: meal ? diningDistance(p, day, slot) : undefined };
     })
     .sort((a, b) => (meal ? pendingDiningLast(a.p, b.p) || Number(a.distance?.km == null) - Number(b.distance?.km == null) : 0) || b.priority - a.priority || (meal ? 0 : a.p.id.localeCompare(b.p.id)));
