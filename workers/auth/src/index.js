@@ -67,7 +67,7 @@ export default {
         if (!b || !validDevice(b.v) || !proof || !same(b.state, proof.state) || !["login", "withdraw"].includes(b.intent) || (b.token != null && (typeof b.token !== "string" || !/^[a-f0-9]{48}$/.test(b.token)))) return json({ ok: false, error: fail }, 400);
         const pending = await flow(env, proof.state).consume(proof.proof, b.v, b.intent, provider, origin);
         if (!pending) { logFail(provider, "complete", "flow_expired"); return json({ ok: false, error: fail }, 400, { "set-cookie": cookie("", 0) }); }
-        const result = await stats(env).oauthAccount(pending.profile, pending.intent, b.token ?? null, pending.sessionHash, b.v);
+        const result = await stats(env).oauthAccount(pending.profile, pending.intent, b.token ?? null, pending.sessionHash, b.v, req.cf?.country);
         if (!result.ok) logFail(provider, "complete", "account_rejected");
         return json(result.ok ? result : { ok: false, error: result.error ?? fail }, result.ok ? 200 : 409, { "set-cookie": cookie("", 0) });
       }

@@ -195,7 +195,7 @@ export class Stats extends DurableObject {
     return { ok: true, sessionHash: session.tok };
   }
 
-  async oauthAccount(profile, intent, token, expectedHash, v) {
+  async oauthAccount(profile, intent, token, expectedHash, v, country) {
     const fail = { ok: false, error: "소셜 계정을 확인할 수 없어요. 다른 계정 또는 연결된 소셜 공급자로 다시 시도해 주세요." };
     if (!validIdentity(profile) || !/^[a-z0-9]{8,32}$/.test(v)) return fail;
     if (intent === "login" ? token != null || expectedHash != null : intent !== "withdraw" || typeof token !== "string" || !/^[a-f0-9]{48}$/.test(token) || !expectedHash) return fail;
@@ -233,7 +233,7 @@ export class Stats extends DurableObject {
           this.sql.exec("INSERT INTO admin_sessions VALUES (?, ?, ?, ?, ?)", freshHash, uid, subject, emailHash, Date.now() + ADMIN_SESSION_MS);
         }
       }
-      if (this.memberAnalytics) noteUsage(this.sql, uid, "login", randomHex(16), profile.provider);
+      if (this.memberAnalytics) noteUsage(this.sql, uid, "login", randomHex(16), profile.provider, Date.now(), country);
       return { ok: true, uid, nick, token: freshToken };
     });
   }
@@ -253,14 +253,26 @@ export class Stats extends DurableObject {
   }
 
   async usage(b) {
-    if (!this.memberAnalytics && !["status", "revoke"].includes(b?.action)) return { ok: false, available: false, status: 404 };
+    if (!this.memberAnalytics && !["status", "revoke", "countryOff"].includes(b?.action)) return { ok: false, available: false, status: 404 };
     const s = await this.sessionOf(b?.token);
     if (!s) return { ok: false, status: 401 };
     const active = usageAllowed(this.sql, s.uid);
-    if (b.action === "status") return this.memberAnalytics || active ? { ok: true, enabled: !!active } : { ok: false, available: false, status: 404 };
+    if (b.action === "status") return this.memberAnalytics || active ? { ok: true, enabled: !!active, countryEnabled: !!active && !!this.sql.exec("SELECT 1 FROM country_optin WHERE uid=?", s.uid).toArray().length } : { ok: false, available: false, status: 404 };
     if (b.action === "revoke") {
       this.storage.transactionSync(() => eraseUsage(this.sql, s.uid));
       return { ok: true, enabled: false };
+    }
+    if (b.action === "countryOn" || b.action === "countryOff") {
+      if (!active) return { ok: false, status: 400 };
+      const enabled = b.action === "countryOn";
+      this.storage.transactionSync(() => {
+        if (enabled) this.sql.exec("INSERT OR IGNORE INTO country_optin VALUES (?)", s.uid);
+        else {
+          this.sql.exec("DELETE FROM country_optin WHERE uid=?", s.uid);
+          this.sql.exec("DELETE FROM login_country WHERE uid=?", s.uid);
+        }
+      });
+      return { ok: true, enabled: true, countryEnabled: enabled };
     }
     if (b.action === "consent") {
       if (b.version !== 1) return { ok: false, status: 400 };

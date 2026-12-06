@@ -120,7 +120,7 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
       method: "POST", body: JSON.stringify({ action, token, ...more }),
     });
     assert.equal((await action("status")).status, 200);
-    assert.deepEqual(await (await action("status")).json(), { ok: true, enabled: false });
+    assert.deepEqual(await (await action("status")).json(), { ok: true, enabled: false, countryEnabled: false });
     const click = { kind: "click", id: "1".repeat(32) };
     await action("event", click);
     const before = await detail();
@@ -132,9 +132,11 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
     assert.equal((await action("consent", { version: 0 })).status, 400);
     assert.equal((await action("consent", { version: 1 })).status, 200);
     assert.notEqual(alarm, null);
+    assert.equal((await (await action("status")).json()).countryEnabled, false);
+    assert.equal((await action("countryOn")).status, 200);
     const returnLogin = await record.oauthAccount({
       provider: "google", subject: "synthetic-google-subject", name: "시험 회원", email, emailVerified: true,
-    }, "login", null, null, vid);
+    }, "login", null, null, vid, "KR");
     assert.equal(returnLogin.uid, uid);
     await action("event", click);
     await action("event", click);
@@ -148,6 +150,10 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
     for (let i = 0; i < 2; i++) assert.equal((await request("/plans", { method: "POST", body: JSON.stringify({ token: user.token, put: [plan] }) })).status, 200);
     const selected = await detail("&from=2026-11-27&to=2026-11-27");
     assert.equal(selected.usage.logins, 1);
+    assert.equal(selected.usage.recent.find((e: {kind: string}) => e.kind === "login").country, "KR");
+    assert.equal((await action("countryOff")).status, 200);
+    const removed = await detail("&from=2026-11-27&to=2026-11-27");
+    assert.equal(removed.usage.recent.find((e: {kind: string}) => e.kind === "login").country, null);
     assert.equal(selected.usage.clicks, 1);
     assert.equal(selected.usage.visits, 1);
     assert.equal(selected.usage.activeSeconds, 15);

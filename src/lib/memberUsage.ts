@@ -4,9 +4,9 @@ import { loadAuth } from "./account";
 
 export const USAGE_CHANGED = "tripflip:usage-consent";
 type UsageType = "active" | "access" | "click" | "flight" | "hotel" | "outbound";
-type UsageReply = { ok: boolean; enabled?: boolean; available?: boolean };
+type UsageReply = { ok: boolean; enabled?: boolean; countryEnabled?: boolean; available?: boolean };
 
-export async function memberUsage(token: string, action: "status" | "consent" | "revoke"): Promise<UsageReply> {
+export async function memberUsage(token: string, action: "status" | "consent" | "revoke" | "countryOn" | "countryOff"): Promise<UsageReply> {
   try {
     const res = await fetch(`${STATS_URL}/usage`, {
       method: "POST", headers: { "content-type": "text/plain" },
