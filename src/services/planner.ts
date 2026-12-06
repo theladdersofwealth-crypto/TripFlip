@@ -15,7 +15,7 @@ import { WORLD_REGIONS } from "@/data/worldV1";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, tripDays, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
-import { addDays, rainFit } from "@/services/itineraryV1";
+import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, personalFit } from "@/lib/travelParty";
 
@@ -60,7 +60,7 @@ export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p
 export function completeBoard(board: Board): Board {
   return { ...board, days: board.days.map((d) => ({ ...d, cells: Object.fromEntries(SLOT_KEYS.map((k) => [k, d.cells[k] ? { ...d.cells[k] } : { v: null, lock: false }])) as Record<SlotKey, Cell> })) };
 }
-export const slotsForDay = (d: BoardDay, q: RegionQuery) => SLOT_KEYS.filter((k) => k === "디저트" ? (d.dessert && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : k === "야간" ? (q.perDay === 3 && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : true);
+export const slotsForDay = (d: BoardDay, q: RegionQuery) => SLOT_KEYS.filter((k) => k === "디저트" ? (d.dessert && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : k === "야간" ? ((q.perDay === 3 || !!d.cells[k]?.v) && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : true);
 const culinaryStyle = (p: PlaceV1): MealStyle | null => {
   const text = `${p.name} ${p.en} ${p.tags.join(" ")}`;
   if (/패스트푸드|fast.?food|burger|버거|맥도날드|McDonald|KFC/i.test(text)) return "fastfood";
@@ -212,7 +212,7 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
   const preferredSlot = slot === "야간" ? "저녁" : slot;
   return base + 22 * conceptWeight(p.concepts, q) + balance + cluster
     + courseBonus(p, regionId, comps, day.weather, dayNo, anchors)
-    + (slotHint === preferredSlot ? 5 : 0)
+    + (slot === "야간" && isNight(p) ? 14 : slotHint === preferredSlot ? 5 : 0)
     - paceCost * Math.max(0, effort - 1)
     - Math.min(20, Math.max(0, travel - 20) * (q.perDay === 1 ? 0.24 : 0.1))
     - (edge ? Math.min(32, Math.max(0, travel - 25) * 0.8 + Math.max(0, (knownStay ?? 90) - 90) * 0.12) : 0);
@@ -237,7 +237,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
     .filter((p) => meal || !isAllDay(p) || (fullDayFits && (!day.cells["오후"]?.lock || day.cells["오후"].v === p.id)) || day.cells[slot]?.v === p.id)
-    .filter((p) => slot !== "야간" || PLACE_ATTRS[p.id]?.[0] === "저녁" || PLACE_ATTRS[p.id]?.[0] === "아무때나" || p.tags.includes("야경·야시장"))
+    .filter((p) => meal || (slot === "야간" ? isNight(p) || PLACE_ATTRS[p.id]?.[0] === "아무때나" : !isNight(p)))
     .map((p) => {
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day);
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
@@ -388,6 +388,42 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     }
   }
   return { ...board, days };
+}
+
+/** 이전 자동 일정의 잘못된 오전·오후 배치만 화면에 열 때 교정한다. */
+export function repairDaytimeNightVisits(board: Board, regionId: string, query: RegionQuery): Board {
+  const daytime = ["오전", "오후"] as const;
+  const needsRepair = (d: BoardDay, k: typeof daytime[number]) => {
+    const cell = d.cells[k];
+    const p = cell?.v ? byId(cell.v) : undefined;
+    return !!(p && !cell.lock && isNight(p) && !daytime.some((other) => other !== k && d.cells[other]?.lock && d.cells[other]?.v === cell.v));
+  };
+  if (!board.days.some((d) => daytime.some((k) => needsRepair(d, k)))) return board;
+  const fixed = completeBoard(board);
+  const q = scheduleQuery(query, board.order);
+  const used = new Set(fixed.days.flatMap((d) => VISIT_SLOTS.flatMap((k) => d.cells[k].v ? [d.cells[k].v!] : [])));
+  for (const [i, day] of fixed.days.entries()) {
+    const wrong = daytime.filter((k) => needsRepair(day, k));
+    const prior = wrong.map((k) => day.cells[k].v!);
+    wrong.forEach((k) => { day.cells[k] = { v: REST, lock: false }; });
+    // 기존 종일 일정이 두 칸을 차지했더라도 시간대가 맞는 일반 명소로만 보완한다.
+    for (const k of wrong) {
+      if (k === "오후" && q.perDay === 1 && i > 0 || day.condition === "매우 피곤") continue;
+      const pick = candidates(regionId, k, q, day).find((x) => !x.allDay && !x.e.blockedBy && !used.has(x.p.id));
+      if (pick) {
+        day.cells[k] = { v: pick.p.id, lock: false };
+        used.add(pick.p.id);
+      }
+    }
+    if (q.perDay === 3 && wrong.length && i < fixed.days.length - 1 && !day.cells["야간"].v && !day.cells["야간"].lock &&
+        !day.cells["오후"].cont && day.condition === "보통") {
+      const available = new Set(candidates(regionId, "야간", q, day).map(({ p }) => p.id));
+      const remaining = new Set(fixed.days.flatMap((d) => VISIT_SLOTS.flatMap((k) => d.cells[k].v ? [d.cells[k].v!] : [])));
+      const night = prior.find((id) => available.has(id) && !remaining.has(id));
+      if (night) day.cells["야간"] = { v: night, lock: false };
+    }
+  }
+  return fixed;
 }
 
 export function cellLabel(v: string | null): string {

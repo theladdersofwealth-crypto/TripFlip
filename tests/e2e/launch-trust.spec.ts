@@ -17,9 +17,11 @@ for (const width of [390, 1366]) test(`비회원 예약 미리보기만 공개�
   await expect(cards).toHaveCount(3);
   const summary = cards.first().locator(".rank-summary");
   await expect(summary).toBeVisible();
-  await expect(summary).toHaveText(/^5월 .+: 5년 평균 -?\d+℃·강수 \d+mm\./);
+  await expect(summary.locator("span")).toHaveCount(2);
+  await expect(summary.locator("span").first()).toHaveText(/^5년 평균 -?\d+℃ · 강수 약 \d+mm$/);
+  await expect(summary.locator("span").last()).toHaveText(/.+ · .+/);
   await expect(page.locator(".guest-blur .rank-summary")).toHaveCount(0);
-  await expect(cards.first().getByRole("list", { name: "테마별 추천 근거" }).getByRole("listitem")).toHaveText(/^관광 · (?!추천에 반영된 장소 없음$).+/);
+  await expect(cards.first().getByRole("list", { name: "테마별 추천 근거" })).toHaveCount(0);
   await expect(cards.first().getByText(/1인 예상 경비/)).toBeVisible();
   await expect(page.locator(".guest-blur .rank-hero-name").first()).toHaveText("○○○○");
   await expect(page.locator(".guest-blur").getByRole("list", { name: "테마별 추천 근거", includeHidden: true })).toHaveCount(0);

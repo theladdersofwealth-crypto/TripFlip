@@ -1,56 +1,43 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import verifiedDining from "../src/data/verifiedDining.json";
 import { WORLD_WEATHER } from "../src/data/worldWeather";
 import { DEFAULT_QUERY } from "../src/lib/flow";
-import { recommendationSummary } from "../src/lib/recommendationSummary";
-import { ALL_PLACES, scoreRegions, type RegionQuery } from "../src/services/regionScore";
+import { recommendationSummary, tripClimate } from "../src/lib/recommendationSummary";
+import { scoreRegions, type RegionQuery } from "../src/services/regionScore";
 
 const query: RegionQuery = {
-  ...DEFAULT_QUERY,
-  startDate: "2027-05-29", endDate: "2027-06-05",
-  adults: 2, children: [], companions: ["친구"],
-  main: "관광", subs: [], interests: ["관광"], totalBudgetKrw: null,
+  ...DEFAULT_QUERY, startDate: "2027-05-29", endDate: "2027-06-05",
+  adults: 2, children: [], main: "관광", subs: [], interests: ["관광"], totalBudgetKrw: null,
 };
-const osaka = (q: RegionQuery) => scoreRegions(q).find((r) => r.region.id === "OS")!;
 
-test("출발월 기후를 쓰고 테마와 동행에 맞춰 한 줄을 바꾼다", () => {
-  const sightseeing = osaka(query);
-  const diningQuery: RegionQuery = { ...query, main: "미식", interests: ["미식"] };
-  const dining = osaka(diningQuery).cardSummary!;
-  const couple = osaka({ ...diningQuery, companions: ["연인"] }).cardSummary!;
-  const may = WORLD_WEATHER["jap-osaka"][5];
-
-  assert.equal(sightseeing.weather.month, 6); // 순위는 여행일이 더 많은 달의 기후를 유지한다.
-  const prefix = `5월 오사카: 5년 평균 ${Math.round(may.tmean)}℃·강수 ${Math.round(may.precipMm)}mm.`;
-  assert.ok(sightseeing.cardSummary?.startsWith(`${prefix} 친구와 관광 후보: `));
-  assert.match(sightseeing.cardSummary!, /오사카성/);
-  assert.ok(dining.startsWith(`${prefix} 친구와 미식 후보: `));
-  assert.ok(couple.startsWith(`${prefix} 연인과 미식 후보: `));
-  const names = dining.slice(dining.indexOf("후보: ") + 4, -1).split("·");
-  assert.ok(names.length >= 1 && names.length <= 2);
-  assert.ok(names.every((name) => verifiedDining.some((row) => row.region === "OS" && (row.nameKo || row.nameLocal) === name)));
-  for (const line of [sightseeing.cardSummary!, dining, couple]) {
-    assert.ok(line.length <= 64);
-    assert.doesNotMatch(line, /추정/);
-  }
+test("월 경계를 지나는 여행은 각 달에 머무는 일수로 평균 기온과 강수량을 환산한다", () => {
+  const climate = WORLD_WEATHER["jap-osaka"];
+  const expected = {
+    temperature: Math.round((3 * climate[5].tmean + 5 * climate[6].tmean) / 8),
+    rain: Math.round(3 * climate[5].precipMm / 31 + 5 * climate[6].precipMm / 30),
+  };
+  assert.deepEqual(tripClimate(query.startDate, query.endDate, climate), expected);
+  const osaka = scoreRegions(query).find((r) => r.region.id === "OS")!;
+  assert.equal(osaka.weather.month, 6); // 순위의 날씨 기준은 변경하지 않는다.
+  assert.deepEqual(osaka.cardSummary, {
+    weather: `5년 평균 ${expected.temperature}℃ · 강수 약 ${expected.rain}mm`, landmark: "유니버설 스튜디오 재팬 · 테마파크",
+  });
 });
 
-test("기후가 없으면 숨기고 검증된 후보가 없으면 기후만 표시한다", () => {
-  const input = { query, regionName: "오사카", scored: [], meals: [], budgetStatus: "unset" as const };
-  assert.equal(recommendationSummary(input), undefined);
-  assert.equal(recommendationSummary({ ...input, climate: { tmean: 20, precipMm: NaN } }), undefined);
-  assert.equal(recommendationSummary({ ...input, climate: { tmean: 20, precipMm: 0 } }),
-    "5월 오사카: 5년 평균 20℃·강수 0mm.");
+test("홍콩 9박 카드에 월·도시·동행 반복 없이 기후와 검증 랜드마크만 넣는다", () => {
+  const q = { ...query, startDate: "2026-12-16", endDate: "2026-12-25" };
+  const hk = scoreRegions(q).find((r) => r.region.id === "HK")!;
+  assert.match(hk.cardSummary!.weather, /^5년 평균 \d+℃ · 강수 약 \d+mm$/);
+  assert.match(hk.cardSummary!.landmark, /^빅토리아 피크 · 도시 야경$/);
 });
 
-test("예산 초과일 때는 확인된 저가 식당을 먼저 보여 준다", () => {
-  const diningQuery: RegionQuery = { ...query, main: "미식", interests: ["미식"], price: "상관없음" };
-  const line = recommendationSummary({
-    query: diningQuery, regionName: "오사카", climate: WORLD_WEATHER["jap-osaka"][5],
-    scored: [], meals: ALL_PLACES.filter((place) => place.region === "OS"), budgetStatus: "over",
-  })!;
-  const names = line.slice(line.indexOf("후보: ") + 4, -1).split("·");
-  assert.ok(names.every((name) => verifiedDining.some((row) =>
-    row.region === "OS" && row.priceLevel === "저" && (row.nameKo || row.nameLocal) === name)));
+test("부분 자료나 검증하지 않은 명소를 임의로 채우지 않는다", () => {
+  const input = { query, scored: [], landmarkCandidates: [] };
+  assert.deepEqual(recommendationSummary({ ...input, climate: { 5: { tmean: 20, precipMm: 0 } } }), {
+    weather: "여행 기간 기후 미확인", landmark: "랜드마크 미확인",
+  });
+  assert.deepEqual(tripClimate("2028-02-29", "2028-03-01", {
+    2: { tmean: 2, precipMm: 29 }, 3: { tmean: 8, precipMm: 31 },
+  }), { temperature: 5, rain: 2 });
+  assert.equal(tripClimate("2027-02-30", "2027-03-02", {}), undefined);
 });

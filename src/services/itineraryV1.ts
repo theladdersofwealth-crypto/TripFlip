@@ -27,7 +27,7 @@ export interface DayPlan {
 // 시간대·체류·아이친화는 GPT·제미나이 추정값(PLACE_ATTRS). 없으면 태그로 판단한다.
 const slotOf = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0];
 export const kidFit = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[2];
-const isNight = (p: PlaceV1) => slotOf(p) === "저녁" || (!slotOf(p) && p.tags.includes("야경·야시장"));
+export const isNight = (p: PlaceV1) => slotOf(p) === "저녁" || p.tags.includes("야경·야시장");
 const ORDER = { 오전: 0, 아무때나: 1, 오후: 2, 저녁: 3, 종일: 1 } as const;
 /** 테마파크·먼 당일 명소는 하루를 통째로 쓴다 */
 export const isFullDay = (p: PlaceV1) => slotOf(p) === "종일" || p.penalty > 0 || p.travel.includes("페리") || (!slotOf(p) && p.tags.includes("테마파크"));

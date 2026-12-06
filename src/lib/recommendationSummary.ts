@@ -1,74 +1,58 @@
 import { verifiedPlaceName } from "@/data/approvedCatalog";
-import type { Concept, PlaceV1 } from "@/data/regionsV1";
-import { coreInterests, membersOf } from "@/lib/travelParty";
-import type { RegionQuery, RegionResult, ScoredPlace } from "@/services/regionScore";
+import type { PlaceV1 } from "@/data/regionsV1";
+import { addCalendarDays, calendarDays } from "@/lib/travelDates";
+import type { RegionQuery, ScoredPlace } from "@/services/regionScore";
 
-const SUMMARY_LIMIT = 64;
+type MonthlyClimate = Record<number, { tmean: number; precipMm: number }>;
+export interface RecommendationSummary { weather: string; landmark: string }
 
-function companionLabel(q: RegionQuery): string {
-  if (q.pet) return "반려동물 동행";
-  if (q.children.length) return "아이와";
-  if (q.elders || q.companions?.includes("부모님")) return "부모님과";
-  if (q.companions?.includes("연인")) return "연인과";
-  if (q.companions?.includes("부부")) return "부부가";
-  if (q.companions?.includes("친구")) return "친구와";
-  return membersOf(q).length === 1 ? "혼자" : "일행과";
+export function tripClimate(start: string, end: string, climate?: MonthlyClimate) {
+  const days = calendarDays(start, end);
+  if (!climate || !Number.isInteger(days) || days < 1 || days > 30) return;
+  let temperature = 0, rain = 0;
+  for (let i = 0; i < days; i++) {
+    const date = addCalendarDays(start, i);
+    const year = Number(date.slice(0, 4)), month = Number(date.slice(5, 7));
+    const stats = climate[month];
+    if (!stats || !Number.isFinite(stats.tmean) || !Number.isFinite(stats.precipMm) || stats.precipMm < 0) return;
+    temperature += stats.tmean;
+    rain += stats.precipMm / new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }
+  return { temperature: Math.round(temperature / days), rain: Math.round(rain) };
 }
 
-function diningNames(places: readonly PlaceV1[], q: RegionQuery, budget: RegionResult["stay"]["budgetStatus"]): string[] {
-  // 식당 점수는 권역 단위다. 개별 식당의 품질이나 실제 가격을 단정하지 않는다.
-  const preferred = q.price === "저렴" || budget === "over" ? "저" : q.price === "높음" ? "고" : q.price === "보통" ? "중" : null;
-  return places.flatMap(({ dining }) => {
-    const record = dining?.mapRecord;
-    if (record?.status !== "confirmed") return [];
-    const name = record.nameKo || record.nameLocal;
-    return name ? [{ name, preferred: preferred != null && record.priceLevel === preferred }] : [];
-  }).sort((a, b) => Number(b.preferred) - Number(a.preferred)).map(({ name }) => name);
+/** 짧은 분류만 쓴다. 실시간 개장 여부나 시설은 추정하지 않는다. */
+function describe(place: PlaceV1): string {
+  if (place.id === "hk-peak") return "도시 야경";
+  if (place.id === "os-castle") return "역사 명소";
+  const tags = place.tags;
+  if (tags.includes("야경·야시장")) return /야시장|Night Market/i.test(place.name + place.en) ? "저녁 시장" : "야경 감상";
+  const tag = ["역사·문화", "해변·섬", "테마파크", "박물관·미술관", "트레킹·하이킹", "해양", "쇼핑몰·아웃렛", "사진촬영", "시장"].find((t) => tags.includes(t));
+  return tag === "사진촬영" ? "사진 명소" : tag ?? "지역 명소";
 }
 
 export function recommendationSummary({
-  query, regionName, climate, scored, meals, budgetStatus,
+  query, climate, scored, landmarkCandidates,
 }: {
   query: RegionQuery;
-  regionName: string;
-  climate?: { tmean: number; precipMm: number };
+  climate?: MonthlyClimate;
   scored: readonly ScoredPlace[];
-  meals: readonly PlaceV1[];
-  budgetStatus: RegionResult["stay"]["budgetStatus"];
-}): string | undefined {
-  const { tmean, precipMm } = climate ?? {};
-  const month = Number(query.startDate.slice(5, 7));
-  if (!(month >= 1 && month <= 12) || tmean == null || !Number.isFinite(tmean) ||
-      precipMm == null || !Number.isFinite(precipMm) || precipMm < 0) return;
-
-  const weather = `${month}월 ${regionName}: 5년 평균 ${Math.round(tmean)}℃·강수 ${Math.round(precipMm)}mm.`;
-  const places = scored.flatMap(({ place, score }) => {
-    const name = score > 0 && !place.dining ? verifiedPlaceName(place) : undefined;
-    return name ? [{ name, score, themes: place.concepts }] : [];
-  }).sort((a, b) => b.score - a.score);
-  const dining = diningNames(meals, query, budgetStatus);
-  const themes = coreInterests(query);
-  const namesByTheme = new Map(themes.map((theme) => [
-    theme, [...new Set(theme === "미식" ? [...dining, ...places.filter((p) => p.themes.includes(theme)).map((p) => p.name)]
-      : places.filter((p) => p.themes.includes(theme)).map((p) => p.name))],
-  ]));
-  const picks: { theme: Concept; name: string }[] = [];
-  const format = (items: typeof picks) => {
-    if (!items.length) return weather;
-    const [first, second] = items;
-    const detail = second && second.theme === first.theme
-      ? `${first.theme} 후보: ${first.name}·${second.name}`
-      : items.map(({ theme, name }) => `${theme} 후보: ${name}`).join(" · ");
-    return `${weather} ${companionLabel(query)} ${detail}.`;
-  };
-  // 먼저 테마를 하나씩 반영하고, 여유가 있으면 두 번째 장소를 더한다.
-  for (let round = 0; round < 2 && picks.length < 2; round++) {
-    for (const theme of themes) {
-      const name = namesByTheme.get(theme)?.find((name) =>
-        !picks.some((p) => p.name === name) && format([...picks, { theme, name }]).length <= SUMMARY_LIMIT);
-      if (name) picks.push({ theme, name });
-      if (picks.length === 2) break;
+  landmarkCandidates: readonly PlaceV1[];
+}): RecommendationSummary {
+  const stats = tripClimate(query.startDate, query.endDate, climate);
+  const weather = stats ? `5년 평균 ${stats.temperature}℃ · 강수 약 ${stats.rain}mm` : "여행 기간 기후 미확인";
+  let landmark = "랜드마크 미확인";
+  const ordered = [
+    ...[...scored].filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map(({ place }) => place),
+    ...landmarkCandidates,
+  ];
+  for (const place of ordered) {
+    if (place.dining || !place.concepts.includes("관광")) continue;
+    const name = verifiedPlaceName(place);
+    if (name) {
+      landmark = `${name} · ${describe(place)}`;
+      break;
     }
   }
-  return format(picks);
+  return { weather, landmark };
 }
