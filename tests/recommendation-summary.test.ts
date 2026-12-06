@@ -41,3 +41,12 @@ test("부분 자료나 검증하지 않은 명소를 임의로 채우지 않는�
   }), { temperature: 5, rain: 2 });
   assert.equal(tripClimate("2027-02-30", "2027-03-02", {}), undefined);
 });
+
+test("도쿄를 비롯한 주요 세계 권역 카드 요약에 위키데이터 검증 랜드마크가 표시된다", () => {
+  const rs = scoreRegions({ ...query, maxFlightHours: null });
+  for (const id of ["jap-tokyo", "fra-paris", "tha-bangkok", "tai-taipei", "swi-interlaken"]) {
+    const r = rs.find((x) => x.region.id === id)!;
+    assert.ok(r?.cardSummary, id);
+    assert.notEqual(r.cardSummary.landmark, "랜드마크 미확인", `${id}: ${r.cardSummary.landmark}`);
+  }
+});
