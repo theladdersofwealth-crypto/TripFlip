@@ -123,12 +123,18 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
             </ul>}
             {!pendingPrice && <div className="rank-brief">
               <div className="stack" style={{ gap: 2 }}>
-                <b className="small">1인 예상 경비 {r.stay.totalKrw == null ? "미확인" : `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`}</b>
+                <b className="small">
+                  {r.stay.totalKrw != null
+                    ? `1인 예상 경비 약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원`
+                    : r.stay.partialPerTravelerKrw != null
+                      ? `1인 숙소·식비 약 ${Math.round(r.stay.partialPerTravelerKrw / 10000).toLocaleString()}만원`
+                      : "1인 예상 경비 미확인"}
+                </b>
                 {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted rank-brief-sub">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원</span>}
+                {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted rank-brief-sub">항공권 별도 · 예약 탭에서 실시간 확인</span>}
               </div>
               <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
             </div>}
-            {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted">1인 숙소·식비 약 {Math.round(r.stay.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 별도</span>}
             {warnings.length > 0 && <span className="xs warn">⚠ {warnings.join(" · ")}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}

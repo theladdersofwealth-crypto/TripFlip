@@ -460,7 +460,9 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     if (visitCoverage < 1 && top.length) reasons.push(`계획한 방문 ${N}회 중 선택한 취향에 맞춰 추천할 수 있는 장소는 ${top.length}곳이에요`);
     if (diningReason) reasons.unshift(diningReason);
     if (diningEnough && !sightseeing.passes) reasons.push("검증 식당은 충분하지만 볼거리 자료는 부족해요");
-    const display = Math.min(100, Math.max(0, (score / MAX_SCORE) * 100));
+    // UI 표시용 매칭 점수(0~100): 참고가 부재·단기 장거리 감점으로 1위 추천이 30점대로 왜곡되지 않도록 테마 적합도 중심으로 산출한다.
+    const displayBase = Math.max(0, themeMean * (0.6 + 0.4 * coverage) + Math.max(-0.5, wj.adj * 0.5) + identityAdj);
+    const display = Math.min(99, Math.max(0, (displayBase / 5.0) * 100 * (1 - transit * 0.35)));
     const cardSummary = recommendationSummary({
       query: q,
       climate,
