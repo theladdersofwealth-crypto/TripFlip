@@ -8,7 +8,15 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.tripflip.co.kr"),
   title: "TripFlip · 트립플립 | 나에게 맞는 여행지 추천",
   description: DESC,
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/app-icon.png", type: "image/png" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
   // 카카오톡·문자·SNS 공유 미리보기(11/25)
   openGraph: {
     type: "website",
