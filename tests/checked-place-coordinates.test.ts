@@ -1,20 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CHECKED_PLACE_COORDINATES, applyCheckedPlaceCoordinates } from "../src/data/checkedPlaceCoordinates";
+import { CHECKED_PLACE_COORDINATES, CHECKED_SUPPLEMENTAL_SIGHTS, applyCheckedPlaceCoordinates } from "../src/data/checkedPlaceCoordinates";
 import { WORLD_PLACES } from "../src/data/worldV1";
 import { EXTRA_SIGHTS } from "../src/data/extraSights";
 import { ALL_PLACES } from "../src/services/regionScore";
 import { byId, travelMin } from "../src/services/planner";
 
 test("verified coordinate records match the original names and IDs", () => {
-  const canonical = new Map([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => [p.id, p]));
-  for (const [id, [region, name, lat, lon, source]] of Object.entries(CHECKED_PLACE_COORDINATES)) {
+  const canonical = new Map([...WORLD_PLACES, ...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS].map(p => [p.id, p]));
+  for (const [id, [region, name, lat, lon, source, scope, revision]] of Object.entries(CHECKED_PLACE_COORDINATES)) {
     const p = canonical.get(id);
     assert.ok(p, id);
     assert.equal(p.region, region, id);
     assert.equal(p.name, name, id);
     assert.ok(Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0), id);
-    assert.match(source, /^(?:Q[1-9]\d*|https:\/\/(?:www\.nps\.gov|edits\.nationalmap\.gov)\/.+)$/, id);
+    if (!/^Q[1-9]\d*$/.test(source)) {
+      const url = new URL(source);
+      assert.equal(url.protocol, "https:", id);
+      assert.ok([
+        "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
+        "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
+        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com",
+      ].includes(url.hostname), id);
+      if (url.hostname === "www.openstreetmap.org") assert.match(revision ?? "", /^v[1-9]\d*$/, id);
+    }
+    if (scope) assert.ok(["장소", "대표점", "입구"].includes(scope), id);
   }
 });
 
@@ -48,6 +58,19 @@ test("checked corrections reach the planner without accepting unverified candida
   }
   const washboard = byId("jap-miyazaki-3");
   assert.ok(washboard);
-  assert.equal(washboard.lat, undefined);
-  assert.equal(washboard.lon, undefined);
+  assert.deepEqual([washboard.lat, washboard.lon], [31.77, 131.48]);
+  assert.equal(CHECKED_PLACE_COORDINATES[washboard.id][5], "대표점");
+});
+
+test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
+  const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 7);
+  for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
+    assert.ok(!base.has(sight.id), sight.id);
+    assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
+    const registered = byId(sight.id);
+    assert.ok(registered, sight.id);
+    assert.equal(registered.grade, null, sight.id);
+    assert.deepEqual([registered.lat, registered.lon], CHECKED_PLACE_COORDINATES[sight.id].slice(2, 4), sight.id);
+  }
 });

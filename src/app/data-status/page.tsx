@@ -16,6 +16,11 @@ export default function DataStatusPage() {
       <p className="xs muted">데이터 버전 {manifest.dataVersion}</p>
     </div>
     <section className="card stack" style={{ marginTop: 16 }}>
+      <h2 style={{ fontSize: 18 }}>명소 좌표</h2>
+      <p className="small muted">공원·마을·해안의 대표점은 실제 입구가 아닐 수 있어요. 해상 명소의 핀은 보트 승선장을 뜻하지 않아요.</p>
+      <p className="xs">일부 좌표: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · 캐나다 천연자원부 지명 데이터 (<a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>) · 브리티시컬럼비아주 지명 데이터 (<a href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc">Open Government Licence – British Columbia</a>).</p>
+    </section>
+    <section className="card stack" style={{ marginTop: 16 }}>
       <h2 style={{ fontSize: 18 }}>식당·카페 {DINING_CATALOG.places.length}곳 · 공개 가이드 등록 자료</h2>
       <p className="small muted">상호와 기재된 주소·좌표를 원문에서 확인했어요. 영업 여부·가격·가족 편의시설은 미확인이며, 음식 종류는 설명에 따른 분류예요.</p>
       <div className="row-wrap">{[{ id: "NT", name: "나트랑" }, { id: "DN", name: "다낭" }, { id: "PQ", name: "푸꾸옥" }, { id: "HK", name: "홍콩" }, { id: "OS", name: "오사카" }].map((r) => <span className="chip" key={r.id}>{r.name} {DINING_CATALOG.places.filter((p) => p.region === r.id).length}곳</span>)}</div>
