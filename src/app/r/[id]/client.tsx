@@ -7,14 +7,15 @@ import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
-import type { PlaceV1 } from "@/data/regionsV1";
+import { CONCEPTS } from "@/data/regionsV1";
+import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
 import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
 import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
-import type { Board, Condition, DayWeather, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isSpecial, optimize, slotsForDay, travelMin } from "@/services/planner";
+import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, optimize, scheduleQuery, slotsForDay, travelMin } from "@/services/planner";
 import type { MealStyle } from "@/services/planner";
 import { scoreRegions, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
@@ -114,6 +115,9 @@ function BoardInner({ regionId }: { regionId?: string }) {
   if (!q || !board) return null;
   if (!r) return <p className="muted">일정을 만들 수 없는 지역이에요.</p>;
 
+  const schedule = scheduleQuery(q, board.order);
+  const mainTheme = schedule.interests?.[0] ?? schedule.main;
+  const subTheme = (schedule.interests ?? schedule.subs).find((theme) => theme !== mainTheme);
   const update = (b: Board) => {
     if (preview) return;
     setBoard(b);
@@ -125,7 +129,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
     const cells = { ...d.cells, [slot]: { v, lock } };
     // 종일 장소를 고르면 오전·오후를 함께 쓰고, 이어진 칸을 바꾸면 이어짐을 푼다
     const p = v ? byId(v) : undefined;
-    const allDay = p && candidates(id, "오전", q, d).find((x) => x.p.id === v)?.allDay;
+    const allDay = p && isAllDay(p);
     if (slot === "오전" && allDay && d.cells["오후"].lock && d.cells["오후"].v !== v) {
       setToast("오후에 고정한 일정이 있어요. 오후 고정을 먼저 풀어주세요.");
       setTimeout(() => setToast(""), 2500);
@@ -141,7 +145,10 @@ function BoardInner({ regionId }: { regionId?: string }) {
     setToast("고정한 칸은 두고 나머지를 다시 짰어요");
     setTimeout(() => setToast(""), 2200);
   };
-  const reset = () => update(emptyBoard(id, q));
+  const applyOrder = (patch: ScheduleOrder) => {
+    update(optimize({ ...board, order: { ...board.order, ...patch } }, id, q));
+  };
+  const reset = () => update(optimize({ ...emptyBoard(id, q), order: board.order }, id, q));
   const comps = companionsOf(q);
   const dismissGuestPrompt = () => {
     try { sessionStorage.setItem(GUEST_PROMPTED_KEY, "1"); } catch {}
@@ -263,7 +270,28 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <button className="btn btn-teal" onClick={reopt}><Icon name="sparkle" /> 일정 다시 추천</button>
         <button className="btn" onClick={reset}>처음부터 다시</button>
       </div>}
-      <p className="small" style={{ marginTop: 8 }}>일정 테마 · {coreInterests(q).join(" + ")}</p>
+      {!preview ? <details className="card-soft" style={{ marginTop: 12 }}>
+        <summary><span>일정 테마 · {coreInterests(schedule).join(" + ")}</span> · {["", "여유롭게", "보통", "알차게"][schedule.perDay]} <span className="xs muted">맞춤 설정</span></summary>
+        <div className="stack" style={{ marginTop: 10, gap: 8 }}>
+          <label className="field"><span className="label">메인 테마</span>
+            <select className="input" value={mainTheme} onChange={(e) => {
+              const theme = e.target.value as Concept;
+              applyOrder({ themes: [theme, subTheme === theme ? undefined : subTheme] });
+            }}>{CONCEPTS.map((theme) => <option key={theme}>{theme}</option>)}</select>
+          </label>
+          <label className="field"><span className="label">서브 테마</span>
+            <select className="input" value={subTheme ?? ""} onChange={(e) => applyOrder({ themes: [mainTheme, (e.target.value || undefined) as Concept | undefined] })}>
+              <option value="">없음</option>{CONCEPTS.filter((theme) => theme !== mainTheme).map((theme) => <option key={theme}>{theme}</option>)}
+            </select>
+          </label>
+          <label className="field"><span className="label">일정 강도</span>
+            <select className="input" value={schedule.perDay} onChange={(e) => applyOrder({ perDay: Number(e.target.value) as 1 | 2 | 3 })}>
+              <option value="1">여유롭게</option><option value="2">보통</option><option value="3">알차게</option>
+            </select>
+          </label>
+          <p className="xs muted">이 일정의 장소만 다시 정렬해요. 고정한 칸과 여행지 추천 순위는 그대로예요.</p>
+        </div>
+      </details> : <p className="small" style={{ marginTop: 8 }}>일정 테마 · {coreInterests(q).join(" + ")}</p>}
       <p className="small muted" style={{ marginTop: 10 }}>{preview ? "일정을 수정하거나 저장하려면 이 조건을 확정해 주세요." : "바꾸고 싶은 일정을 눌러보세요. 직접 고른 곳은 다시 추천할 때도 유지돼요."}</p>
 
       {id==="HK"&&<MacauDayTrip/>}
@@ -277,7 +305,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
 
       <div className="stack" style={{ marginTop: 12 }}>
         {board.days.map((d, di) => {
-          const daySlots = slotsForDay(d, q);
+          const daySlots = slotsForDay(d, schedule);
           return (
             <div key={d.date} id={`day-${di + 1}`} className="day-card">
               <div className="between" style={{ width: "100%" }}>
@@ -363,7 +391,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
           board={board}
           di={pick.di}
           slot={pick.slot}
-          q={q}
+          q={schedule}
           onClose={() => setPick(null)}
           onMealStyle={(mealStyle) => setDay(pick.di, { mealStyle })}
           onPick={(v, lock) => {
@@ -443,7 +471,7 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
       <div className="between"><div><h2 className="choice-title">{meal ? slot === "디저트" ? "카페·디저트 고르기" : "어디서 먹을까요?" : "어디를 가볼까요?"}</h2><p className="xs muted">{di + 1}일차 · {slot}</p></div><button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>×</button></div>
       <input className="input choice-search" aria-label="후보 이름 또는 태그 검색" placeholder={meal ? "식당 이름이나 음식 검색" : "장소 이름 검색"} value={query} onChange={(e) => { setQuery(e.target.value); setShown(8); }} />
       {meal && slot !== "디저트" && <div className="choice-filters" aria-label="음식 종류 필터">{MEAL_STYLES.map((style) => <button type="button" key={style.value} className={`toggle-chip ${(d.mealStyle ?? "any") === style.value ? "on" : ""}`} aria-pressed={(d.mealStyle ?? "any") === style.value} onClick={() => { onMealStyle(style.value); setShown(8); }}>{style.value === "any" ? "전체" : style.label}</button>)}</div>}
-      <div className="choice-meta"><span className="xs muted">후보 {list.length}곳{meal ? " · 동선 주변부터" : " · 조건에 맞는 순"}</span><button type="button" className="text-button xs" onClick={() => onPick(meal ? "meal" : REST, true)}>{meal ? "식당은 나중에" : "숙소 휴식"}</button></div>
+      <div className="choice-meta"><span className="xs muted">후보 {list.length}곳{meal ? " · 동선 주변부터" : " · 테마·강도·날짜·동선 기준"}</span><button type="button" className="text-button xs" onClick={() => onPick(meal ? "meal" : REST, true)}>{meal ? "식당은 나중에" : "숙소 휴식"}</button></div>
       <div className="sheet-list choice-list">
         {list.length === 0 && <div className="choice-empty"><b>{meal ? "이 종류의 후보가 아직 부족해요" : "조건에 맞는 후보가 없어요"}</b><p className="small muted">{meal ? "전체를 선택해 다른 식당을 보거나, 나중에 정할 수 있어요." : "검색어를 줄이거나 휴식 시간으로 남겨보세요."}</p></div>}
         {list.slice(0, shown).map(({ p, e, allDay, distance }) => {
