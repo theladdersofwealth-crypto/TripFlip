@@ -155,4 +155,11 @@ test("메인·서브 컨셉 조합, 월별 기후(우기·혹서·혹한), 예�
   const marketLow = lowB.find((x) => x.p.tags.includes("시장"))!;
   const marketLux = luxB.find((x) => x.p.id === marketLow.p.id)!;
   assert.ok(marketLow.priority > marketLux.priority, "실속형·저예산에서는 시장·가성비 명소 우선");
+
+  // 4) 휴양 메인 선택 시 정통 휴양지가 대도시(홍콩 등)보다 상위 추천됨
+  const resortQ = normalizeParty({ ...DEFAULT_QUERY, startDate: "2026-12-20", endDate: "2026-12-23", main: "휴양", subs: [], interests: ["휴양"], maxFlightHours: null });
+  const resortRanked = scoreRegions(resortQ).filter((r) => r.status === "ranked");
+  const pqRank = resortRanked.find((r) => r.region.id === "PQ")!.rank;
+  const hkRank = resortRanked.find((r) => r.region.id === "HK")!.rank;
+  assert.ok(pqRank < hkRank, `휴양 선택 시 푸꾸옥(${pqRank}위)이 홍콩(${hkRank}위)보다 상위`);
 });

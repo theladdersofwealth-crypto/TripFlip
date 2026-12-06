@@ -76,7 +76,7 @@ export default function Home() {
         setPrefilled(draft.prefilled);
         return;
       }
-      setQ(recommendationDefaults(DEFAULT_QUERY));
+      setQ({ ...recommendationDefaults(DEFAULT_QUERY), maxFlightHours: null });
       setSlide(0);
       setAnswered([]);
       setPrefilled([]);

@@ -419,10 +419,19 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     const coverage = interests.length ? interests.filter((c) => (c === "미식" && diningKnown) || top.some((t) => t.place.concepts.includes(c))).length / interests.length : 1;
     // 미조사 자리를 0점으로 채우지 않는다. 비미식/미확인은 기존 평균 그대로.
     const sightMean = top.length ? top.reduce((s, x) => s + x.score, 0) / top.length : 0;
+    // 여행 기간에 맞춰 제시할 수 있는 선호 장소의 비율도 반영한다.
+    const visitCoverage = N > 0 ? Math.min(1, top.length / N) : 1;
+    const itineraryFit = sightMean * (0.5 + 0.5 * visitCoverage);
     const themeMean = diningFit && diningFit.score != null
-      ? (1 - diningFit.share) * sightMean + diningFit.share * diningFit.score * diningFit.weight
-      : sightMean;
-    let score = themeMean * (0.6 + 0.4 * coverage) + wj.adj;
+      ? (1 - diningFit.share) * itineraryFit + diningFit.share * diningFit.score * diningFit.weight
+      : itineraryFit;
+    // 휴양·액티비티·쇼핑처럼 목적성이 뚜렷한 메인 테마는 해당 테마 비중이 높은 특화 여행지를 대도시보다 우대한다.
+    const sightPlaces = places.filter((p) => !isMealPlace(p));
+    const mainDensity = sightPlaces.length ? sightPlaces.filter((p) => p.concepts.includes(q.main)).length / sightPlaces.length : 0;
+    const identityAdj = q.main === "휴양" || q.main === "액티비티" || q.main === "쇼핑"
+      ? (mainDensity >= 0.45 ? 0.55 : mainDensity >= 0.25 ? 0.2 : -0.35)
+      : 0;
+    let score = themeMean * (0.6 + 0.4 * coverage) + wj.adj + identityAdj;
     if (base.stay.budgetStatus === "over" && q.budgetMode !== "cap" && q.totalBudgetKrw && base.stay.partyTotalKrw) {
       score -= Math.min(1, base.stay.partyTotalKrw / q.totalBudgetKrw - 1);
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
@@ -433,18 +442,22 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     const transit = flightHours != null ? Math.min(0.5, (flightHours * 2) / (tripDays(q.startDate, q.endDate) * 24)) : 0;
     if (transit >= 0.1) base.flags.push(`왕복 비행 약 ${Math.round(flightHours! * 2)}시간이 일정의 ${Math.round(transit * 100)}%라 적합도를 낮췄어요`);
     score *= 1 - transit;
-    // 미확인 감점(형님 11/24): 항공·숙소·날씨 중 실제 자료 없이 추정한 칸 하나당 10%, 최대 30%. 제외하지는 않는다.
+    // 미확인 감점(형님 11/24): 항공·날씨 미확인은 각 10%, 숙소는 완전 미확인 시 10% · 정적 추정가만 있을 때는 2% 완화(최대 30%).
     const key = PILOT_TWIN_OF[region.id] ?? region.id;
+    const hotelMissing = base.stay.hotelNightUsd == null;
+    const hotelEstOnly = !hotelMissing && base.stay.priceSource.hotel !== "live" && hotelEstimated(key);
     const unknown = [
       base.stay.flightKrw == null ? "항공" : "",
-      base.stay.hotelNightUsd == null || (base.stay.priceSource.hotel !== "live" && hotelEstimated(key)) ? "숙소" : "",
+      hotelMissing || hotelEstOnly ? "숙소" : "",
       weather.judge === "미확인" ? "날씨" : "",
     ].filter(Boolean);
     if (unknown.length) {
-      score *= 1 - 0.1 * unknown.length;
-      base.flags.push(`${unknown.join("·")} 자료가 없어 추정값이라 적합도를 ${unknown.length * 10}% 낮췄어요`);
+      const penaltyPct = (base.stay.flightKrw == null ? 10 : 0) + (hotelMissing ? 10 : hotelEstOnly ? 2 : 0) + (weather.judge === "미확인" ? 10 : 0);
+      score *= Math.max(0.7, 1 - penaltyPct / 100);
+      base.flags.push(`${unknown.join("·")} 자료가 없어 추정값이라 적합도를 ${penaltyPct}% 낮췄어요`);
     }
     const reasons = buildReasons(q, region, top, scored, weather, N, flightHours, diningKnown);
+    if (visitCoverage < 1 && top.length) reasons.push(`계획한 방문 ${N}회 중 선택한 취향에 맞춰 추천할 수 있는 장소는 ${top.length}곳이에요`);
     if (diningReason) reasons.unshift(diningReason);
     if (diningEnough && !sightseeing.passes) reasons.push("검증 식당은 충분하지만 볼거리 자료는 부족해요");
     const display = Math.min(100, Math.max(0, (score / MAX_SCORE) * 100));
