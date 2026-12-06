@@ -166,18 +166,47 @@ export function familyGrade(p: PlaceV1, q: RegionQuery) {
 }
 
 /** 국내 패키지·자유여행 핵심 코스 리서치 기반 내부 배치 보너스(화면의 0~100 적합도에는 더하지 않는다) */
-export function courseBonus(p: PlaceV1, regionId: string, comps: Companion[], weather: DayWeather, dayNo: number, anchors: PlaceV1[]): number {
+export function courseBonus(
+  p: PlaceV1,
+  regionId: string,
+  comps: Companion[],
+  weather: DayWeather,
+  dayNo: number,
+  anchors: PlaceV1[],
+  ctx?: { totalDays?: number; partySize?: number; perDay?: 1 | 2 | 3 },
+): number {
   const fl = COURSE_FLAGS[p.id] ?? 0;
+  const totalDays = ctx?.totalDays ?? 4;
+  const partySize = ctx?.partySize ?? 2;
+  const perDay = ctx?.perDay ?? 2;
   let b = 0;
-  if (fl & COURSE_CORE) b += dayNo <= 1 ? 10 : 6;
-  if (fl & COURSE_FREE) b += 2;
-  if (fl & COURSE_FILIAL && comps.includes("부모님")) b += 8;
-  if (fl & COURSE_KIDS && (comps.includes("아이") || comps.includes("영유아"))) b += 8;
-  const adultsOnly = !comps.includes("아이") && !comps.includes("영유아") && !comps.includes("10대");
-  if (fl & COURSE_COUPLE && adultsOnly && (comps.includes("부부") || comps.includes("연인"))) b += 6;
-  if (fl & COURSE_INDOOR && weather === "비") b += 12;
-  // 같은 날 묶어 도는 황금 동선: 이미 고른 장소와 같은 묶음이면 가산
-  if (anchors.length && DAY_CLUSTERS[regionId]?.some((c) => c.includes(p.id) && anchors.some((a) => c.includes(a.id)))) b += 12;
+
+  // 1) 기간 × 강도별 코어 집중 vs 자유일정 확장
+  if (fl & COURSE_CORE) {
+    const shortBonus = totalDays <= 2 ? 18 : totalDays === 3 ? 12 : 0;
+    const relaxedBonus = perDay === 1 ? 8 : 0;
+    b += (dayNo <= 1 ? 10 : 6) + shortBonus + relaxedBonus;
+  }
+  if (fl & COURSE_FREE) {
+    // 1~2박은 핵심 랜드마크 우선, 3박4일 이상 또는 혼자 여행에서 자유일정·숨은 명소 가산
+    b += totalDays >= 4 || dayNo >= 3 ? 6 : 2;
+    if (partySize === 1) b += 6;
+  }
+
+  // 2) 구성원 종류 + 복합 3세대 시너지
+  const hasParent = comps.includes("부모님");
+  const hasChild = comps.includes("아이") || comps.includes("영유아");
+  if (fl & COURSE_FILIAL && hasParent) b += 12;
+  if (fl & COURSE_KIDS && hasChild) b += 12;
+  if (hasParent && hasChild && (fl & COURSE_FILIAL) && (fl & COURSE_KIDS)) b += 10;
+  const adultsOnly = !hasChild && !comps.includes("10대");
+  if (fl & COURSE_COUPLE && adultsOnly && (comps.includes("부부") || comps.includes("연인"))) b += partySize === 2 ? 10 : 6;
+  if (fl & COURSE_INDOOR && weather === "비") b += 14;
+
+  // 3) 같은 날 묶어 도는 황금 동선 (기본 +12 유지, 다인원·알찬 일정은 클러스터 밀착 보너스 추가)
+  if (anchors.length && DAY_CLUSTERS[regionId]?.some((c) => c.includes(p.id) && anchors.some((a) => c.includes(a.id)))) {
+    b += 12 + (ctx ? (partySize >= 5 ? 10 : perDay === 3 ? 6 : 2) : 0);
+  }
   return b;
 }
 
@@ -198,8 +227,16 @@ interface SightOrderContext {
 function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext) {
   const effort = fatigue(p);
   const travel = travelMin(p);
-  // 밀도는 방문 개수뿐 아니라, 힘들거나 먼 장소를 얼마나 감수할지도 바꾼다.
-  const paceCost = q.perDay === 1 ? 7 : q.perDay === 2 ? 3 : 1;
+  const totalDays = tripDays(q.startDate, q.endDate);
+  const partySize = q.members?.length ?? (q.adults + q.children.length);
+  // 밀도·인원 수·구성원에 따라 체력 및 이동 부담 민감도를 다르게 반영한다.
+  const paceCost = q.perDay === 1 ? 8 : q.perDay === 2 ? 3 : 1;
+  const partyFatiguePenalty =
+    (partySize >= 5 ? Math.max(0, effort - 2) * 6 : 0)
+    + (comps.includes("부모님") && effort >= 4 ? 10 : 0)
+    + ((comps.includes("아이") || comps.includes("영유아")) && effort >= 4 ? 8 : 0)
+    - (partySize === 1 ? Math.max(0, effort - 2) * 2 : 0);
+  const travelFactor = partySize >= 5 ? 0.25 : partySize === 1 ? 0.06 : q.perDay === 1 ? 0.24 : 0.1;
   const knownStay = PLACE_ATTRS[p.id]?.[1];
   const slotHint = PLACE_ATTRS[p.id]?.[0];
   const distance = p.lat != null && p.lon != null ? anchors.flatMap((a) =>
@@ -211,10 +248,11 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
   }));
   const preferredSlot = slot === "야간" ? "저녁" : slot;
   return base + 22 * conceptWeight(p.concepts, q) + balance + cluster
-    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors)
+    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay })
     + (slot === "야간" && isNight(p) ? 14 : slotHint === preferredSlot ? 5 : 0)
     - paceCost * Math.max(0, effort - 1)
-    - Math.min(20, Math.max(0, travel - 20) * (q.perDay === 1 ? 0.24 : 0.1))
+    - partyFatiguePenalty
+    - Math.min(24, Math.max(0, travel - 20) * travelFactor)
     - (edge ? Math.min(32, Math.max(0, travel - 25) * 0.8 + Math.max(0, (knownStay ?? 90) - 90) * 0.12) : 0);
 }
 
