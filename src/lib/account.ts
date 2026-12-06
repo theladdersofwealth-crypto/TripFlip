@@ -38,12 +38,13 @@ function saveAuth(a: Auth | null) {
   window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
-async function post(path: string, body: object): Promise<{ ok: boolean; error?: string; token?: string; nick?: string; uid?: string }> {
+async function post(path: string, body: object): Promise<{ ok: boolean; status?: number; token?: string; nick?: string; uid?: string }> {
   try {
     const res = await fetch(`${STATS_URL}${path}`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" }, cache: "no-store" });
-    return await res.json();
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ...await res.json(), status: res.status };
   } catch {
-    return { ok: false, error: "서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요." };
+    return { ok: false };
   }
 }
 
@@ -124,7 +125,7 @@ export async function refreshAuth() {
   if (loadAuth()?.token !== a.token) return; // 늦은 응답이 다른 계정을 덮지 않도록
   if (r.ok && r.uid && (r.uid !== a.uid || (r.nick && r.nick !== a.nick))) {
     saveAuth({ ...a, uid: r.uid, nick: r.nick ?? a.nick });
-  } else if (!r.ok && r.error !== undefined && !/연결하지 못했/.test(r.error)) {
+  } else if (r.status === 401) {
     if (a.uid) clearAccountCache(a.uid);
     resetGuestState();
     saveAuth(null);
