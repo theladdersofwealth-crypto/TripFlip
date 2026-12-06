@@ -505,9 +505,15 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       : `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(추정)으로 희망 ${maxH}시간을 넘어 순위를 뒤로 내렸어요`);
   }
 
-  // 명시 지역 안에서는 점수순. 전체는 기존 비행시간 우선순위·공동순위 그대로.
-  const ranked = candidates.filter((r) => r.status === "ranked").sort((a, b) => (explicit ? 0 : Number(a.overFlight) - Number(b.overFlight)) || b.score - a.score);
-  ranked.forEach((r, i) => (r.rank = i > 0 && r.score === ranked[i - 1].score && (explicit || r.overFlight === ranked[i - 1].overFlight) ? ranked[i - 1].rank : i + 1));
+  // 명시 지역 안에서는 점수순. 비행시간 '상관없음'일 때 동점이면 먼 거리를 우선한다.
+  const ranked = candidates
+    .filter((r) => r.status === "ranked")
+    .sort((a, b) =>
+      (explicit ? 0 : Number(a.overFlight) - Number(b.overFlight))
+      || b.score - a.score
+      || (maxH == null ? (b.flightHours ?? 0) - (a.flightHours ?? 0) : 0)
+    );
+  ranked.forEach((r, i) => (r.rank = i > 0 && r.score === ranked[i - 1].score && (explicit || r.overFlight === ranked[i - 1].overFlight) && (maxH != null || r.flightHours === ranked[i - 1].flightHours) ? ranked[i - 1].rank : i + 1));
   // 예약/일정의 직접 링크는 현재 검색 지역 밖이어도 열 수 있도록 허용.
   const outside = explicit && options.includeOutsideAreas ? results.filter((r) => !candidates.includes(r)) : [];
   return [...ranked, ...candidates.filter((r) => r.status !== "ranked"), ...outside];
