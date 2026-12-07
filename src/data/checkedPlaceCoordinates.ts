@@ -1,12 +1,20 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Public-source coordinate checks through 2026-12-06 KST. See docs/sight-coordinates.md.
+// Public-source coordinate checks through 2026-12-07 KST. See docs/sight-coordinates.md.
 // Source and optional version are provenance, not visitor entrance verification.
 // These are place or representative pins, not verified entrances.
 // Keep original IDs and prefer complete existing coordinates.
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // TripFlip review sheet, 2026-12-06–07 KST: blank pins only, cross-checked against Wikidata.
+  "arg-buenosaires-5": ["arg-buenosaires","5월 광장·카사 로사다",-34.608333,-58.371944,"Q1126357","대표점"],
+  "arg-iguazu-2": ["arg-iguazu","악마의 목구멍",-25.695833,-54.436111,"Q11699394","장소"],
+  "bel-brussels-4": ["bel-brussels","브뤼헤 구시가",51.208889,3.225306,"Q5762117","대표점"],
+  "bol-uyuni-1": ["bol-uyuni","우유니 소금사막",-20.33333,-67.7,"Q76122","대표점"],
+  "bol-uyuni-2": ["bol-uyuni","기차 무덤",-20.4807,-66.837,"Q27491558","장소"],
+  "bol-uyuni-8": ["bol-uyuni","솔 데 마냐나 간헐천",-22.430539,-67.757481,"Q2031701","대표점"],
+  "bol-uyuni-9": ["bol-uyuni","라구나 베르데",-22.795,-67.835,"Q1062100","대표점"],
   "alb-tirana-1": ["alb-tirana","스칸데르베그 광장",41.327911,19.818461,"Q609528"],
   "alb-tirana-tc1": ["alb-tirana","에템 베이 모스크",41.327806,19.819389,"Q798610"],
   "arg-elcalafate-1": ["arg-elcalafate","페리토 모레노 빙하",-50.493219,-73.127982,"Q367943"],
