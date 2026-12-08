@@ -18,7 +18,7 @@ export default function DataStatusPage() {
     <section className="card stack" style={{ marginTop: 16 }}>
       <h2 style={{ fontSize: 18 }}>명소 좌표</h2>
       <p className="small muted">공원·마을·해안의 대표점은 실제 입구가 아닐 수 있어요. 해상 명소의 핀은 보트 승선장을 뜻하지 않아요.</p>
-      <p className="xs">일부 좌표: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · 캐나다 천연자원부 지명 데이터 (<a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>) · 브리티시컬럼비아주 지명 데이터 (<a href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc">Open Government Licence – British Columbia</a>).</p>
+      <p className="xs">일부 좌표: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · 캐나다 천연자원부 지명 데이터 (<a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>) · 브리티시컬럼비아주 지명 데이터 (<a href="https://www2.gov.bc.ca/gov/content/data/open-data/open-government-licence-bc">Open Government Licence – British Columbia</a>). 나트랑 일부 명소: <a href="https://en.wikivoyage.org/w/index.php?title=Nha_Trang&amp;oldid=5445840">Wikivoyage 기여자</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, 좌표만 발췌).</p>
     </section>
     <section className="card stack" style={{ marginTop: 16 }}>
       <h2 style={{ fontSize: 18 }}>식당·카페 {DINING_CATALOG.places.length}곳 · 공개 가이드 등록 자료</h2>

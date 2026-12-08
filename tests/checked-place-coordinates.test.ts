@@ -3,15 +3,16 @@ import test from "node:test";
 import { CHECKED_PLACE_COORDINATES, CHECKED_SUPPLEMENTAL_SIGHTS, applyCheckedPlaceCoordinates } from "../src/data/checkedPlaceCoordinates";
 import { WORLD_PLACES } from "../src/data/worldV1";
 import { EXTRA_SIGHTS } from "../src/data/extraSights";
-import { ALL_PLACES } from "../src/services/regionScore";
+import { PLACES_V1 } from "../src/data/regionsV1";
+import { ALL_PLACES, PILOT_TWIN_OF } from "../src/services/regionScore";
 import { byId, travelMin } from "../src/services/planner";
 
 test("verified coordinate records match the original names and IDs", () => {
-  const canonical = new Map([...WORLD_PLACES, ...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS].map(p => [p.id, p]));
+  const canonical = new Map([...PLACES_V1, ...WORLD_PLACES, ...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS].map(p => [p.id, p]));
   for (const [id, [region, name, lat, lon, source, scope, revision]] of Object.entries(CHECKED_PLACE_COORDINATES)) {
     const p = canonical.get(id);
     assert.ok(p, id);
-    assert.equal(p.region, region, id);
+    assert.ok(p.region === region || PILOT_TWIN_OF[region] === p.region, id);
     assert.equal(p.name, name, id);
     assert.ok(Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lon) && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0), id);
     if (!/^Q[1-9]\d*$/.test(source)) {
@@ -20,9 +21,13 @@ test("verified coordinate records match the original names and IDs", () => {
       assert.ok([
         "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
         "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
-        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com",
+        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org",
       ].includes(url.hostname), id);
       if (url.hostname === "www.openstreetmap.org") assert.match(revision ?? "", /^v[1-9]\d*$/, id);
+      if (url.hostname === "en.wikivoyage.org") {
+        assert.match(revision ?? "", /^[1-9]\d*$/, id);
+        assert.equal(url.searchParams.get("oldid"), revision, id);
+      }
     }
     if (scope) assert.ok(["장소", "대표점", "입구"].includes(scope), id);
   }
@@ -141,5 +146,77 @@ test("December 8 workbook pins reach the planner without replacing saved place I
     assert.ok(p, id);
     assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
     assert.match(CHECKED_PLACE_COORDINATES[id][6] ?? "", /^[1-9]\d*$/, id);
+  }
+});
+
+
+test("Hong Kong and Nha Trang blank-pin backfill reaches the planner by existing ID", () => {
+  const ids = [
+    "HK-tc3",
+    "HK-tc4",
+    "NT-tc1",
+    "NT-tc2",
+    "hk-citygate",
+    "hk-dragonsback",
+    "hk-harbourcity",
+    "hk-ladies",
+    "hk-lantaupeak",
+    "hk-lkf",
+    "hk-manmo",
+    "hk-midlevels",
+    "hk-mplus",
+    "hk-ngongping",
+    "hk-oceanpark",
+    "hk-palace",
+    "hk-repulse",
+    "hk-stanley",
+    "hk-starferry",
+    "hk-taio",
+    "hk-temple",
+    "hk-tst",
+    "hk-wongtaisin",
+    "hon-hongkong-x34",
+    "hon-hongkong-x46",
+    "hon-hongkong-x47",
+    "hon-hongkong-x48",
+    "hon-hongkong-x49",
+    "hon-hongkong-x50",
+    "hon-hongkong-x51",
+    "nt-baho",
+    "nt-baidai",
+    "nt-beach",
+    "nt-cathedral",
+    "nt-dalat",
+    "nt-dam",
+    "nt-doclet",
+    "nt-honchong",
+    "nt-honmun",
+    "nt-iresort",
+    "nt-kngolf",
+    "nt-nightmarket",
+    "nt-poklong",
+    "nt-thapba",
+    "nt-vingolf",
+    "nt-vinwonders",
+    "nt-yangbay",
+    "vie-nhatrang-x13",
+    "vie-nhatrang-x21",
+    "vie-nhatrang-x33",
+    "vie-nhatrang-x35",
+    "vie-nhatrang-x37",
+    "vie-nhatrang-x38",
+    "vie-nhatrang-x39",
+  ];
+  for (const id of ids) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(row => row.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  for (const id of ["hk-timhowan", "hk-coloane", "hk-saikung", "vie-nhatrang-x17"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.ok(p.lat == null && p.lon == null, id);
   }
 });
