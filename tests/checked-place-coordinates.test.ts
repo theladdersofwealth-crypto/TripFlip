@@ -64,7 +64,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 7);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 10);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -72,5 +72,74 @@ test("supplemental place IDs reach the planner without inventing grades or repla
     assert.ok(registered, sight.id);
     assert.equal(registered.grade, null, sight.id);
     assert.deepEqual([registered.lat, registered.lon], CHECKED_PLACE_COORDINATES[sight.id].slice(2, 4), sight.id);
+  }
+});
+
+
+test("December 8 workbook pins reach the planner without replacing saved place IDs", () => {
+  for (const id of [
+    "aus-adelaide-3",
+    "aus-adelaide-henley-beach",
+    "aus-hobart-14",
+    "aus-hobart-tc1",
+    "can-victoria-10",
+    "chi-huangshan-1",
+    "chi-torresdelpaine-4",
+    "col-cartagena-1",
+    "cos-lafortuna-4",
+    "cro-split-x7",
+    "egy-hurghada-5",
+    "fra-annecy-1",
+    "fra-bordeaux-1",
+    "fra-chamonix-1",
+    "gre-meteora-tc1",
+    "gua-antigua-7",
+    "ice-reykjavik-16",
+    "ita-sardinia-orgosolo",
+    "jap-aomori-1",
+    "jap-beppu-5",
+    "jap-hakodate-4",
+    "jap-hakodate-tc2",
+    "jap-kanazawa-3",
+    "jap-kanazawa-7",
+    "jap-kyoto-nonomiya-shrine",
+    "jap-nagasaki-3",
+    "jap-nagasaki-9",
+    "jap-naha-tc2",
+    "jor-petra-5",
+    "lao-vangvieng-516",
+    "mex-tulum-1",
+    "nam-sossusvlei-3",
+    "new-wanaka-4",
+    "nor-lofoten-1",
+    "oma-muscat-6",
+    "oma-muscat-9",
+    "por-madeira-tc1",
+    "spa-valencia-tc1",
+    "sri-sigiriya-1",
+    "sri-sigiriya-6",
+    "tan-arusha-2",
+    "tan-zanzibar-1",
+    "tha-krabi-x14",
+    "tha-krabi-x15",
+    "uni-bath-4",
+    "uni-boston-4",
+    "uni-inverness-2",
+    "uni-kauai-2",
+    "uni-kauai-4",
+    "uni-maui-11",
+    "uni-miami-1",
+    "uni-miami-2",
+    "uni-miami-3",
+    "uni-sedona-10",
+    "uzb-khiva-5",
+    "vie-halong-tc3",
+    "vie-tuyhoa-3",
+  ]) {
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.match(CHECKED_PLACE_COORDINATES[id][6] ?? "", /^[1-9]\d*$/, id);
   }
 });
