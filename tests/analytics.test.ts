@@ -38,7 +38,13 @@ test("화면 주소는 서버가 받는 모양으로만 보낸다", async () => 
   const nm = (id: string) => (id === "NT" ? "나트랑" : id);
   assert.equal(activityLabel("visit", "", "/r/NT/day/2", nm), "나트랑 2일차 타임테이블");
   assert.equal(activityLabel("hotel", "NT", "", nm), "🏨 숙소 예약 버튼 (나트랑)");
+  assert.equal(activityLabel("tour", "NT", "", nm), "🎟 투어·티켓 버튼 (나트랑)");
+  assert.equal(activityLabel("pickup", "NT", "", nm), "🚐 공항 픽업 버튼 (나트랑)");
+  assert.equal(activityLabel("esim", "NT", "", nm), "📶 여행 eSIM 버튼 (나트랑)");
   assert.equal(activityLabel("visit", "", "/results", nm), "추천 목록");
+  assert.deepEqual(parseEvent({ v: "abc12345", s: "tour", r: "NT" }), { v: "abc12345", s: "tour", r: "NT" });
+  assert.deepEqual(parseEvent({ v: "abc12345", s: "pickup", r: "NT" }), { v: "abc12345", s: "pickup", r: "NT" });
+  assert.deepEqual(parseEvent({ v: "abc12345", s: "esim", r: "NT" }), { v: "abc12345", s: "esim", r: "NT" });
 });
 
 test("계정에 올릴 여행 모양 검사", async () => {

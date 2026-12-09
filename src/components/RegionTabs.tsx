@@ -13,7 +13,7 @@ import { FlightOverview } from "@/components/FlightOverview";
 import { CONCEPTS } from "@/data/regionsV1";
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
-import { KRW_PER_USD } from "@/data/worldPrices";
+import { currentKrwPerUsd } from "@/lib/livePrices";
 import { track } from "@/lib/analytics";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
@@ -37,12 +37,18 @@ export function TabBar({ tab, onTab }: { tab: RegionTab; onTab: (t: RegionTab) =
   </div>;
 }
 
-/** 예약 탭: 자동 입력 요약 → 항공 → 숙소 + 실시간 지도 → 현지 준비 접이식 서랍. */
-export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void }) {
+/** 예약 탭: 자동 입력 요약 → 항공 → 숙소 + 실시간 지도 → 투어·픽업·eSIM → 원클릭 저장. */
+export function BookTab({
+  r, q, onConfirmDraft, onGuestSave, onSaveDirect, savingDirect = false,
+}: {
+  r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void;
+  onSaveDirect?: (booked: { flight: boolean; hotel: boolean }) => void; savingDirect?: boolean;
+}) {
   const s = r.stay;
   const tier = q.stay;
   const [open, setOpen] = useState<"flight" | HotelPick | null>(null);
   const [all, setAll] = useState(false);
+  const [booked, setBooked] = useState({ flight: false, hotel: false });
   const hotels = hotelCandidates(r.region.id, tier);
   const estimated = !hotels.length && s.priceSource.hotel !== "live" && hotelEstimated(PILOT_TWIN_OF[r.region.id] ?? r.region.id);
   const id = r.region.id;
@@ -52,7 +58,7 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
     <div className="book-summary-strip">
       <div className="between" style={{ alignItems: "baseline", gap: 8 }}>
         <b className="small">1인 예상 경비 {s.totalKrw == null ? (s.partialPerTravelerKrw != null ? `숙소·식비 약 ${man(s.partialPerTravelerKrw)}` : "미확인") : `약 ${man(s.totalKrw)}`}</b>
-        {s.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {man(s.partyTotalKrw)}</span>}
+        {s.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {man(s.partyTotalKrw)}{s.infantExcludedCount > 0 ? ` (영아 ${s.infantExcludedCount}명 유아 운임 별도)` : ""}</span>}
       </div>
       <span className="book-autofill-pill">✓ {dates} · {s.nights}박 · {travelers}명 · {s.rooms}객실 자동 적용</span>
     </div>
@@ -70,11 +76,12 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
           <a className="btn btn-block" href={flightSearchUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...ext}>스카이스캐너 <Icon name="link" /></a>
         </div>
       </div>
+      {onSaveDirect && <label className="check-row"><input type="checkbox" checked={booked.flight} onChange={(e) => setBooked((v) => ({ ...v, flight: e.target.checked }))} />항공권 예약 완료 (직접 확인)</label>}
     </section>
     <section className="book-card">
       <div className="between">
         <div className="row"><Icon name="bed" size={20} /><b>숙소</b><span className="badge badge-free">{tier}</span></div>
-        <span className="xs muted">{s.hotelNightUsd != null ? `1박 약 ${man(s.hotelNightUsd * KRW_PER_USD)}${estimated ? "(추정)" : ""}` : "실시간 확인"}</span>
+        <span className="xs muted">{s.hotelNightUsd != null ? `1박 약 ${man(s.hotelNightUsd * currentKrwPerUsd().rate)}${estimated ? "(추정)" : ""}` : "실시간 확인"}</span>
       </div>
       {hotels.length > 0 && <div className="hotel-picks">
         {(all ? hotels : hotels.slice(0, 3)).map((h) => <button type="button" key={h.name} className="hotel-pick" onClick={() => setOpen(h)}><span><b>{hotelKo(h.name)}</b><small>{[h.rating != null ? `★${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}개` : "", pickPrice(h)].filter(Boolean).join(" · ")}</small></span><Icon name="next" size={16} /></button>)}
@@ -88,31 +95,46 @@ export function BookTab({ r, q, onConfirmDraft, onGuestSave }: { r: RegionResult
         </div>
       </div>
       <Stay22HotelMap region={r.region} q={q} defaultOpen />
+      {onSaveDirect && <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>}
     </section>
-    <details className="book-card book-extras">
-      <summary>현지 투어 · 공항 픽업 · 여행 eSIM 함께 준비하기</summary>
-      <div className="stack" style={{ gap: 8, marginTop: 12 }}>
+    <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 여행 eSIM">
+      <div className="row"><Icon name="sparkle" size={20} /><b>현지 투어 · 공항 픽업 · 여행 eSIM</b></div>
+      <div className="stack" style={{ gap: 8 }}>
         <div className="grid-2">
-          <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" {...aff}>클룩 투어 <Icon name="link" /></a>
-          <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" {...aff}>KKday <Icon name="link" /></a>
+          <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>클룩 투어 <Icon name="link" /></a>
+          <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>KKday <Icon name="link" /></a>
         </div>
-        <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" {...aff}>Welcome Pickups 공항 픽업 <Icon name="link" /></a>
-        <EsimoaBookingCard country={r.region.country} compact />
+        <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} {...aff}>Welcome Pickups 공항 픽업 <Icon name="link" /></a>
+        <EsimoaBookingCard country={r.region.country} regionId={id} compact />
       </div>
-    </details>
+    </section>
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
     {onConfirmDraft
       ? <button type="button" className="btn btn-primary btn-block" onClick={onConfirmDraft}>이 조건으로 확정하고 저장 단계로 <Icon name="next" /></button>
       : onGuestSave
         ? <button type="button" className="btn btn-primary btn-block" onClick={onGuestSave}>간편 가입하고 이 일정표 그대로 저장 <Icon name="next" /></button>
-        : <Link href={`/book/${id}`} className="btn btn-primary btn-block">예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>}
+        : <div className="stack" style={{ gap: 8 }}>
+            {onSaveDirect && (
+              <button type="button" className="btn btn-primary btn-block" disabled={savingDirect} onClick={() => onSaveDirect(booked)}>
+                {savingDirect ? "내 여행에 저장하는 중…" : "이 조건 그대로 내 여행에 바로 저장"} <Icon name="next" />
+              </button>
+            )}
+            <Link href={`/book/${id}`} className={onSaveDirect ? "btn btn-block" : "btn btn-primary btn-block"}>예약 상태 체크하고 내 여행에 저장 <Icon name="next" /></Link>
+          </div>}
     {open === "flight" && <FlightSheet region={r.region} q={q} flightKrw={s.flightKrw} onClose={() => setOpen(null)} />}
     {open && open !== "flight" && <HotelSheet hotel={open} tier={tier} region={r.region} q={q} onClose={() => setOpen(null)} />}
   </div>;
 }
 
+/** 입장권·투어 예약 수요가 높은 유료 명소·체험 여부 */
+export function isTicketPlace(p: PlaceV1): boolean {
+  if (isFood(p)) return false;
+  if (p.tags.some((t) => ["테마파크", "체험", "해양", "마사지·스파"].includes(t))) return true;
+  return /테마파크|디즈니|유니버설|빈원더스|오션파크|피크트램|전망대|케이블카|워터파크|아쿠아리움|박물관|미술관|투어|크루즈|동물원|사파리|스파|온천/i.test(p.name + " " + p.en);
+}
+
 const GRADE_CLS: Record<string, string> = { S: "gS", A: "gA", B: "gB", C: "gC", D: "gC" };
-function PlaceRow({ p, food, regionSearchName }: { p: PlaceV1; food?: boolean; regionSearchName?: string }) {
+function PlaceRow({ p, food, regionSearchName, regionId }: { p: PlaceV1; food?: boolean; regionSearchName?: string; regionId?: string }) {
   const [open, setOpen] = useState(false);
   const attr = PLACE_ATTRS[p.id];
   const mapRecord = food ? p.dining?.mapRecord : undefined;
@@ -133,7 +155,14 @@ function PlaceRow({ p, food, regionSearchName }: { p: PlaceV1; food?: boolean; r
       {food && <div>평점·가격·영업시간: 미확인{p.dining?.source ? ` (출처 ${p.dining.source})` : ""}</div>}
       {p.en && p.en !== p.name && <div className="faint">{p.en}</div>}
       <ThumbCredit img={img} />
-      <a href={placeMapUrl(p, regionSearchName)} {...ext} style={{ color: "var(--teal-dark)", fontWeight: 700 }}>구글 지도에서 보기 ›</a>
+      <div className="row-wrap" style={{ gap: 10 }}>
+        <a href={placeMapUrl(p, regionSearchName)} {...ext} style={{ color: "var(--teal-dark)", fontWeight: 700 }}>구글 지도에서 보기 ›</a>
+        {!food && isTicketPlace(p) && (
+          <a href={klookSearchUrl(`${regionSearchName ?? ""} ${p.en || p.name}`.trim())} {...aff} onClick={() => track("tour", regionId)} style={{ color: "var(--navy)", fontWeight: 700 }}>
+            🎟 입장권·투어 검색 (클룩) ›
+          </a>
+        )}
+      </div>
     </>}</div>}
   </div>;
 }
@@ -168,7 +197,7 @@ export function SightsTab({ r }: { r: RegionResult }) {
       <div className="row-wrap" style={{ margin: "12px 0 10px" }}>
         {(["전체", ...concepts] as const).map((c) => <button key={c} type="button" className={`chip-btn ${filter === c ? "on" : ""}`} onClick={() => { setFilter(c); setShown(15); }}>{c}</button>)}
       </div>
-      <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} regionSearchName={r.region.searchName} />)}</div>
+      <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} regionSearchName={r.region.searchName} regionId={r.region.id} />)}</div>
       {list.length > shown && <button type="button" className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShown(shown + 15)}>더 보기 ({list.length - shown}곳)</button>}
       <p className="xs faint" style={{ marginTop: 10 }}>사진은 위키미디어 공용(작가·라이선스는 상세 보기)이고, 없는 곳은 색 블록으로 보여요. 등급은 AI 추정이에요. 이동시간은 거점에서 직선거리로 잡은 구간이라 실제와 달라요.</p>
     </>}

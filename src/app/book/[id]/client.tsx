@@ -133,17 +133,17 @@ export default function BookPage() {
         <Stay22HotelMap region={r.region} q={nextQuery} defaultOpen />
         <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>
       </section>
-      <details className="book-card book-extras">
-        <summary>현지 투어 · 공항 픽업 · 여행 eSIM 함께 준비하기</summary>
-        <div className="stack" style={{ gap: 8, marginTop: 12 }}>
+      <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 여행 eSIM">
+        <div className="row"><Icon name="sparkle" size={20} /><b style={{ fontSize: 17 }}>현지 투어 · 공항 픽업 · 여행 eSIM</b></div>
+        <div className="stack" style={{ gap: 8 }}>
           <div className="grid-2">
-            <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" target="_blank" rel="noopener noreferrer sponsored">클룩 투어 <Icon name="link" /></a>
-            <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" target="_blank" rel="noopener noreferrer sponsored">KKday <Icon name="link" /></a>
+            <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 투어 <Icon name="link" /></a>
+            <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} target="_blank" rel="noopener noreferrer sponsored">KKday <Icon name="link" /></a>
           </div>
-          <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" target="_blank" rel="noopener noreferrer sponsored">Welcome Pickups 공항 픽업 <Icon name="link" /></a>
-          <EsimoaBookingCard country={r.region.country} compact />
+          <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} target="_blank" rel="noopener noreferrer sponsored">Welcome Pickups 공항 픽업 <Icon name="link" /></a>
+          <EsimoaBookingCard country={r.region.country} regionId={id} compact />
         </div>
-      </details>
+      </section>
     </div>
     <p className="small muted" style={{ marginTop: 12 }}>현재 조건 일행 전체 예상 경비: {estimate.partyTotalKrw == null ? "미확인" : `약 ${Math.round(estimate.partyTotalKrw / 10000).toLocaleString()}만원`}</p>
     {estimate.totalKrw == null && estimate.partialPerTravelerKrw != null && <p className="small muted">1인 숙소·식비 소계 약 {Math.round(estimate.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 미포함</p>}

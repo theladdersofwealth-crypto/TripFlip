@@ -8,7 +8,7 @@ export const STATS_URL = "https://tripflip-stats.ohysky0127.workers.dev";
 export const VID_KEY = "tripflip:vid";
 export const NO_TRACK_KEY = "tripflip:no-track";
 
-export type StatStep = "visit" | "search" | "results" | "region" | "day" | "book" | "flight" | "hotel" | "save";
+export type StatStep = "visit" | "search" | "results" | "region" | "day" | "book" | "flight" | "hotel" | "tour" | "pickup" | "esim" | "save";
 
 /** 주소 → 퍼널 단계와 권역 id. 통계 대상이 아니면 null */
 export function stepForPath(path: string): { s: StatStep; r?: string } | null {
@@ -79,6 +79,9 @@ export function activityLabel(step: string, region: string, path: string, rName:
   if (step === "search") return "조건 넣고 추천 찾기";
   if (step === "flight") return `✈ 항공 예약 버튼 (${rName(region)})`;
   if (step === "hotel") return `🏨 숙소 예약 버튼 (${rName(region)})`;
+  if (step === "tour") return `🎟 투어·티켓 버튼 (${rName(region)})`;
+  if (step === "pickup") return `🚐 공항 픽업 버튼 (${rName(region)})`;
+  if (step === "esim") return `📶 여행 eSIM 버튼 (${rName(region)})`;
   if (step === "save") return `💾 내 여행에 저장 (${rName(region)})`;
   const p = path || "/";
   if (p === "/") return "첫 화면";

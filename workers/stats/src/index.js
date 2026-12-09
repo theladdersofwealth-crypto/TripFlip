@@ -380,7 +380,7 @@ export class Stats extends DurableObject {
         MAX(ts) AS last
       FROM log WHERE uid = ? AND day BETWEEN ? AND ? AND region != '' GROUP BY region ORDER BY views DESC, last DESC LIMIT 50`, uid, from, to);
     const daily = rows(`SELECT day, COUNT(CASE WHEN step = 'visit' THEN 1 END) AS visits FROM log WHERE uid = ? AND day BETWEEN ? AND ? GROUP BY day ORDER BY day DESC LIMIT 365`, uid, from, to);
-    const recent = rows(`SELECT ts, step, region, path FROM log WHERE uid = ? AND day BETWEEN ? AND ? AND step IN ('visit','search','flight','hotel','save') ORDER BY ts DESC LIMIT 150`, uid, from, to);
+    const recent = rows(`SELECT ts, step, region, path FROM log WHERE uid = ? AND day BETWEEN ? AND ? AND step IN ('visit','search','flight','hotel','tour','pickup','esim','save') ORDER BY ts DESC LIMIT 150`, uid, from, to);
     const devices = rows(`SELECT COUNT(*) AS c FROM devices WHERE uid = ?`, uid)[0]?.c ?? 0;
     const saved = rows(`SELECT data FROM plans WHERE uid = ? AND deleted = 0 ORDER BY updated DESC LIMIT 50`, uid).map((r) => { const p = JSON.parse(r.data); return { regionId: p.regionId, regionName: p.regionName, createdAt: p.createdAt, start: p.query?.startDate ?? null, end: p.query?.endDate ?? null }; });
     // No raw account identifier, OAuth credential or unverified email is sent to the browser.
@@ -425,13 +425,13 @@ export class Stats extends DurableObject {
     const funnelRows = rows(`SELECT step, COUNT(DISTINCT vid) AS c FROM hits WHERE vid NOT IN (SELECT vid FROM hidden_vids) AND day BETWEEN ? AND ? GROUP BY step`, from, to);
     const funnel = Object.fromEntries(STEPS.map((s) => [s, 0]));
     for (const r of funnelRows) funnel[r.step] = r.c;
-    funnel.outbound = rows(`SELECT COUNT(DISTINCT vid) AS c FROM hits WHERE vid NOT IN (SELECT vid FROM hidden_vids) AND day BETWEEN ? AND ? AND step IN ('flight','hotel')`, from, to)[0]?.c ?? 0;
+    funnel.outbound = rows(`SELECT COUNT(DISTINCT vid) AS c FROM hits WHERE vid NOT IN (SELECT vid FROM hidden_vids) AND day BETWEEN ? AND ? AND step IN ('flight','hotel','tour','pickup','esim')`, from, to)[0]?.c ?? 0;
 
     // 권역별: 상세 본 기기, 예약처 이동, 저장
-    const regionRows = rows(`SELECT region, step, COUNT(DISTINCT vid) AS c FROM hits WHERE vid NOT IN (SELECT vid FROM hidden_vids) AND day BETWEEN ? AND ? AND region != '' AND step IN ('region','book','flight','hotel','save') GROUP BY region, step`, from, to);
+    const regionRows = rows(`SELECT region, step, COUNT(DISTINCT vid) AS c FROM hits WHERE vid NOT IN (SELECT vid FROM hidden_vids) AND day BETWEEN ? AND ? AND region != '' AND step IN ('region','book','flight','hotel','tour','pickup','esim','save') GROUP BY region, step`, from, to);
     const regions = new Map();
     for (const r of regionRows) {
-      const x = regions.get(r.region) ?? { region: r.region, views: 0, book: 0, flight: 0, hotel: 0, save: 0 };
+      const x = regions.get(r.region) ?? { region: r.region, views: 0, book: 0, flight: 0, hotel: 0, tour: 0, pickup: 0, esim: 0, save: 0 };
       x[r.step === "region" ? "views" : r.step] = r.c;
       regions.set(r.region, x);
     }

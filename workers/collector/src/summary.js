@@ -36,7 +36,7 @@ export function mergeHotelAgg(agg, rows) {
   }
   return agg;
 }
-export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLabel = "") {
+export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLabel = "", fx = null) {
   const f = {};
   let snapshots = 0;
   for (const a of flightDays) {
@@ -78,6 +78,9 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
     (hotels[region] ??= []).push([Math.round(sum / n), n, key]); // 셋째 칸: 트립어드바이저 숙소 키(앱이 이름을 찾음)
   }
   for (const list of Object.values(hotels)) list.sort((a, b) => a[0] - b[0]);
+  const fxSummary = fx && typeof fx.krwPerUsd === "number" && Number.isFinite(fx.krwPerUsd) && fx.krwPerUsd > 500 && fx.krwPerUsd < 5000
+    ? { krwPerUsd: Math.round(fx.krwPerUsd * 10) / 10, observedAt: typeof fx.observedAt === "string" ? fx.observedAt : null, source: typeof fx.source === "string" ? fx.source : "ECB (Frankfurter)" }
+    : null;
   return {
     v: 2,
     flightMode: "nonstop",
@@ -88,6 +91,7 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
     days: { flight: flightDays.length, hotel: hotelDays.length },
     source: { flight: "Travelpayouts 인천발 직항 왕복 최저가(최근 48시간 검색 캐시), 도착도시·출발월별 수집 최저가 평균 또는 동일 범위 20표본 이상 10% 절사평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },
     counts: { flightSnapshots: snapshots, hotelBatches: batches },
+    ...(fxSummary ? { fx: fxSummary } : {}),
     flights, // 도착 도시코드 → { "YYYY-MM": [원, 표본수] }
     hotels, // 권역(시범 5곳은 NT·HK·OS·DN·PQ, 나머지는 권역 id) → [[USD, 표본수, 숙소 키]] 숙소별 평균, 싼 순. 숙소 목록은 수집 때 4.5점·후기 300개 이상만 담음
   };

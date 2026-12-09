@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { REGIONS_V1 } from "../src/data/regionsV1";
-import { liveFlightKrw, liveHotelPrices, setLiveSummary, staticFlightInfo } from "../src/lib/livePrices";
+import { currentKrwPerUsd, liveFlightKrw, liveHotelPrices, setLiveSummary, staticFlightInfo } from "../src/lib/livePrices";
+import { KRW_PER_USD } from "../src/data/worldPrices";
 import type { LiveSummary } from "../src/lib/livePrices";
 import { estimateTripCost, normalizeStayTier } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
@@ -132,4 +133,54 @@ test("동일 도착지·출발월 20표본부터 10%씩 절사하고 구캐시�
   const at = new Date("2026-11-28");
   assert.deepEqual(buildSummary([agg], [], at).flights.NHA["2027-01"], [300000, 20, "trim10"]);
   assert.deepEqual(buildSummary([agg, { snapshots: 1, dest: { NHA: { "2027-01": [301000, 1] } } }], [], at).flights.NHA["2027-01"], [715000, 21]);
+});
+
+test("수집 환율이 유효하면 동적으로 반영하고, 없거나 비정상이면 정적 환율로 폴백한다", () => {
+  try {
+    setLiveSummary(null);
+    assert.deepEqual(currentKrwPerUsd(), { rate: KRW_PER_USD, source: "static", observedAt: null });
+
+    const at = new Date("2026-12-09T00:00:00Z");
+    const built = buildSummary([], [], at, [], "", { krwPerUsd: 1385.64, observedAt: "2026-12-08", source: "ECB (Frankfurter)" });
+    assert.deepEqual(built.fx, { krwPerUsd: 1385.6, observedAt: "2026-12-08", source: "ECB (Frankfurter)" });
+
+    setLiveSummary({ ...built, hotels: { NT: [100, 100, 100, 100, 100].map((u) => [u, 2] as [number, number]) } });
+    assert.deepEqual(currentKrwPerUsd(), { rate: 1385.6, source: "live", observedAt: "2026-12-08" });
+    const costLive = estimateTripCost(NT, q);
+    assert.equal(costLive.priceSource.fx, "live");
+    assert.equal(costLive.priceSource.fxObservedAt, "2026-12-08");
+
+    // 비정상 환율(범위 밖)은 무시하고 정적 폴백
+    setLiveSummary({ ...built, fx: { krwPerUsd: 10, observedAt: "2026-12-08" } });
+    assert.equal(currentKrwPerUsd().rate, KRW_PER_USD);
+    assert.equal(currentKrwPerUsd().source, "static");
+  } finally {
+    setLiveSummary(null);
+  }
+});
+
+test("만 2세 미만 영아는 성인 100% 좌석·식비 추정에서 제외해 가족 예산 과대 산출을 방지한다", () => {
+  setLiveSummary(null);
+  const baseQ = { ...q, roomCount: 1 };
+  const coupleCost = estimateTripCost(NT, baseQ);
+  const withInfant = estimateTripCost(NT, {
+    ...baseQ,
+    members: [
+      { id: "a1", name: "본인", relationship: "self", age: 35, mobility: "standard", stroller: false, preferences: [] },
+      { id: "a2", name: "배우자", relationship: "spouse", age: 34, mobility: "standard", stroller: false, preferences: [] },
+      { id: "c1", name: "아기", relationship: "child", age: 1, mobility: "standard", stroller: true, preferences: [] },
+    ],
+  });
+  const withChild = estimateTripCost(NT, {
+    ...baseQ,
+    members: [
+      { id: "a1", name: "본인", relationship: "self", age: 35, mobility: "standard", stroller: false, preferences: [] },
+      { id: "a2", name: "배우자", relationship: "spouse", age: 34, mobility: "standard", stroller: false, preferences: [] },
+      { id: "c1", name: "초등", relationship: "child", age: 8, mobility: "standard", stroller: false, preferences: [] },
+    ],
+  });
+  assert.equal(withInfant.infantExcludedCount, 1);
+  assert.equal(withChild.infantExcludedCount, 0);
+  assert.equal(withInfant.partyTotalKrw, coupleCost.partyTotalKrw);
+  assert.ok(withChild.partyTotalKrw! > withInfant.partyTotalKrw!);
 });

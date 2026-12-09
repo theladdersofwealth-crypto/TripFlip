@@ -3,6 +3,7 @@
 // 오프라인이면 직항 확인 스냅샷과 기존 숙소 자료로 돌아간다.
 import { useEffect, useSyncExternalStore } from "react";
 import { WORLD_REGIONS } from "@/data/worldV1";
+import { KRW_PER_USD } from "@/data/worldPrices";
 import directFlightReference from "@/data/directFlightReference.json";
 
 export const SUMMARY_URL = "https://tripflip-collector.ohysky0127.workers.dev/summary";
@@ -20,6 +21,8 @@ export interface LiveSummary {
   hotels: Record<string, [number, number, string?][]>;
   v?: number;
   flightMode?: "nonstop";
+  /** 최근 수집한 원/달러 기준 환율(ECB Frankfurter). 없으면 앱 정적 환율로 폴백 */
+  fx?: { krwPerUsd: number; observedAt?: string | null; source?: string };
   /** 숙소 기준을 낮춘 권역 id와 그 기준 문구 */
   relaxed?: string[];
   relaxedRule?: string;
@@ -40,6 +43,15 @@ export function setLiveSummary(s: LiveSummary | null) {
 }
 export function liveSummary() {
   return live;
+}
+
+/** 최근 수집 환율이 유효하면 사용하고, 없으면 기존 정적 환율(KRW_PER_USD)로 폴백한다. */
+export function currentKrwPerUsd(): { rate: number; source: "live" | "static"; observedAt: string | null } {
+  const rate = live?.fx?.krwPerUsd;
+  if (typeof rate === "number" && Number.isFinite(rate) && rate > 500 && rate < 5000) {
+    return { rate, source: "live", observedAt: typeof live?.fx?.observedAt === "string" ? live.fx.observedAt : null };
+  }
+  return { rate: KRW_PER_USD, source: "static", observedAt: null };
 }
 
 // 공항 → 여행사 도시 코드 (scripts/build-world-prices.mjs 와 같은 표)

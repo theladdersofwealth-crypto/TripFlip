@@ -19,7 +19,8 @@ import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf,
 import type { MealStyle } from "@/services/planner";
 import { scoreRegions, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
-import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip } from "@/components/RegionTabs";
+import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip, isTicketPlace } from "@/components/RegionTabs";
+import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
 
@@ -175,7 +176,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
     setGuestPromptOpen(false);
     router.push("/account#transplant");
   };
-  const saveDirectToAccount = async () => {
+  const saveDirectToAccount = async (booked: { flight: boolean; hotel: boolean } = { flight: false, hotel: false }) => {
     if (savingAccount) return;
     const newPlan = {
       id: `${id}-${q.startDate}-${Date.now().toString(36)}`,
@@ -184,7 +185,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
       regionName: r.region.name,
       query: q,
       display: r.display,
-      booked: { flight: false, hotel: false },
+      booked,
       createdAt: new Date().toISOString(),
       board,
       prefs: loadPrefs(id),
@@ -248,7 +249,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <div className="row-wrap"><button type="button" className="btn btn-sm" onClick={() => confirm()}>이 조건으로 확정</button></div>
       </div>}
       <TabBar tab={tab} onTab={setTab} />
-      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} onGuestSave={isMember === false && !plan ? goTransplant : undefined} />}
+      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} onGuestSave={isMember === false && !plan ? goTransplant : undefined} onSaveDirect={isMember === true && !plan && !preview ? (booked) => void saveDirectToAccount(booked) : undefined} savingDirect={savingAccount} />}
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
@@ -352,6 +353,21 @@ function BoardInner({ regionId }: { regionId?: string }) {
                           cls={`board-cell v2-slot slot-${kind} ${c.lock ? "locked" : ""}`}
                           onClick={preview ? undefined : () => setPick({ di, slot: k })}
                         />
+                        {p && !c.cont && isTicketPlace(p) && (
+                          <div style={{ marginTop: 4, display: "flex", justifyContent: "flex-end" }}>
+                            <a
+                              href={klookSearchUrl(`${r.region.searchName} ${p.en || p.name}`)}
+                              target="_blank"
+                              rel="noopener noreferrer sponsored"
+                              data-usage-outbound="outbound"
+                              className="xs"
+                              style={{ color: "var(--navy)", fontWeight: 700, textDecoration: "none", padding: "2px 8px", borderRadius: 999, background: "var(--soft)" }}
+                              onClick={(e) => { e.stopPropagation(); track("tour", id); }}
+                            >
+                              🎟 입장권·투어 보기 (클룩) ›
+                            </a>
+                          </div>
+                        )}
                         {!isLast && nextP && (
                           <div className="tl-move-row">
                             <span className="tl-move-pill">이동 약 {travelMin(nextP)}분</span>

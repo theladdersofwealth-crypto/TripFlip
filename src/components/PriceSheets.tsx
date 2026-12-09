@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RegionV1 } from "@/data/regionsV1";
 import { HOTEL_KO } from "@/data/hotelKo";
-import { KRW_PER_USD } from "@/data/worldPrices";
-import { bestFlightReference, liveSummary, STATIC_FLIGHT_COLLECTED_AT } from "@/lib/livePrices";
+import { bestFlightReference, currentKrwPerUsd, liveSummary, STATIC_FLIGHT_COLLECTED_AT } from "@/lib/livePrices";
 import { loadFlightSamples } from "@/lib/flightSamples";
 import type { FlightSample } from "@/lib/flightSamples";
 import type { HotelPick } from "@/services/booking";
@@ -28,8 +27,9 @@ const hm = (min: number) => `${Math.floor(min / 60)}시간${min % 60 ? ` ${min %
 
 /** 추천 숙소 카드의 가격 줄: 최근 평균이 있으면 그 값, 없으면 10/31 가격대 */
 export function pickPrice(h: HotelPick): string {
-  if (h.nightUsd != null) return `최근 1박 약 ${man(h.nightUsd * KRW_PER_USD)}`;
-  if (h.lo != null && h.hi != null && h.lo > 0 && h.hi >= h.lo) return `1박 ${Math.round(h.lo * KRW_PER_USD / 10000)}~${Math.round(h.hi * KRW_PER_USD / 10000)}만원(10/31)`;
+  const fx = currentKrwPerUsd().rate;
+  if (h.nightUsd != null) return `최근 1박 약 ${man(h.nightUsd * fx)}`;
+  if (h.lo != null && h.hi != null && h.lo > 0 && h.hi >= h.lo) return `1박 ${Math.round(h.lo * fx / 10000)}~${Math.round(h.hi * fx / 10000)}만원(10/31)`;
   return "";
 }
 
@@ -103,6 +103,7 @@ export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; ti
   const info = HOTEL_KO[name];
   const ta = (hotel.key ?? info?.[1] ?? "").match(/^g(\d+)-d(\d+)$/);
   const priced = lo != null && hi != null && lo > 0 && hi >= lo;
+  const fx = currentKrwPerUsd().rate;
   const klookDetail = klookHotelStayUrl(name, q);
   const dates = shortSpan(q.startDate, q.endDate);
   return (
@@ -119,8 +120,8 @@ export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; ti
       {info && <span className="xs muted">{name}</span>}
       <dl className="info-grid">
         <dt>평점</dt><dd>{rating != null ? `★ ${rating} / 5 · 후기 ${reviews?.toLocaleString() ?? "미확인"}개 (트립어드바이저)` : "숙소 품질 기준 통과 (세부 평점 미확인)"}</dd>
-        {nightUsd != null && <><dt>최근 1박</dt><dd>약 {man(nightUsd * KRW_PER_USD)} (최근 2주 {samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
-        {priced && <><dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>약 {man(lo! * KRW_PER_USD)} ~ {man(hi! * KRW_PER_USD)}</dd></>}
+        {nightUsd != null && <><dt>최근 1박</dt><dd>약 {man(nightUsd * fx)} (최근 2주 {samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
+        {priced && <><dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>약 {man(lo! * fx)} ~ {man(hi! * fx)}</dd></>}
       </dl>
       <span className="xs faint">가격은 Xotelo(트립어드바이저 기반) 수집값이고 세금 포함 여부는 미확인이에요. 한글 이름은 영문을 읽는 대로 옮긴 것이라 공식 한글명과 다를 수 있어요.</span>
     </CenterModal>

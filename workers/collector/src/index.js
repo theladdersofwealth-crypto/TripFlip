@@ -55,9 +55,37 @@ async function collectFlights(env, now) {
   const key = `flight-prices/${ymd(now)}_${String(now.getUTCHours()).padStart(2, "0")}`;
   await env.DATA.put(key, JSON.stringify(result), { expirationTtl: TTL });
   await env.DATA.put("flight-latest-key", key); // 앱이 읽는 /flight-latest 가 목록 조회 없이 찾도록
+  await refreshFx(env, now);
   await addFlightAgg(env, now, result);
   await rebuildSummary(env, now);
   return key;
+}
+
+// ---------- 환율 (무료 ECB Frankfurter API, 하루 1회) ----------
+async function refreshFx(env, now) {
+  const today = ymd(now);
+  const cur = await getJson(env, "fx/latest");
+  if (cur && cur.fetchedDay === today && typeof cur.krwPerUsd === "number") return cur;
+  try {
+    const res = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return cur;
+    const body = await res.json().catch(() => null);
+    const rate = body?.rates?.KRW;
+    if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 500 || rate >= 5000) return cur;
+    const next = {
+      krwPerUsd: Math.round(rate * 10) / 10,
+      observedAt: typeof body?.date === "string" ? body.date : today,
+      fetchedDay: today,
+      source: "ECB (Frankfurter)",
+    };
+    await env.DATA.put("fx/latest", JSON.stringify(next), { expirationTtl: AGG_TTL });
+    return next;
+  } catch {
+    return cur;
+  }
 }
 
 // ---------- 평균가 (앱이 읽는 값) ----------
@@ -91,8 +119,9 @@ async function rebuildSummary(env, now) {
     if (raw && now.getTime() - Date.parse(raw.collectedAt) < SUMMARY_DAYS * 864e5) fd.push(mergeFlightAgg(null, raw));
   }
   const ext = await getJson(env, "hotels-ext");
+  const fx = await getJson(env, "fx/latest");
   const relaxed = Object.entries(ext?.regions ?? {}).filter(([, r]) => r.relaxed).map(([id]) => id);
-  await env.DATA.put("summary/latest", JSON.stringify(buildSummary(fd, hd, now, relaxed, RELAXED.label)));
+  await env.DATA.put("summary/latest", JSON.stringify(buildSummary(fd, hd, now, relaxed, RELAXED.label, fx)));
 }
 
 // ---------- 숙소 ----------

@@ -1,5 +1,5 @@
 // 순수 함수(테스트용으로 분리). Worker 전용 모듈을 쓰지 않는다.
-export const STEPS = ["visit", "search", "results", "region", "day", "book", "flight", "hotel", "save"];
+export const STEPS = ["visit", "search", "results", "region", "day", "book", "flight", "hotel", "tour", "pickup", "esim", "save"];
 export const KEEP_DAYS = 400;
 // 고정 허용 목록. 앱 TRAVEL_AREAS와 일치하는지 회귀 테스트로 확인한다.
 export const SEARCH_AREAS = ["east-asia", "southeast-asia", "south-asia", "central-asia", "middle-east", "western-europe", "southern-europe", "central-eastern-europe", "northern-europe", "north-america", "central-america", "south-america", "oceania", "africa"];

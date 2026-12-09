@@ -5,11 +5,11 @@ import { WORLD_PLACES, WORLD_REGIONS } from "@/data/worldV1";
 import { applyWikiBoost } from "@/data/wikiBoost";
 import { openDuring } from "@/data/seasonal";
 import { WORLD_WEATHER, WORLD_WEATHER_SOURCE } from "@/data/worldWeather";
-import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD, KRW_PER_USD } from "@/data/worldPrices";
+import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD } from "@/data/worldPrices";
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
 import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
-import { bestFlightReference, liveHotelPrices, liveSummary } from "@/lib/livePrices";
+import { bestFlightReference, currentKrwPerUsd, liveHotelPrices, liveSummary } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { applyCheckedPlaceCoordinates } from "@/data/checkedPlaceCoordinates";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
@@ -162,9 +162,11 @@ export interface RegionResult {
     nights: number;
     hotelNightUsd: number | null;
     foodPerDayUsd: number | null;
+    /** 만 2세 미만 영아 수 (좌석 항공권·성인 식비 추정에서 제외하고 별도 확인 안내) */
+    infantExcludedCount: number;
     budgetStatus: "unset" | "within" | "over" | "unknown";
-    /** 항공·숙소 가격이 최근 수집 평균(live)인지, 앱에 들어 있는 10/31 자료(static)인지 */
-    priceSource: { flight: "live" | "static"; hotel: "live" | "static"; updatedAt: string | null };
+    /** 항공·숙소·환율이 최근 수집값(live)인지, 앱 정적 자료(static)인지 */
+    priceSource: { flight: "live" | "static"; hotel: "live" | "static"; updatedAt: string | null; fx?: "live" | "static"; fxObservedAt?: string | null };
   };
 }
 
@@ -215,26 +217,37 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const q = normalizeParty(input);
   const key = PILOT_TWIN_OF[region.id] ?? region.id;
   const { rooms, estimated: roomEstimated } = roomEstimate(q);
-  const people = Math.max(1, membersOf(q).length);
+  const members = membersOf(q);
+  const people = Math.max(1, members.length);
+  // 만 2세 미만 영아는 성인 100% 좌석 운임·성인 식비로 곱하면 가족 예산이 과대 산출되므로 추정에서 제외하고 별도 확인 안내한다.
+  const infantExcludedCount = members.filter((m) => (m.age != null ? m.age < 2 : m.relationship === "child" && m.childBand === "영아")).length;
+  const farePeople = Math.max(1, people - infantExcludedCount);
   const days = tripDays(q.startDate, q.endDate);
   const nights = Math.max(0, days - 1);
   const hotelNightUsd = hotelPrice(key, q.stay);
   const level = regionalPriceLevel(region);
   const foodPerDayUsd = level == null ? null : Math.round(FOOD_USD_US * level * 10) / 10;
   const { info: flight, source } = bestFlightReference(key, q.startDate);
+  const fx = currentKrwPerUsd();
   const flightKrw = flight?.krw ?? null;
-  const priceSource = { flight: source, hotel: liveHotelPrices(key) ? "live" as const : "static" as const, updatedAt: liveSummary()?.updatedAt ?? null };
-  const usd = hotelNightUsd != null && foodPerDayUsd != null ? hotelNightUsd * rooms / people + foodPerDayUsd : null;
+  const priceSource = {
+    flight: source,
+    hotel: liveHotelPrices(key) ? "live" as const : "static" as const,
+    updatedAt: liveSummary()?.updatedAt ?? null,
+    fx: fx.source,
+    fxObservedAt: fx.observedAt,
+  };
+  const usd = hotelNightUsd != null && foodPerDayUsd != null ? hotelNightUsd * rooms / farePeople + foodPerDayUsd : null;
   const subtotal = hotelNightUsd != null && foodPerDayUsd != null && days >= 2
-    ? (hotelNightUsd * rooms * nights + foodPerDayUsd * people * days) * KRW_PER_USD : null;
-  const partialPerTravelerKrw = subtotal == null ? null : Math.round(subtotal / people);
+    ? (hotelNightUsd * rooms * nights + foodPerDayUsd * farePeople * days) * fx.rate : null;
+  const partialPerTravelerKrw = subtotal == null ? null : Math.round(subtotal / farePeople);
   const partyTotalKrw = subtotal != null && flight?.basis === "month"
-    ? Math.round(flight.krw * people + subtotal) : null;
-  const totalKrw = partyTotalKrw == null ? null : Math.round(partyTotalKrw / people);
+    ? Math.round(flight.krw * farePeople + subtotal) : null;
+  const totalKrw = partyTotalKrw == null ? null : Math.round(partyTotalKrw / farePeople);
   const budget = q.totalBudgetKrw != null && Number.isFinite(q.totalBudgetKrw) && q.totalBudgetKrw > 0 ? q.totalBudgetKrw : null;
   const budgetStatus = budget == null ? "unset" : partyTotalKrw == null ? "unknown" : partyTotalKrw <= budget ? "within" : "over";
   // 과거 가격대와 식비 가정의 합계. 수집값이 있어도 해당 날짜의 예약 견적은 아니다.
-  return { usd, flightKrw, flightBasis: flight?.basis ?? null, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, budgetStatus, priceSource };
+  return { usd, flightKrw, flightBasis: flight?.basis ?? null, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, infantExcludedCount, budgetStatus, priceSource };
 }
 
 /** 현지 물가는 권역별 총소비를 반영한 지역 물가 지수로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
@@ -437,6 +450,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
     }
     if (base.stay.budgetStatus === "unknown") base.flags.push("예상 총경비 미확인: 예산 안에 드는지 판단할 수 없어요");
+    if (base.stay.infantExcludedCount > 0) base.flags.push(`만 2세 미만 영아 ${base.stay.infantExcludedCount}명의 유아 항공 운임·이유식은 항공사·현지 기준에 따라 별도 확인이 필요해요`);
     base.flags.push("경비는 항공·숙박·식비 추정 합계이며 현지 교통·입장료·보험은 별도예요");
     // 비행 부담: 여행 기간 중 왕복 비행에 쓰는 시간 비율만큼 낮춘다 (형님 11/24, 짧은 일정에 장거리 1위 방지)
     const transit = flightHours != null ? Math.min(0.5, (flightHours * 2) / (tripDays(q.startDate, q.endDate) * 24)) : 0;
