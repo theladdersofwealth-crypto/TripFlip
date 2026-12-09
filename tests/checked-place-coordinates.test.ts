@@ -19,7 +19,7 @@ test("verified coordinate records match the original names and IDs", () => {
       const url = new URL(source);
       assert.equal(url.protocol, "https:", id);
       assert.ok([
-        "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
+        "whc.unesco.org", "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
         "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
         "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org",
       ].includes(url.hostname), id);
@@ -69,7 +69,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 10);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 12);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -218,5 +218,21 @@ test("Hong Kong and Nha Trang blank-pin backfill reaches the planner by existing
     const p = byId(id);
     assert.ok(p, id);
     assert.ok(p.lat == null && p.lon == null, id);
+  }
+});
+
+
+test("December 9 sheet pins reach the planner without duplicate place IDs", () => {
+  for (const id of ["aus-hobart-5","chi-lijiang-1","jap-aomori-2","jap-aomori-7","jap-kanazawa-2","jap-miyazaki-5","jap-toyama-5","jap-ishigaki-yoneko-yaki","ind-bintan-1","ind-labuanbajo-2","vie-hanoi-tc3","bhu-paro-2","ind-malang-tc1","mor-marrakech-11","uni-abudhabi-x14","cro-rovinj-1","gre-fira-tc2","ice-reykjavik-9","nor-bergen-7","spa-sansebastian-3","uni-edinburgh-x9","chi-torresdelpaine-1","cos-sanjos-x10","per-cusco-13","uni-sedona-4","new-tekapo-4","jap-kanazawa-5","jap-nagasaki-4","tha-chiangmai-tc2","tha-chiangmai-three-kings-monument"]) {
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+  }
+  for (const id of ["cro-rovinj-1", "jap-toyama-5", "nor-bergen-7"]) {
+    assert.equal(CHECKED_PLACE_COORDINATES[id][5], "입구", id);
+  }
+  for (const id of ["arg-iguazu-3", "cze-eskkrumlov-x11", "mad-morondava-3"]) {
+    assert.equal(CHECKED_PLACE_COORDINATES[id], undefined, id);
   }
 });

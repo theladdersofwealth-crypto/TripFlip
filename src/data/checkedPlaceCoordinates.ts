@@ -1,12 +1,43 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Public-source coordinate checks through 2026-12-08 KST. See docs/sight-coordinates.md.
+// Public-source coordinate checks through 2026-12-09 KST. See docs/sight-coordinates.md.
 // Source and optional version are provenance, not visitor entrance verification.
-// These are place or representative pins, not verified entrances.
+// Scope distinguishes a place, representative point, and checked visitor access point.
 // Keep original IDs and prefer complete existing coordinates.
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-09: blank pins from the daily sheet, independently checked.
+  "aus-hobart-5": ["aus-hobart","와인글라스 베이",-42.1556,148.332,"Q15639353","대표점","2572774405"],
+  "chi-lijiang-1": ["chi-lijiang","리장 고성",26.875,100.2333333,"https://whc.unesco.org/en/list/811/maps/","대표점"],
+  "jap-aomori-2": ["jap-aomori","도와다호",40.4666667,140.8666667,"Q1196132","대표점","2575921073"],
+  "jap-aomori-7": ["jap-aomori","아오모리 현립미술관",40.8073,140.701,"Q11662266","장소","2487137460"],
+  "jap-kanazawa-2": ["jap-kanazawa","히가시차야가이",36.572453,136.667164,"Q5897562","대표점","2257032235"],
+  "jap-miyazaki-5": ["jap-miyazaki","선멧세 니치난",31.661207,131.458542,"https://en.wikivoyage.org/w/index.php?title=Nichinan&oldid=5239127","장소","5239127"],
+  "jap-toyama-5": ["jap-toyama","구로베 협곡 토롯코 열차",36.815,137.586,"Q7882346","입구","2570942393"],
+  "jap-ishigaki-yoneko-yaki": ["jap-ishigaki","요네코야키 공예센터",24.453251,124.187121,"https://en.wikivoyage.org/w/index.php?title=Ishigaki&oldid=5430263","장소","5430263"],
+  "ind-bintan-1": ["ind-bintan","트레저 베이 크리스털 라군",1.1595,104.3304,"https://en.wikivoyage.org/w/index.php?title=Bintan_Resorts&oldid=5395174","대표점","5395174"],
+  "ind-labuanbajo-2": ["ind-labuanbajo","파다르 섬",-8.6563889,119.5719417,"Q1134717","대표점","2575183706"],
+  "vie-hanoi-tc3": ["vie-hanoi","서호(떠이호)",21.055,105.82,"Q1187394","대표점","2576231173"],
+  "bhu-paro-2": ["bhu-paro","린풍 종",27.42667,89.42333,"Q59330112","장소","2579472644"],
+  "ind-malang-tc1": ["ind-malang","사바나 초원·텔레토비 언덕",-7.974373,112.955689,"https://en.wikivoyage.org/w/index.php?title=Bromo-Tengger-Semeru_National_Park&oldid=5434197","대표점","5434197"],
+  "mor-marrakech-11": ["mor-marrakech","아이트 벤 하두",31.04722,-7.12889,"https://whc.unesco.org/en/list/444/maps/","대표점"],
+  "uni-abudhabi-x14": ["uni-abudhabi","아부다비 코니쉬 해변",24.476525,54.34326,"https://en.wikivoyage.org/w/index.php?title=Abu_Dhabi&oldid=5450747","대표점","5450747"],
+  "cro-rovinj-1": ["cro-rovinj","로빈 구시가",45.08216,13.6342,"Q4850182","입구","2064626124"],
+  "gre-fira-tc2": ["gre-fira","산토리니 케이블카",36.4196,25.429,"Q7420597","대표점","2010165262"],
+  "ice-reykjavik-9": ["ice-reykjavik","레이니스파라 검은 모래 해변",63.4049383,-19.0640092,"Q115641739","대표점","2506302829"],
+  "nor-bergen-7": ["nor-bergen","플롬 산악열차",60.86282,7.11369,"Q3096451","입구","2569819603"],
+  "spa-sansebastian-3": ["spa-sansebastian","몬테 이겔도",43.3213944,-2.0095306,"Q12259436","대표점","2571434346"],
+  "uni-edinburgh-x9": ["uni-edinburgh","스카치 위스키 익스피리언스",55.9488,-3.19575,"Q4526278","장소","2575516572"],
+  "chi-torresdelpaine-1": ["chi-torresdelpaine","토레스 델 파이네 국립공원",-50.9830556,-72.9663889,"Q901646","대표점","2573511181"],
+  "cos-sanjos-x10": ["cos-sanjos","타바콘 온천",10.488,-84.7224,"Q7672857","장소","2156276525"],
+  "per-cusco-13": ["per-cusco","12각 돌",-13.5161111,-71.9763889,"Q16618903","장소","2471451282"],
+  "uni-sedona-4": ["uni-sedona","앤털로프 캐니언",36.857778,-111.372222,"Q308926","대표점","2513534757"],
+  "new-tekapo-4": ["new-tekapo","테카포 스프링스",-43.99474,170.46084,"https://en.wikivoyage.org/w/index.php?title=Lake_Tekapo&oldid=5433309","장소","5433309"],
+  "jap-kanazawa-5": ["jap-kanazawa","오미초 시장",36.571659,136.655997,"https://en.wikivoyage.org/w/index.php?title=Kanazawa&oldid=5436241","대표점","5436241"],
+  "jap-nagasaki-4": ["jap-nagasaki","평화공원",32.77558,129.86312,"Q93490","대표점","2520438293"],
+  "tha-chiangmai-tc2": ["tha-chiangmai","타패 게이트",18.787753,98.993236,"Q13016585","장소","2567109465"],
+  "tha-chiangmai-three-kings-monument": ["tha-chiangmai","삼왕 동상",18.7902164,98.9873582,"Q13017454","장소","2462518262"],
   // 2026-12-08: Hong Kong and Nha Trang blank pins; scope and provenance in docs/sight-coordinates.md.
   "HK-tc3": ["HK","난리안 가든·치린 수도원",22.3391667,114.205,"Q3531719","대표점","2549468863"],
   "HK-tc4": ["HK","익청빌딩",22.28423,114.21231,"Q16888858","장소","2510561086"],
@@ -588,6 +619,8 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"jap-ishigaki-yoneko-yaki","region":"jap-ishigaki","name":"요네코야키 공예센터","en":"Yoneko Yaki Kobo Shisa Farm","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"이시가키의 시사 조형물 공방과 야외 전시장."},
+  {"id":"tha-chiangmai-three-kings-monument","region":"tha-chiangmai","name":"삼왕 동상","en":"Three Kings Monument","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"치앙마이 구시가지의 삼왕 기념 동상."},
   {"id":"aus-adelaide-chinatown","region":"aus-adelaide","name":"애들레이드 차이나타운","en":"Chinatown Adelaide","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"차이나타운 구역 대표점."},
   {"id":"aus-adelaide-magill-estate","region":"aus-adelaide","name":"펜폴즈 매길 에스테이트","en":"Penfolds Magill Estate","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"와이너리 부지 대표점. 시음·입장 조건은 운영사에서 확인."},
   {"id":"gre-mykonos-ano-mera","region":"gre-mykonos","name":"아노 메라 마을","en":"Ano Mera","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"마을 대표점. 주차장이나 입구는 아니에요."},

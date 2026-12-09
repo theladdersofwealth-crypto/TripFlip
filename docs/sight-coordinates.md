@@ -22,3 +22,11 @@
 - 나트랑 일부는 [Wikivoyage 기여자, Nha Trang, 리비전 5445840](https://en.wikivoyage.org/w/index.php?title=Nha_Trang&oldid=5445840)의 위치 표시 좌표만 발췌했다. 이 발췌분은 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)이며 설명문·사진·상업 정보는 포함하지 않았다.
 - 스타페리는 **침사추이 탑승 선착장**, 미드레벨·소호는 **미드레벨 에스컬레이터**, 난리안 가든·치린 수도원은 **난리안 가든**, 옹핑은 **옹핑 빌리지**를 기준으로 한다. 오션파크 테마파크 대표점은 정문이나 메리어트 호텔 위치와 다르다. 메리어트는 기존 숙소 목록에 있으며 그 목록에는 지도 좌표 필드가 없다.
 - 반영 보류: 사이쿵 지질공원은 개별 방문 지점 미지정, 팀호완은 지점 미확인, 콜로안은 별도 마카오 위치다. 남끄엉 사막, 라이트하우스 비치클럽, 안탐 마사지, 센 스파, 빈컴 플라자 레탄똔은 재사용 가능한 좌표와 정확한 장소를 함께 확인한 근거가 아직 부족하다.
+
+## 2026-12-09 일일 검수표 대조
+
+- 시트 검수 283행: 기존 좌표 유지 163행(동일 명소의 표기 차이 3건 포함), 좌표 미확인 43행, 새 좌표 반영 30행(기존 ID 28곳과 신규 2곳), 추가 검수 보류 47행. 기존 좌표는 덮어쓰지 않았다. 앱에서 새로 추가한 명소는 이시가키 요네코야키 공예센터와 치앙마이 삼왕 동상이다.
+- Wikidata는 구조화 좌표(CC0)와 리비전만 사용했다. UNESCO 지도에서 리장 고성은 다옌 구시가 811-001, 아이트 벤 하두는 유산 444의 공표 대표 좌표만 사용했다. 지도 이미지·설명은 복사하지 않았다.
+- 공식 [구로베 협곡 철도](https://www.kurotetu.co.jp/en/timetable/)와 [Bane NOR](https://www.banenor.no/en/traffic-and-travel/railway-stations/-f-/flam/)으로 각각 우나즈키·플롬 탑승역을 확인했고, [로빈 관광청](https://www.rovinj-tourism.com/en/dostoprimecatelinosti-i-meroprirtir/kultura-i-iskusstvo/1396)에서 발비 아치의 구시가 진입 위치를 확인했다. 몬테 이겔도는 마을 대신 산 위 놀이공원을 대표점으로 삼았다. 도와다호·레이니스파라 해변·앤털로프 캐니언 등은 진입로가 아닌 지형 대표점이다.
+- Wikivoyage 기여자([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))의 고정 리비전에서 좌표만 발췌: [선멧세 니치난](https://en.wikivoyage.org/w/index.php?title=Nichinan&oldid=5239127), [요네코야키 공예센터](https://en.wikivoyage.org/w/index.php?title=Ishigaki&oldid=5430263), [트레저 베이 크리스털 라군](https://en.wikivoyage.org/w/index.php?title=Bintan_Resorts&oldid=5395174), [사바나 초원·텔레토비 언덕](https://en.wikivoyage.org/w/index.php?title=Bromo-Tengger-Semeru_National_Park&oldid=5434197), [아부다비 코니쉬 해변](https://en.wikivoyage.org/w/index.php?title=Abu_Dhabi&oldid=5450747), [테카포 스프링스](https://en.wikivoyage.org/w/index.php?title=Lake_Tekapo&oldid=5433309), [오미초 시장](https://en.wikivoyage.org/w/index.php?title=Kanazawa&oldid=5436241). 앱의 데이터 출처에도 표시한다.
+- 이과수 브라질 쪽 전망로와 스보르노스티 광장은 국립공원·기념비 좌표만으로 채우지 않았다. 키린디 숲은 모론다바 시내 좌표와 구분했다. 출처가 사진 반경이나 다른 시설뿐인 행은 보류했다.
