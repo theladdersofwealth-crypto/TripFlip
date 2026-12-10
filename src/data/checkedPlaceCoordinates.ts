@@ -1,12 +1,22 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Public-source coordinate checks through 2026-12-09 KST. See docs/sight-coordinates.md.
+// Public-source coordinate checks through 2026-12-10 KST. See docs/sight-coordinates.md.
 // Source and optional version are provenance, not visitor entrance verification.
 // Scope distinguishes a place, representative point, and checked visitor access point.
 // Keep original IDs and prefer complete existing coordinates.
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-10: verified blank pins and a new representative viewpoint.
+  "mon-gobi-2": ["mon-gobi","홍고린 엘스 모래언덕",43.769111,102.322583,"https://commons.wikimedia.org/wiki/File:Khongoryn_Els_04.jpg","대표점","1302760880"],
+  "gre-corfu-kanoni-viewpoint": ["gre-corfu","카노니 전망대",39.591736,19.916883,"https://commons.wikimedia.org/wiki/File:Islet_of_Pontikonisi_and_Vlacherna_Monastery_-_Corfu_-_Ionian_Islands_-_Greece_-_4_Sept._2012.jpg","대표점","1168236841"],
+  "mor-marrakech-4": ["mor-marrakech","쿠투비아 모스크",31.624124,-7.993541,"Q1137533","장소","2578980474"],
+  "mor-marrakech-15": ["mor-marrakech","YSL 박물관",31.642788,-8.003141,"Q30727522","장소","2550112187"],
+  "qat-doha-1": ["qat-doha","수크 와키프",25.287384,51.533206,"Q4117959","대표점","2548195910"],
+  "qat-doha-3": ["qat-doha","이슬람 예술 박물관",25.295019,51.539265,"Q1148353","장소","2574186746"],
+  "qat-doha-4": ["qat-doha","카타라 문화마을",25.360326,51.526363,"Q6375126","대표점","2439567976"],
+  "qat-doha-5": ["qat-doha","더 펄 카타르",25.368611,51.551583,"Q682615","대표점","2555316165"],
+  "qat-doha-7": ["qat-doha","도하 코니시",25.291389,51.537222,"Q1234812","대표점","2538918891"],
   // 2026-12-09: blank pins from the daily sheet, independently checked.
   "aus-hobart-5": ["aus-hobart","와인글라스 베이",-42.1556,148.332,"Q15639353","대표점","2572774405"],
   "chi-lijiang-1": ["chi-lijiang","리장 고성",26.875,100.2333333,"https://whc.unesco.org/en/list/811/maps/","대표점"],
@@ -270,7 +280,6 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "pol-gdansk-5": ["pol-gdansk","말보르크 성",54.039722,19.027778,"Q71279"],
   "pol-krakow-2": ["pol-krakow","바벨 성",50.0544,19.9366,"Q18820"],
   "pol-krakow-3": ["pol-krakow","비엘리치카 소금광산",49.983056,20.055556,"Q454019"],
-  "qat-doha-1": ["qat-doha","수크 와키프",25.286561,51.536289,"Q108463896"],
   "rom-brasov-4": ["rom-brasov","펠레슈 성",45.359722,25.542778,"Q917702"],
   "rom-brasov-tc1": ["rom-brasov","시나이아 수도원",45.355334,25.54962,"Q2914909"],
   "ser-belgrade-tc2": ["ser-belgrade","스카다리야 거리",44.8178,20.4643,"Q1264635"],
@@ -619,6 +628,7 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"gre-corfu-kanoni-viewpoint","region":"gre-corfu","name":"카노니 전망대","en":"Kanoni Viewpoint","concepts":["관광"],"tags":["전망대","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"블라헤르나 수도원과 폰티코니시를 바라보는 카노니 조망 구역 대표점."},
   {"id":"jap-ishigaki-yoneko-yaki","region":"jap-ishigaki","name":"요네코야키 공예센터","en":"Yoneko Yaki Kobo Shisa Farm","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"이시가키의 시사 조형물 공방과 야외 전시장."},
   {"id":"tha-chiangmai-three-kings-monument","region":"tha-chiangmai","name":"삼왕 동상","en":"Three Kings Monument","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"치앙마이 구시가지의 삼왕 기념 동상."},
   {"id":"aus-adelaide-chinatown","region":"aus-adelaide","name":"애들레이드 차이나타운","en":"Chinatown Adelaide","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"차이나타운 구역 대표점."},

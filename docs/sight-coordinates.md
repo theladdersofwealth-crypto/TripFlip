@@ -30,3 +30,10 @@
 - 공식 [구로베 협곡 철도](https://www.kurotetu.co.jp/en/timetable/)와 [Bane NOR](https://www.banenor.no/en/traffic-and-travel/railway-stations/-f-/flam/)으로 각각 우나즈키·플롬 탑승역을 확인했고, [로빈 관광청](https://www.rovinj-tourism.com/en/dostoprimecatelinosti-i-meroprirtir/kultura-i-iskusstvo/1396)에서 발비 아치의 구시가 진입 위치를 확인했다. 몬테 이겔도는 마을 대신 산 위 놀이공원을 대표점으로 삼았다. 도와다호·레이니스파라 해변·앤털로프 캐니언 등은 진입로가 아닌 지형 대표점이다.
 - Wikivoyage 기여자([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))의 고정 리비전에서 좌표만 발췌: [선멧세 니치난](https://en.wikivoyage.org/w/index.php?title=Nichinan&oldid=5239127), [요네코야키 공예센터](https://en.wikivoyage.org/w/index.php?title=Ishigaki&oldid=5430263), [트레저 베이 크리스털 라군](https://en.wikivoyage.org/w/index.php?title=Bintan_Resorts&oldid=5395174), [사바나 초원·텔레토비 언덕](https://en.wikivoyage.org/w/index.php?title=Bromo-Tengger-Semeru_National_Park&oldid=5434197), [아부다비 코니쉬 해변](https://en.wikivoyage.org/w/index.php?title=Abu_Dhabi&oldid=5450747), [테카포 스프링스](https://en.wikivoyage.org/w/index.php?title=Lake_Tekapo&oldid=5433309), [오미초 시장](https://en.wikivoyage.org/w/index.php?title=Kanazawa&oldid=5436241). 앱의 데이터 출처에도 표시한다.
 - 이과수 브라질 쪽 전망로와 스보르노스티 광장은 국립공원·기념비 좌표만으로 채우지 않았다. 키린디 숲은 모론다바 시내 좌표와 구분했다. 출처가 사진 반경이나 다른 시설뿐인 행은 보류했다.
+
+## 2026-12-10 일일 검수표 대조
+
+- 30건 대조: 기존 명소 7곳의 빈 좌표를 보강(고비 1, 마라케시 2, 도하 4)하고 코르푸 카노니 전망대 1곳을 신규 등록했다. 시트의 신규 후보 20건은 앱에 이미 등록된 장소였다. 그중 수크 와키프는 시장이 아닌 동명 지하철역(Q108463896)을 가리키던 핀을 시장(Q4117959) 대표점으로 정정했다. 젤베는 좌표가 있는 같은 유적이 별도 이름으로 이미 등록되어 중복 핀을 추가하지 않았다.
+- 차강 소브라가와 스네이크 아일랜드는 기존 검증 핀을 유지했다. 시트에서 미확인인 6건은 새로 반영하거나 기존 핀을 삭제하지 않았다.
+- 마라케시·도하: Wikidata P625(CC0)와 조회 리비전 사용. 도하 코니시는 산책로 대표점이며 입구가 아니다.
+- Wikimedia Commons 파일에서 촬영 좌표만 사용: [홍고린 엘스](102.322583) Bernard Gagnon ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), [카노니](19.916883) Jean-François Gornet ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). 둘 다 출입구가 아닌 조망 구역 대표점이다. 사진은 복사하지 않았다.
