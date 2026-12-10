@@ -21,9 +21,13 @@ test("verified coordinate records match the original names and IDs", () => {
       assert.ok([
         "whc.unesco.org", "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
         "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
-        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org",
+        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org", "commons.wikimedia.org",
       ].includes(url.hostname), id);
       if (url.hostname === "www.openstreetmap.org") assert.match(revision ?? "", /^v[1-9]\d*$/, id);
+      if (url.hostname === "commons.wikimedia.org") {
+        assert.ok(url.pathname.startsWith("/wiki/File:"), id);
+        assert.match(revision ?? "", /^[1-9]\d*$/, id);
+      }
       if (url.hostname === "en.wikivoyage.org") {
         assert.match(revision ?? "", /^[1-9]\d*$/, id);
         assert.equal(url.searchParams.get("oldid"), revision, id);
@@ -69,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 12);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 13);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -235,4 +239,20 @@ test("December 9 sheet pins reach the planner without duplicate place IDs", () =
   for (const id of ["arg-iguazu-3", "cze-eskkrumlov-x11", "mad-morondava-3"]) {
     assert.equal(CHECKED_PLACE_COORDINATES[id], undefined, id);
   }
+});
+
+test("December 10 review pins reach the planner without duplicate IDs or replacing checked coordinates", () => {
+  for (const id of ["mon-gobi-2","gre-corfu-kanoni-viewpoint","mor-marrakech-1","mor-marrakech-2","mor-marrakech-3","mor-marrakech-4","mor-marrakech-15","qat-doha-1","qat-doha-3","qat-doha-4","qat-doha-5","qat-doha-7"]) {
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.deepEqual([byId("mon-gobi-4")?.lat, byId("mon-gobi-4")?.lon], [44.577315, 105.719234]);
+  assert.deepEqual([byId("phi-elnido-x8")?.lat, byId("phi-elnido-x8")?.lon], [11.09529, 119.340963]);
+  assert.deepEqual([byId("qat-doha-1")?.lat, byId("qat-doha-1")?.lon], [25.287384, 51.533206]);
+  assert.deepEqual([byId("mor-marrakech-2")?.lat, byId("mor-marrakech-2")?.lon], [31.641389, -8.002778]);
+  assert.equal(CHECKED_PLACE_COORDINATES["tur-greme-x18"], undefined);
+  assert.equal(CHECKED_PLACE_COORDINATES["gre-corfu-kanoni-viewpoint"][5], "대표점");
 });

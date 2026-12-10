@@ -26,6 +26,7 @@ export default function DataStatusPage() {
       <p className="small muted">상호와 기재된 주소·좌표를 원문에서 확인했어요. 영업 여부·가격·가족 편의시설은 미확인이며, 음식 종류는 설명에 따른 분류예요.</p>
       <div className="row-wrap">{[{ id: "NT", name: "나트랑" }, { id: "DN", name: "다낭" }, { id: "PQ", name: "푸꾸옥" }, { id: "HK", name: "홍콩" }, { id: "OS", name: "오사카" }].map((r) => <span className="chip" key={r.id}>{r.name} {DINING_CATALOG.places.filter((p) => p.region === r.id).length}곳</span>)}</div>
       <p className="xs muted">좌표가 있는 후보만 자동 동선 추천에 사용해요. 주소만 있는 후보는 위치 확인이 필요하다고 표시합니다.</p>
+      <p className="xs">Wikimedia Commons 촬영 좌표만 발췌: <a href="102.322583">홍고린 엘스 (Bernard Gagnon)</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> / <a href="19.916883">카노니 (Jean-François Gornet)</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>.</p>
       <p className="xs"><a href="/dining/catalog.json" target="_blank" rel="noopener noreferrer">식당 자료와 출처 내려받기</a> · Wikivoyage contributors · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
     </section>
     <div className="stack" style={{ marginTop: 16 }}>{regions.map((region) => <section className="card stack" key={region.id}>
