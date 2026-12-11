@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 13);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 20);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -255,4 +255,17 @@ test("December 10 review pins reach the planner without duplicate IDs or replaci
   assert.deepEqual([byId("mor-marrakech-2")?.lat, byId("mor-marrakech-2")?.lon], [31.641389, -8.002778]);
   assert.equal(CHECKED_PLACE_COORDINATES["tur-greme-x18"], undefined);
   assert.equal(CHECKED_PLACE_COORDINATES["gre-corfu-kanoni-viewpoint"][5], "대표점");
+});
+
+test("December 11 review reaches the planner without overwriting existing pins", () => {
+  for (const id of ["chi-kunming-tc1","ind-bintan-3","lao-vangvieng-x10","kaz-almaty-tc1","spa-valencia-1","spa-valencia-3","spa-valencia-8","cro-split-x8","aus-adelaide-kangaroo-island-wildlife-park","bel-brussels-town-hall","bel-brussels-royal-fine-arts-museums","bel-brussels-magritte-museum","spa-valencia-el-micalet","cro-split-jupiter-temple","cro-split-palace-cellars"]) {
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.deepEqual([byId("cro-split-518")?.lat, byId("cro-split-518")?.lon], [43.50806, 16.43833]);
+  assert.equal(CHECKED_PLACE_COORDINATES["chi-zhangjiajie-x18"][6], "v5");
+  for (const id of ["aus-adelaide-kangaroo-island-wildlife-park","bel-brussels-town-hall","bel-brussels-royal-fine-arts-museums","bel-brussels-magritte-museum","spa-valencia-el-micalet","cro-split-jupiter-temple","cro-split-palace-cellars"]) assert.equal(byId(id)?.grade, null, id);
 });

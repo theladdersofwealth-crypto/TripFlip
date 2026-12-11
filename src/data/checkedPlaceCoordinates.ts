@@ -1,12 +1,28 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Public-source coordinate checks through 2026-12-10 KST. See docs/sight-coordinates.md.
+// Public-source coordinate checks through 2026-12-11 KST. See docs/sight-coordinates.md.
 // Source and optional version are provenance, not visitor entrance verification.
 // Scope distinguishes a place, representative point, and checked visitor access point.
 // Keep original IDs and prefer complete existing coordinates.
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-11: reviewed positions from public sources.
+  "chi-kunming-tc1": ["chi-kunming","구향동굴",25.068701,103.381417,"https://www.openstreetmap.org/way/762393800","대표점","v4"],
+  "ind-bintan-3": ["ind-bintan","빈탄 사막(구룬 파시르)",1.008125,104.321639,"https://www.openstreetmap.org/node/11311370469","대표점","v2"],
+  "lao-vangvieng-x10": ["lao-vangvieng","방비엥 워킹 스트리트(여행자 거리)",18.923548,102.448431,"https://www.openstreetmap.org/node/6267204185","대표점","v2"],
+  "kaz-almaty-tc1": ["kaz-almaty","블랙 캐니언",43.246992,78.897722,"https://www.openstreetmap.org/node/1328316042","대표점","v15"],
+  "spa-valencia-1": ["spa-valencia","예술과학 도시",39.454528,-0.350364,"Q239935","대표점","2566368725"],
+  "spa-valencia-3": ["spa-valencia","발렌시아 중앙시장",39.473503,-0.378942,"Q2197068","장소","2573130432"],
+  "spa-valencia-8": ["spa-valencia","알부페라 자연공원",39.331667,-0.352222,"Q84165268","대표점","2575223560"],
+  "cro-split-x8": ["cro-split","그레고리우스 닌 동상",43.509424,16.440811,"Q31843497","장소","2572133230"],
+  "aus-adelaide-kangaroo-island-wildlife-park": ["aus-adelaide","캥거루 아일랜드 야생동물 공원",-35.923404,137.304783,"https://www.openstreetmap.org/node/12979421394","장소","v1"],
+  "bel-brussels-town-hall": ["bel-brussels","브뤼셀 시청사",50.846389,4.351667,"Q1255327","장소","2572793844"],
+  "bel-brussels-royal-fine-arts-museums": ["bel-brussels","벨기에 왕립 미술관",50.84168,4.358238,"Q377500","대표점","2575543298"],
+  "bel-brussels-magritte-museum": ["bel-brussels","르네 마그리트 미술관",50.842418,4.358796,"Q943581","장소","2578091832"],
+  "spa-valencia-el-micalet": ["spa-valencia","미겔레테 탑",39.474969,-0.375497,"Q2975344","장소","2562919634"],
+  "cro-split-jupiter-temple": ["cro-split","주피터 신전",43.508341,16.439568,"Q4501094","장소","2510465971"],
+  "cro-split-palace-cellars": ["cro-split","디오클레티아누스 궁전 지하궁전",43.507579,16.439785,"https://www.openstreetmap.org/node/8857605118","장소","v4"],
   // 2026-12-10: verified blank pins and a new representative viewpoint.
   "mon-gobi-2": ["mon-gobi","홍고린 엘스 모래언덕",43.769111,102.322583,"https://commons.wikimedia.org/wiki/File:Khongoryn_Els_04.jpg","대표점","1302760880"],
   "gre-corfu-kanoni-viewpoint": ["gre-corfu","카노니 전망대",39.591736,19.916883,"https://commons.wikimedia.org/wiki/File:Islet_of_Pontikonisi_and_Vlacherna_Monastery_-_Corfu_-_Ionian_Islands_-_Greece_-_4_Sept._2012.jpg","대표점","1168236841"],
@@ -628,6 +644,13 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"aus-adelaide-kangaroo-island-wildlife-park","region":"aus-adelaide","name":"캥거루 아일랜드 야생동물 공원","en":"Kangaroo Island Wildlife Park","concepts":["관광"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사우스 코스트 로드의 현 시설 위치."},
+  {"id":"bel-brussels-town-hall","region":"bel-brussels","name":"브뤼셀 시청사","en":"Brussels Town Hall","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"bel-brussels-royal-fine-arts-museums","region":"bel-brussels","name":"벨기에 왕립 미술관","en":"Royal Museums of Fine Arts of Belgium","concepts":["관광"],"tags":["박물관","역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"미술관 단지 대표점. 개별 전시관 출입구는 별도."},
+  {"id":"bel-brussels-magritte-museum","region":"bel-brussels","name":"르네 마그리트 미술관","en":"Magritte Museum","concepts":["관광"],"tags":["박물관","역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"왕립 미술관 소속의 별도 전시관."},
+  {"id":"spa-valencia-el-micalet","region":"spa-valencia","name":"미겔레테 탑","en":"El Micalet","concepts":["관광"],"tags":["역사·문화","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"cro-split-jupiter-temple","region":"cro-split","name":"주피터 신전","en":"Temple of Jupiter, Split","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"cro-split-palace-cellars","region":"cro-split","name":"디오클레티아누스 궁전 지하궁전","en":"Cellars of Diocletian's Palace","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"gre-corfu-kanoni-viewpoint","region":"gre-corfu","name":"카노니 전망대","en":"Kanoni Viewpoint","concepts":["관광"],"tags":["전망대","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"블라헤르나 수도원과 폰티코니시를 바라보는 카노니 조망 구역 대표점."},
   {"id":"jap-ishigaki-yoneko-yaki","region":"jap-ishigaki","name":"요네코야키 공예센터","en":"Yoneko Yaki Kobo Shisa Farm","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"이시가키의 시사 조형물 공방과 야외 전시장."},
   {"id":"tha-chiangmai-three-kings-monument","region":"tha-chiangmai","name":"삼왕 동상","en":"Three Kings Monument","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"치앙마이 구시가지의 삼왕 기념 동상."},
