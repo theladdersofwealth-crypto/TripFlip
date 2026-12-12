@@ -43,3 +43,9 @@
 - 30건 대조: 기존 명소 8곳의 빈 좌표를 채우고 신규 명소 7곳을 추가했다. 이미 좌표가 있는 11건은 유지하고, 맨자리테 섬·탄르엉 사원·노꾸에강·루나 캐니언 4건은 정확한 장소나 핀 범위를 확정하지 못해 보류했다.
 - Wikidata P625(CC0) 지구 좌표와 항목 리비전, OpenStreetMap 객체 좌표와 버전(© OpenStreetMap contributors, ODbL 1.0)을 원본에서 확인했다. 구향동굴은 OSM 명소 영역의 범위 중심을 사용했다. 알부페라 호수는 같은 이름의 자연공원 내부 대표점으로 사용하며 공원 입구가 아니다. 블랙 캐니언은 협곡 전체가 아닌 전망 지점이다.
 - 캥거루 아일랜드 야생동물 공원은 [운영사 안내](https://kangarooislandwildlifepark.com/contact)의 현 사우스 코스트 로드 시설과 OSM 객체를 대조했다. 스플리트의 기존 궁전 대표점은 유지하되 실제 별도 관람 장소인 지하궁전과 주피터 신전만 추가했다.
+
+## 2026-12-12 일일 검수표 대조
+
+- 30건 대조: 기존 명소 10곳의 빈 좌표와 신규 5곳을 반영했다. 기존 핀 7건은 유지하고, 미확인 7건과 프리덤 트레일 1건은 보류했다.
+- [Wikidata P625(CC0)](https://www.wikidata.org/wiki/Wikidata:Licensing) 지구 좌표와 항목 리비전, OpenStreetMap 객체와 버전(© OpenStreetMap contributors, ODbL 1.0)을 확인했다. 하호리·탐보마차이·코파카바나 요새는 OSM 영역 범위 중심, 쩡춰안은 관광 거리 일대 구역 대표점이다. 마추픽추는 유적 대표점이며 입장 위치가 아니다.
+- [푸닝 온천 운영사](https://www.puninghotspring.net/services4.php) 안내에 따라 일반 방문객이 접근하는 스테이션 1 출발점을 적용했다. 실제 온천탕은 스테이션 3에 있다. [미주리호 기념관 운영사](https://www.ussmissouri.org/visit) 안내를 기준으로 포드섬의 별도 방문 시설임을 확인했다. [NPS 안내](https://www.nps.gov/places/freedom-trail-start.htm)와 다른 시트의 프리덤 트레일 중간점은 앱 핀으로 쓰지 않았다.
