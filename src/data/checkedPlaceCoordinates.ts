@@ -634,6 +634,21 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "uzb-tashkent-x12": ["uzb-tashkent","미노르 모스크",41.335306,69.275,"https://www.wikidata.org/wiki/Q19899486","장소"],
   "vie-hagiang-du-gia-village": ["vie-hagiang","두지아 마을",22.931172,105.222906,"https://www.openstreetmap.org/node/6419224830","대표점","v3"],
   "vie-tuyhoa-1": ["vie-tuyhoa","간다디아(주상절리)",13.335,109.298056,"https://www.wikidata.org/wiki/Q20984274","대표점"],
+  "chi-chongqing-tc2": ["chi-chongqing","하호리",29.5604717,106.5916878,"https://www.openstreetmap.org/way/1478493350","대표점","v2"],
+  "chi-xiamen-4": ["chi-xiamen","쩡춰안 거리",24.4291533,118.1204701,"https://www.openstreetmap.org/node/4601158125","대표점","v5"],
+  "phi-angelescity-tc1": ["phi-angelescity","푸닝 온천",15.1662288,120.4900797,"https://www.openstreetmap.org/node/12434913621","입구","v1"],
+  "uni-honolulu-tc4": ["uni-honolulu","누우아누 팔리 전망대",21.36701,-157.79302,"Q124427970","장소","2069431832"],
+  "uni-boston-5": ["uni-boston","MIT",42.3597222,-71.0919444,"Q49108","대표점","2575874247"],
+  "uni-boston-2": ["uni-boston","보스턴 커먼",42.355,-71.0655556,"Q49132","대표점","2541181491"],
+  "per-cusco-1": ["per-cusco","마추픽추",-13.1633333,-72.5455556,"Q676203","대표점","2578877233"],
+  "per-cusco-2": ["per-cusco","쿠스코 아르마스 광장",-13.516711,-71.978823,"Q9060929","대표점","2433541067"],
+  "bra-rio-10": ["bra-rio","리우 메트로폴리탄 대성당",-22.910925,-43.180711,"Q2411716","장소","2522160454"],
+  "bra-rio-5": ["bra-rio","셀라론 계단",-22.915406,-43.179414,"Q2200939","대표점","2495116003"],
+  "uni-honolulu-battleship-missouri-memorial": ["uni-honolulu","전함 미주리호 기념관",21.362222,-157.953333,"Q272560","장소","2575703828"],
+  "uni-boston-massachusetts-state-house": ["uni-boston","매사추세츠 주 의사당",42.3586266,-71.0638578,"Q1150259","장소","2580351176"],
+  "uni-boston-trinity-church": ["uni-boston","트리니티 교회",42.349892,-71.075356,"Q901259","장소","2569621046"],
+  "per-cusco-tambomachay": ["per-cusco","탐보마차이",-13.4788143,-71.9672268,"https://www.openstreetmap.org/way/83145489","대표점","v12"],
+  "bra-rio-forte-de-copacabana": ["bra-rio","코파카바나 요새",-22.9864343,-43.186505,"https://www.openstreetmap.org/way/970021004","대표점","v22"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -664,4 +679,9 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"ita-sardinia-orgosolo","region":"ita-sardinia","name":"오르고솔로","en":"Orgosolo","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"오르고솔로 마을 대표점."},
   {"id":"aus-adelaide-henley-beach","region":"aus-adelaide","name":"헨리 비치","en":"Henley Beach","concepts":["휴양"],"tags":["해변·섬"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"헨리 비치 권역 대표점. 해변 출입구는 아니에요."},
   {"id":"jap-kyoto-nonomiya-shrine","region":"jap-kyoto","name":"노노미야 신사","en":"Nonomiya Shrine","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"노노미야 신사 위치."},
+  {"id":"uni-honolulu-battleship-missouri-memorial","region":"uni-honolulu","name":"전함 미주리호 기념관","en":"Battleship Missouri Memorial","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"포드섬의 기념관 위치. 셔틀 출발점은 진주만 방문자센터."},
+  {"id":"uni-boston-massachusetts-state-house","region":"uni-boston","name":"매사추세츠 주 의사당","en":"Massachusetts State House","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"uni-boston-trinity-church","region":"uni-boston","name":"트리니티 교회","en":"Trinity Church, Boston","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"per-cusco-tambomachay","region":"per-cusco","name":"탐보마차이","en":"Tambomachay","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"bra-rio-forte-de-copacabana","region":"bra-rio","name":"코파카바나 요새","en":"Forte de Copacabana","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
 ];

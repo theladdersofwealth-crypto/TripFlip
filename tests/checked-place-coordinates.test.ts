@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 20);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 25);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -268,4 +268,19 @@ test("December 11 review reaches the planner without overwriting existing pins",
   assert.deepEqual([byId("cro-split-518")?.lat, byId("cro-split-518")?.lon], [43.50806, 16.43833]);
   assert.equal(CHECKED_PLACE_COORDINATES["chi-zhangjiajie-x18"][6], "v5");
   for (const id of ["aus-adelaide-kangaroo-island-wildlife-park","bel-brussels-town-hall","bel-brussels-royal-fine-arts-museums","bel-brussels-magritte-museum","spa-valencia-el-micalet","cro-split-jupiter-temple","cro-split-palace-cellars"]) assert.equal(byId(id)?.grade, null, id);
+});
+
+test("December 12 pins preserve existing locations and distinguish visit points", () => {
+  for (const id of ["chi-chongqing-tc2","chi-xiamen-4","phi-angelescity-tc1","uni-honolulu-tc4","uni-boston-5","uni-boston-2","per-cusco-1","per-cusco-2","bra-rio-10","bra-rio-5","uni-honolulu-battleship-missouri-memorial","uni-boston-massachusetts-state-house","uni-boston-trinity-church","per-cusco-tambomachay","bra-rio-forte-de-copacabana"]) {
+    const p = byId(id);
+    assert.equal(ALL_PLACES.filter(row => row.id === id).length, 1, id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.equal(CHECKED_PLACE_COORDINATES["phi-angelescity-tc1"][5], "입구");
+  assert.equal(CHECKED_PLACE_COORDINATES["per-cusco-1"][5], "대표점");
+  assert.equal(CHECKED_PLACE_COORDINATES["uni-boston-1"], undefined);
+  assert.deepEqual([byId("uni-honolulu-740")?.lat, byId("uni-honolulu-740")?.lon], [21.25972, -157.81175]);
+  for (const id of ["uni-honolulu-battleship-missouri-memorial","uni-boston-massachusetts-state-house","uni-boston-trinity-church","per-cusco-tambomachay","bra-rio-forte-de-copacabana"]) assert.equal(byId(id)?.grade, null, id);
 });
