@@ -1054,7 +1054,7 @@ const WORLD_PLACES_RAW = [
 {"id":"vie-hanoi-682","region":"vie-hanoi","name":"성요셉 성당","en":"St. Joseph's Cathedral, Hanoi","concepts":["관광"],"tags":["사진촬영"],"travel":"2시간 이하(추정)","penalty":0,"grade":"C","qid":"Q1923783","lat":21.0286,"lon":105.849},
 {"id":"vie-hanoi-683","region":"vie-hanoi","name":"쩐꾸옥 사원","en":"Trấn Quốc Pagoda","concepts":["관광"],"tags":["역사·문화"],"travel":"2시간 이하(추정)","penalty":0,"grade":"C","qid":"Q864770","lat":21.0479,"lon":105.837},
 {"id":"vie-hanoi-684","region":"vie-hanoi","name":"동쑤언 시장","en":"Dong Xuan Market","concepts":["쇼핑"],"tags":["시장"],"travel":"2시간 이하(추정)","penalty":0,"grade":"C","qid":"Q1094375","lat":21.03816,"lon":105.85003},
-{"id":"vie-hanoi-685","region":"vie-hanoi","name":"하롱베이","en":"Hạ Long Bay","concepts":["관광"],"tags":["자연경관"],"travel":"2~3시간(추정)","penalty":0.5,"grade":"A","qid":"Q190128","lat":20.9,"lon":107.2},
+{"id":"vie-hanoi-685","region":"vie-hanoi","name":"하롱베이 당일 크루즈","en":"Hạ Long Bay","concepts":["관광"],"tags":["자연경관"],"travel":"2~3시간(추정)","penalty":0.5,"grade":"A","qid":"Q190128","lat":20.9,"lon":107.2},
 {"id":"vie-hanoi-686","region":"vie-hanoi","name":"닌빈 짱안","en":"Tràng An","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"B","qid":"Q10828569","lat":20.54833,"lon":106},
 {"id":"vie-hochiminhcity-687","region":"vie-hochiminhcity","name":"통일궁","en":"Independence Palace","concepts":["관광"],"tags":["역사·문화"],"travel":"2시간 이하(추정)","penalty":0,"grade":"B","qid":"Q933384","lat":10.77705,"lon":106.69537},
 {"id":"vie-hochiminhcity-688","region":"vie-hochiminhcity","name":"사이공 노트르담 성당","en":"Notre-Dame Cathedral Basilica of Saigon","concepts":["관광"],"tags":["사진촬영"],"travel":"2시간 이하(추정)","penalty":0,"grade":"B","qid":"Q428129","lat":10.77972,"lon":106.69917},
