@@ -374,7 +374,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
   if (!limit) return;
   const last = days.length - 1;
   const members = membersOf(q);
-  const dailyOrder = [...days.keys()].sort((a,b) => Number(a === 0 || a === last) - Number(b === 0 || b === last) || a - b);
+  const dailyOrder = [...days.keys()];
   let count = 0;
   let fullDay = days.some((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? ""));
   for (const p of landmarkCandidates(regionId)) {

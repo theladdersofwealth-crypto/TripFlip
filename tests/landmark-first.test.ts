@@ -36,6 +36,7 @@ test("night landmarks appear in a normal schedule without turning into a fourth 
   const b = emptyBoard("jap-tokyo", q);
   const d = b.days.find(x => x.cells.야간.v === "jap-tokyo-597");
   assert.ok(d);
+  assert.equal(d, b.days[0], "reserve the first compatible sightseeing slot");
   assert.ok(slotsForDay(d, q).includes("야간"));
   assert.equal(d.cells.오후.v, REST);
   assert.ok(b.days.some(x => x.cells.오전.v === "jap-tokyo-594"));
