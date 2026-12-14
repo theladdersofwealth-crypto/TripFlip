@@ -21,6 +21,7 @@ import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit } from "@/lib/travelParty";
 import { perTravelerKrw } from "@/lib/travelBudget";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
+import { sameDiningVenue } from "@/services/diningIdentity";
 
 // One itinerary stop, three real places. The route itself has no single map coordinate.
 const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
@@ -55,7 +56,7 @@ export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
 export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"] }
-export const CURRENT_BOARD_REVISION = 2;
+export const CURRENT_BOARD_REVISION = 3;
 export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder; revision?: number }
 
 /** 일정 전용 변경. 원래 검색 조건(여행지 순위·경비·예약)은 바꾸지 않는다. */
@@ -480,12 +481,24 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   });
   const used = new Set<string>();
   const usedFood = new Set<string>();
+  const previousMeals: PlaceV1[] = [];
+  const previousVisits: PlaceV1[] = [];
+  const diningLike = (p: PlaceV1) => !!p.dining || isFood(p) || p.tags.includes("야경·야시장");
+  const isRepeat = (p: PlaceV1, prior: PlaceV1[]) => prior.some(earlier => sameDiningVenue(p, earlier));
+  const rememberMeal = (p: PlaceV1) => { usedFood.add(p.id); previousMeals.push(p); };
   const usedCuisine = new Set<string>();
   const allDayOn = days.map((d) => d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""));
   days.forEach((d) => SLOT_KEYS.forEach((k) => {
     const v = d.cells[k].v;
     if (v && !SPECIAL.has(v)) {
-      (k === "점심" || k === "저녁" || k === "디저트" ? usedFood : used).add(v);
+      const p = byId(v);
+      if (k === "점심" || k === "저녁" || k === "디저트") {
+        if (p) rememberMeal(p);
+        else usedFood.add(v);
+      } else {
+        used.add(v);
+        if (p && diningLike(p)) previousVisits.push(p);
+      }
       SIGHT_ROUTES[v]?.forEach(id => used.add(id));
     }
   }));
@@ -495,7 +508,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
   for (const id of used) { const p = byId(id); if (p) cover(p); }
   const usePlace = (p: PlaceV1) => {
-    if (!used.has(p.id)) cover(p);
+    if (!used.has(p.id)) { cover(p); if (diningLike(p)) previousVisits.push(p); }
     used.add(p.id);
     SIGHT_ROUTES[p.id]?.forEach(id => used.add(id));
   };
@@ -508,12 +521,14 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) &&
-        !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)));
+        !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
+        (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     sightOptions(di, slot, anchors).find((x) => !x.allDay);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di])
-      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !usedFood.has(x.p.id) && !used.has(x.p.id))
+      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !usedFood.has(x.p.id) && !used.has(x.p.id) &&
+        !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits))
       .filter((x) => x.distance?.km != null && x.distance.km <= 8)
       .map((x) => {
         let adj = x.e.total;
@@ -584,14 +599,14 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       const p = mealPick(di, k, anchors);
       if (p && p.adj >= 40) {
         c[k] = { v: p.p.id, lock: false };
-        usedFood.add(p.p.id);
+        rememberMeal(p.p);
         usedCuisine.add(p.cuisine);
       } else c[k] = { v: NEARBY_MEAL, lock: false };
     });
     if (d.dessert && di < last && free(c["디저트"])) {
       const p = mealPick(di, "디저트", anchors);
       c["디저트"] = { v: p && p.adj >= 40 ? p.p.id : null, lock: false };
-      if (p && p.adj >= 40) usedFood.add(p.p.id);
+      if (p && p.adj >= 40) rememberMeal(p.p);
     }
   }
   return { ...board, days, revision: CURRENT_BOARD_REVISION };
