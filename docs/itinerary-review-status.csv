@@ -1,0 +1,359 @@
+region_id,region_ko,country,source_review_status,decision
+NT,나트랑,베트남,source_reviewed,대표 명소·동선 대조
+HK,홍콩,홍콩,source_reviewed,대표 명소·동선 대조
+DN,다낭,베트남,source_reviewed,대표 명소·동선 대조
+PQ,푸꾸옥,베트남,source_reviewed,대표 명소·동선 대조
+OS,오사카,일본,source_reviewed,대표 명소·동선 대조
+jap-tokyo,도쿄,일본,source_reviewed,대표 명소·동선 대조
+jap-fukuoka,후쿠오카,일본,source_reviewed,대표 명소·동선 대조
+jap-sapporo,삿포로,일본,source_reviewed,시간대 수정
+jap-naha,오키나와,일본,source_reviewed,조건부
+jap-nagoya,나고야,일본,source_reviewed,대표 명소·동선 대조
+jap-kyoto,교토,일본,source_reviewed,대표 명소·동선 대조
+jap-hiroshima,히로시마,일본,source_reviewed,대표 명소·동선 대조
+jap-kagoshima,가고시마,일본,source_reviewed,대표 명소·동선 대조
+jap-matsuyama,마쓰야마,일본,source_reviewed,대표 명소·동선 대조
+jap-takamatsu,다카마쓰,일본,source_reviewed,대표 명소·동선 대조
+vie-hanoi,하노이,베트남,source_reviewed,우선 종일
+vie-hochiminhcity,호치민,베트남,source_reviewed,조건부
+vie-dalat,달랏,베트남,source_reviewed,대표 명소·동선 대조
+vie-hoian,호이안,베트남,source_reviewed,대표 명소·동선 대조
+vie-halong,하롱베이,베트남,source_reviewed,대표 명소·동선 대조
+vie-sapa,사파,베트남,source_reviewed,대표 명소·동선 대조
+vie-muine,무이네,베트남,source_reviewed,시간대 수정
+chi-shanghai,상하이,중국,source_reviewed,대표 명소·동선 대조
+chi-beijing,베이징,중국,source_reviewed,우선 종일
+chi-qingdao,칭다오,중국,source_reviewed,조건부
+chi-zhangjiajie,장자제,중국,source_reviewed,대표 명소·동선 대조
+chi-sanya,싼야(하이난),중국,source_reviewed,조건부
+chi-xian,시안,중국,source_reviewed,대표 명소·동선 대조
+chi-chengdu,청두,중국,source_reviewed,조건부
+chi-harbin,하얼빈,중국,source_reviewed,대표 명소·동선 대조
+chi-guilin,구이린,중국,source_reviewed,대표 명소·동선 대조
+chi-kunming,쿤밍,중국,source_reviewed,대표 명소·동선 대조
+uni-honolulu,하와이(호놀룰루),미국,source_reviewed,시간대 수정
+uni-newyorkcity,뉴욕,미국,source_reviewed,대표 명소·동선 대조
+uni-losangeles,로스앤젤레스,미국,source_reviewed,우선 종일
+uni-lasvegas,라스베이거스,미국,source_reviewed,조건부
+uni-sanfrancisco,샌프란시스코,미국,source_reviewed,대표 명소·동선 대조
+uni-seattle,시애틀,미국,source_reviewed,조건부
+uni-orlando,올랜도,미국,source_reviewed,대표 명소·동선 대조
+tha-bangkok,방콕,태국,source_reviewed,조건부
+tha-phuket,푸켓,태국,source_reviewed,대표 명소·동선 대조
+tha-chiangmai,치앙마이,태국,source_reviewed,조건부
+tha-pattaya,파타야,태국,source_reviewed,대표 명소·동선 대조
+tha-kosamui,코사무이,태국,source_reviewed,조건부
+tha-krabi,끄라비,태국,source_reviewed,조건부
+tha-huahin,후아힌,태국,source_reviewed,조건부
+tha-chiangrai,치앙라이,태국,source_reviewed,대표 명소·동선 대조
+phi-cebucity,세부,필리핀,source_reviewed,대표 명소·동선 대조
+phi-boracay,보라카이,필리핀,source_reviewed,대표 명소·동선 대조
+phi-manila,마닐라,필리핀,source_reviewed,조건부
+phi-tagbilaran,보홀,필리핀,source_reviewed,우선 종일
+phi-elnido,엘니도(팔라완),필리핀,source_reviewed,우선 종일
+phi-angelescity,클락,필리핀,source_reviewed,대표 명소·동선 대조
+tai-taipei,타이베이,대만,source_reviewed,대표 명소·동선 대조
+tai-kaohsiung,가오슝,대만,source_reviewed,시간대 수정
+tai-taichung,타이중,대만,source_reviewed,대표 명소·동선 대조
+tai-tainan,타이난,대만,source_reviewed,대표 명소·동선 대조
+tai-hualiencity,화롄,대만,source_reviewed,대표 명소·동선 대조
+sin-singapore,싱가포르,싱가포르,source_reviewed,대표 명소·동선 대조
+mac-macau,마카오,마카오,source_reviewed,대표 명소·동선 대조
+ind-ubud,발리,인도네시아,source_reviewed,대표 명소·동선 대조
+ind-mataram,롬복,인도네시아,source_reviewed,대표 명소·동선 대조
+ind-yogyakarta,족자카르타,인도네시아,source_reviewed,대표 명소·동선 대조
+ind-jakarta,자카르타,인도네시아,source_reviewed,조건부
+ind-batam,바탐,인도네시아,source_reviewed,대표 명소·동선 대조
+spa-barcelona,바르셀로나,스페인,source_reviewed,조건부
+spa-madrid,마드리드,스페인,source_reviewed,조건부
+spa-seville,세비야,스페인,source_reviewed,대표 명소·동선 대조
+spa-granada,그라나다,스페인,source_reviewed,대표 명소·동선 대조
+spa-mlaga,말라가,스페인,source_reviewed,대표 명소·동선 대조
+mal-kotakinabalu,코타키나발루,말레이시아,source_reviewed,대표 명소·동선 대조
+mal-kualalumpur,쿠알라룸푸르,말레이시아,source_reviewed,조건부
+mal-langkawi,랑카위,말레이시아,source_reviewed,대표 명소·동선 대조
+mal-georgetown,페낭,말레이시아,source_reviewed,대표 명소·동선 대조
+gua-tumon,괌,괌(미국령),source_reviewed,대표 명소·동선 대조
+aus-sydney,시드니,호주,source_reviewed,조건부
+aus-melbourne,멜버른,호주,source_reviewed,대표 명소·동선 대조
+aus-goldcoast,골드코스트(브리즈번),호주,source_reviewed,우선 종일
+aus-cairns,케언스,호주,source_reviewed,대표 명소·동선 대조
+aus-perth,퍼스,호주,source_reviewed,대표 명소·동선 대조
+tur-istanbul,이스탄불,튀르키예,source_reviewed,대표 명소·동선 대조
+tur-greme,카파도키아,튀르키예,source_reviewed,대표 명소·동선 대조
+tur-antalya,안탈리아,튀르키예,source_reviewed,대표 명소·동선 대조
+tur-pamukkale,파묵칼레,튀르키예,source_reviewed,대표 명소·동선 대조
+aus-vienna,빈,오스트리아,source_reviewed,대표 명소·동선 대조
+aus-salzburg,잘츠부르크,오스트리아,source_reviewed,대표 명소·동선 대조
+aus-innsbruck,인스브루크,오스트리아,source_reviewed,시간대 수정
+ger-munich,뮌헨,독일,source_reviewed,조건부
+ger-berlin,베를린,독일,source_reviewed,대표 명소·동선 대조
+ger-frankfurt,프랑크푸르트,독일,source_reviewed,조건부
+ger-hamburg,함부르크,독일,source_reviewed,대표 명소·동선 대조
+mon-ulaanbaatar,울란바토르,몽골,source_reviewed,대표 명소·동선 대조
+mon-khatgal,홉스골,몽골,source_reviewed,우선 종일
+can-vancouver,밴쿠버,캐나다,source_reviewed,대표 명소·동선 대조
+can-toronto,토론토,캐나다,source_reviewed,대표 명소·동선 대조
+can-banff,밴프(캘거리),캐나다,source_reviewed,대표 명소·동선 대조
+can-quebeccity,퀘벡시티,캐나다,source_reviewed,대표 명소·동선 대조
+can-montreal,몬트리올,캐나다,source_reviewed,조건부
+cam-siemreap,시엠립,캄보디아,source_reviewed,대표 명소·동선 대조
+cam-phnompenh,프놈펜,캄보디아,source_reviewed,대표 명소·동선 대조
+mex-cancn,칸쿤,멕시코,source_reviewed,대표 명소·동선 대조
+mex-mexicocity,멕시코시티,멕시코,source_reviewed,대표 명소·동선 대조
+nor-garapan,사이판,북마리아나(사이판),source_reviewed,대표 명소·동선 대조
+new-auckland,오클랜드,뉴질랜드,source_reviewed,대표 명소·동선 대조
+new-queenstown,퀸스타운,뉴질랜드,source_reviewed,대표 명소·동선 대조
+new-christchurch,크라이스트처치,뉴질랜드,source_reviewed,대표 명소·동선 대조
+new-rotorua,로토루아,뉴질랜드,source_reviewed,대표 명소·동선 대조
+slo-ljubljana,류블랴나,슬로베니아,source_reviewed,대표 명소·동선 대조
+slo-bled,블레드,슬로베니아,source_reviewed,대표 명소·동선 대조
+mal-mal,몰디브,몰디브,source_reviewed,대표 명소·동선 대조
+fin-helsinki,헬싱키,핀란드,source_reviewed,대표 명소·동선 대조
+fin-rovaniemi,로바니에미,핀란드,source_reviewed,대표 명소·동선 대조
+dom-puntacana,푼타카나,도미니카공화국,source_reviewed,대표 명소·동선 대조
+sou-capetown,케이프타운,남아프리카공화국,source_reviewed,시간대 수정
+sou-johannesburg,요하네스버그,남아프리카공화국,source_reviewed,조건부
+sri-colombo,콜롬보,스리랑카,source_reviewed,대표 명소·동선 대조
+sri-kandy,캔디,스리랑카,source_reviewed,대표 명소·동선 대조
+sri-galle,갈레,스리랑카,source_reviewed,대표 명소·동선 대조
+bos-sarajevo,사라예보,보스니아,source_reviewed,대표 명소·동선 대조
+bos-mostar,모스타르,보스니아,source_reviewed,대표 명소·동선 대조
+mau-portlouis,모리셔스,모리셔스,source_reviewed,대표 명소·동선 대조
+cos-sanjos,산호세,코스타리카,source_reviewed,조건부
+fij-nadi,난디,피지,source_reviewed,우선 종일
+pal-koror,코로르,팔라우,source_reviewed,대표 명소·동선 대조
+fra-paris,파리,프랑스,source_reviewed,조건부
+fra-nice,니스,프랑스,source_reviewed,조건부
+fra-lyon,리옹,프랑스,source_reviewed,대표 명소·동선 대조
+fra-strasbourg,스트라스부르,프랑스,source_reviewed,대표 명소·동선 대조
+ita-rome,로마,이탈리아,source_reviewed,시간대 수정
+ita-florence,피렌체,이탈리아,source_reviewed,대표 명소·동선 대조
+ita-venice,베네치아,이탈리아,source_reviewed,대표 명소·동선 대조
+ita-milan,밀라노,이탈리아,source_reviewed,조건부
+ita-naples,나폴리(아말피),이탈리아,source_reviewed,대표 명소·동선 대조
+ita-palermo,시칠리아,이탈리아,source_reviewed,권역 수정
+uni-london,런던,영국,source_reviewed,대표 명소·동선 대조
+uni-edinburgh,에든버러,영국,source_reviewed,대표 명소·동선 대조
+uni-liverpool,리버풀,영국,source_reviewed,대표 명소·동선 대조
+swi-interlaken,인터라켄,스위스,source_reviewed,대표 명소·동선 대조
+swi-zurich,취리히,스위스,source_reviewed,대표 명소·동선 대조
+swi-lucerne,루체른,스위스,source_reviewed,대표 명소·동선 대조
+swi-zermatt,체르마트,스위스,source_reviewed,대표 명소·동선 대조
+swi-geneva,제네바,스위스,source_reviewed,대표 명소·동선 대조
+cze-prague,프라하,체코,source_reviewed,대표 명소·동선 대조
+cze-eskkrumlov,체스키크룸로프,체코,source_reviewed,대표 명소·동선 대조
+lao-vientiane,비엔티안,라오스,source_reviewed,대표 명소·동선 대조
+lao-luangprabang,루앙프라방,라오스,source_reviewed,대표 명소·동선 대조
+lao-vangvieng,방비엥,라오스,source_reviewed,대표 명소·동선 대조
+cro-dubrovnik,두브로브니크,크로아티아,source_reviewed,대표 명소·동선 대조
+cro-split,스플리트,크로아티아,source_reviewed,대표 명소·동선 대조
+cro-zagreb,자그레브,크로아티아,source_reviewed,대표 명소·동선 대조
+por-lisbon,리스본,포르투갈,source_reviewed,대표 명소·동선 대조
+por-porto,포르투,포르투갈,source_reviewed,대표 명소·동선 대조
+gre-athens,아테네,그리스,source_reviewed,대표 명소·동선 대조
+gre-fira,산토리니,그리스,source_reviewed,시간대 수정
+hun-budapest,부다페스트,헝가리,source_reviewed,대표 명소·동선 대조
+net-amsterdam,암스테르담,네덜란드,source_reviewed,대표 명소·동선 대조
+uni-dubai,두바이,아랍에미리트,source_reviewed,대표 명소·동선 대조
+uni-abudhabi,아부다비,아랍에미리트,source_reviewed,조건부
+uzb-tashkent,타슈켄트,우즈베키스탄,source_reviewed,대표 명소·동선 대조
+uzb-samarkand,사마르칸트,우즈베키스탄,source_reviewed,조건부
+uzb-bukhara,부하라,우즈베키스탄,source_reviewed,대표 명소·동선 대조
+kaz-almaty,알마티,카자흐스탄,source_reviewed,대표 명소·동선 대조
+egy-cairo,카이로,이집트,source_reviewed,시간대 수정
+egy-luxor,룩소르,이집트,source_reviewed,대표 명소·동선 대조
+mex-tulum,툴룸,멕시코,source_reviewed,대표 명소·동선 대조
+uni-sedona,그랜드캐니언(세도나),미국,source_reviewed,대표 명소·동선 대조
+uni-maui,마우이,미국,source_reviewed,대표 명소·동선 대조
+uni-sandiego,샌디에이고,미국,source_reviewed,대표 명소·동선 대조
+bol-uyuni,우유니,볼리비아,source_reviewed,대표 명소·동선 대조
+arg-iguazu,이과수,아르헨티나,source_reviewed,대표 명소·동선 대조
+can-yellowknife,옐로나이프,캐나다,source_reviewed,대표 명소·동선 대조
+cos-lafortuna,라포르투나(아레날),코스타리카,source_reviewed,대표 명소·동선 대조
+per-cusco,쿠스코(마추픽추),페루,source_reviewed,대표 명소·동선 대조
+nep-pokhara,포카라,네팔,source_reviewed,대표 명소·동선 대조
+vie-quynhon,퀴논,베트남,source_reviewed,대표 명소·동선 대조
+vie-ninhbinh,닌빈,베트남,source_reviewed,대표 명소·동선 대조
+sri-ella,엘라,스리랑카,source_reviewed,대표 명소·동선 대조
+sri-sigiriya,시기리야(담불라),스리랑카,source_reviewed,대표 명소·동선 대조
+ind-labuanbajo,라부안바조(코모도),인도네시아,source_reviewed,대표 명소·동선 대조
+jap-kanazawa,가나자와(시라카와고),일본,source_reviewed,대표 명소·동선 대조
+jap-beppu,벳푸·유후인(오이타),일본,source_reviewed,대표 명소·동선 대조
+jap-miyakojima,미야코지마,일본,source_reviewed,대표 명소·동선 대조
+jap-ishigaki,이시가키(야에야마),일본,source_reviewed,대표 명소·동선 대조
+jap-hakone,하코네(후지산),일본,source_reviewed,대표 명소·동선 대조
+chi-hangzhou,항저우,중국,source_reviewed,대표 명소·동선 대조
+chi-jiuzhaigou,구채구,중국,source_reviewed,대표 명소·동선 대조
+tha-khaolak,카오락,태국,source_reviewed,대표 명소·동선 대조
+tur-fethiye,페티예(욀뤼데니즈),튀르키예,source_reviewed,대표 명소·동선 대조
+phi-coron,코론(팔라완),필리핀,source_reviewed,대표 명소·동선 대조
+phi-siargao,시아르가오,필리핀,source_reviewed,대표 명소·동선 대조
+new-tekapo,테카포,뉴질랜드,source_reviewed,대표 명소·동선 대조
+aus-hobart,태즈메이니아(호바트),호주,source_reviewed,대표 명소·동선 대조
+aus-airliebeach,휘트선데이(에얼리비치),호주,source_reviewed,대표 명소·동선 대조
+gre-crete,크레타,그리스,source_reviewed,대표 명소·동선 대조
+nor-bergen,베르겐(피오르),노르웨이,source_reviewed,대표 명소·동선 대조
+nor-tromso,트롬쇠,노르웨이,source_reviewed,대표 명소·동선 대조
+mon-kotor,코토르(부드바),몬테네그로,source_reviewed,대표 명소·동선 대조
+mal-valletta,몰타(발레타·슬리에마),몰타,source_reviewed,대표 명소·동선 대조
+spa-mallorca,마요르카,스페인,source_reviewed,대표 명소·동선 대조
+spa-tenerife,테네리페(카나리아),스페인,source_reviewed,대표 명소·동선 대조
+spa-sansebastian,산세바스티안(빌바오),스페인,source_reviewed,대표 명소·동선 대조
+ice-reykjavik,레이캬비크,아이슬란드,source_reviewed,대표 명소·동선 대조
+alb-sarande,사란다(크사밀),알바니아,source_reviewed,대표 명소·동선 대조
+uni-inverness,스코틀랜드 하이랜드(인버네스),영국,source_reviewed,대표 명소·동선 대조
+uni-bath,코츠월드(바스),영국,source_reviewed,대표 명소·동선 대조
+aus-hallstatt,할슈타트(잘츠카머구트),오스트리아,source_reviewed,대표 명소·동선 대조
+ita-dolomites,돌로미티(코르티나),이탈리아,source_reviewed,대표 명소·동선 대조
+ita-cinqueterre,친퀘테레,이탈리아,source_reviewed,대표 명소·동선 대조
+ita-siena,토스카나(시에나),이탈리아,source_reviewed,대표 명소·동선 대조
+ita-puglia,풀리아(바리·알베로벨로),이탈리아,source_reviewed,대표 명소·동선 대조
+ita-como,코모 호수,이탈리아,source_reviewed,대표 명소·동선 대조
+geo-tbilisi,트빌리시,조지아,source_reviewed,대표 명소·동선 대조
+cro-plitvice,플리트비체,크로아티아,source_reviewed,대표 명소·동선 대조
+cyp-paphos,파포스(리마솔),키프로스,source_reviewed,대표 명소·동선 대조
+por-madeira,마데이라,포르투갈,source_reviewed,대표 명소·동선 대조
+por-azores,아조레스,포르투갈,source_reviewed,대표 명소·동선 대조
+por-algarve,알가르브(라고스),포르투갈,source_reviewed,대표 명소·동선 대조
+pol-krakow,크라쿠프,폴란드,source_reviewed,대표 명소·동선 대조
+fra-avignon,프로방스(아비뇽),프랑스,source_reviewed,대표 명소·동선 대조
+fra-annecy,안시,프랑스,source_reviewed,대표 명소·동선 대조
+fra-chamonix,샤모니,프랑스,source_reviewed,대표 명소·동선 대조
+sou-kruger,크루거(사파리),남아프리카공화국,source_reviewed,대표 명소·동선 대조
+mor-marrakech,마라케시,모로코,source_reviewed,대표 명소·동선 대조
+jor-petra,페트라(와디럼),요르단,source_reviewed,대표 명소·동선 대조
+egy-hurghada,후르가다(홍해),이집트,source_reviewed,대표 명소·동선 대조
+tan-zanzibar,잔지바르,탄자니아,source_reviewed,대표 명소·동선 대조
+tan-arusha,세렝게티(아루샤),탄자니아,source_reviewed,대표 명소·동선 대조
+mex-loscabos,로스카보스,멕시코,source_reviewed,대표 명소·동선 대조
+mex-oaxaca,오악사카,멕시코,source_reviewed,대표 명소·동선 대조
+uni-bigisland,빅아일랜드,미국,source_reviewed,대표 명소·동선 대조
+uni-kauai,카우아이,미국,source_reviewed,대표 명소·동선 대조
+uni-miami,마이애미(키웨스트),미국,source_reviewed,대표 명소·동선 대조
+uni-yellowstone,옐로스톤,미국,source_reviewed,대표 명소·동선 대조
+uni-yosemite,요세미티,미국,source_reviewed,대표 명소·동선 대조
+uni-zion,유타 국립공원(자이언·브라이스),미국,source_reviewed,대표 명소·동선 대조
+uni-alaska,알래스카(페어뱅크스·앵커리지),미국,source_reviewed,대표 명소·동선 대조
+bra-rio,리우데자네이루,브라질,source_reviewed,대표 명소·동선 대조
+arg-elcalafate,엘칼라파테(파타고니아),아르헨티나,source_reviewed,대표 명소·동선 대조
+arg-buenosaires,부에노스아이레스,아르헨티나,source_reviewed,대표 명소·동선 대조
+ecu-galapagos,갈라파고스,에콰도르,source_reviewed,대표 명소·동선 대조
+chi-torresdelpaine,토레스델파이네,칠레,source_reviewed,대표 명소·동선 대조
+can-victoria,빅토리아,캐나다,source_reviewed,대표 명소·동선 대조
+can-jasper,재스퍼,캐나다,source_reviewed,대표 명소·동선 대조
+cos-manuelantonio,마누엘안토니오,코스타리카,source_reviewed,대표 명소·동선 대조
+col-cartagena,카르타헤나,콜롬비아,source_reviewed,대표 명소·동선 대조
+cub-havana,아바나(트리니다드),쿠바,source_reviewed,대표 명소·동선 대조
+tai-taitung,타이동,대만,source_reviewed,대표 명소·동선 대조
+tai-kenting,컨딩,대만,source_reviewed,대표 명소·동선 대조
+mal-melaka,말라카,말레이시아,source_reviewed,대표 명소·동선 대조
+mal-perhentian,퍼렌티안 섬,말레이시아,source_reviewed,대표 명소·동선 대조
+mon-gobi,고비사막,몽골,source_reviewed,대표 명소·동선 대조
+vie-hue,후에,베트남,source_reviewed,대표 명소·동선 대조
+vie-condao,꼰다오,베트남,source_reviewed,대표 명소·동선 대조
+bhu-paro,파로(팀푸),부탄,source_reviewed,대표 명소·동선 대조
+sri-mirissa,미리사,스리랑카,source_reviewed,대표 명소·동선 대조
+uzb-khiva,히바,우즈베키스탄,source_reviewed,대표 명소·동선 대조
+ind-jaipur,라자스탄(자이푸르·우다이푸르),인도,source_reviewed,대표 명소·동선 대조
+ind-bintan,빈탄,인도네시아,source_reviewed,대표 명소·동선 대조
+jap-hakodate,하코다테,일본,source_reviewed,대표 명소·동선 대조
+jap-nagasaki,나가사키,일본,source_reviewed,대표 명소·동선 대조
+jap-kumamoto,구마모토(아소),일본,source_reviewed,대표 명소·동선 대조
+jap-takayama,다카야마,일본,source_reviewed,대표 명소·동선 대조
+jap-aomori,아오모리(오이라세),일본,source_reviewed,대표 명소·동선 대조
+jap-toyama,도야마(알펜루트),일본,source_reviewed,대표 명소·동선 대조
+chi-huangshan,황산,중국,source_reviewed,대표 명소·동선 대조
+chi-lijiang,리장(옥룡설산),중국,source_reviewed,대표 명소·동선 대조
+chi-xiamen,샤먼,중국,source_reviewed,대표 명소·동선 대조
+chi-chongqing,충칭,중국,source_reviewed,대표 명소·동선 대조
+chi-changbaishan,장백산(백두산),중국,source_reviewed,대표 명소·동선 대조
+kyr-karakol,카라콜(이식쿨),키르기스스탄,source_reviewed,대표 명소·동선 대조
+tha-kohlanta,코란타,태국,source_reviewed,대표 명소·동선 대조
+tha-kanchanaburi,칸차나부리,태국,source_reviewed,대표 명소·동선 대조
+tur-izmir,이즈미르(에페스),튀르키예,source_reviewed,대표 명소·동선 대조
+phi-dumaguete,두마게티(아포섬),필리핀,source_reviewed,대표 명소·동선 대조
+new-wanaka,와나카,뉴질랜드,source_reviewed,대표 명소·동선 대조
+new-noumea,누메아,뉴칼레도니아,source_reviewed,대표 명소·동선 대조
+nor-rota,로타,북마리아나(사이판),source_reviewed,대표 명소·동선 대조
+fre-borabora,보라보라(타히티),프랑스령 폴리네시아,source_reviewed,대표 명소·동선 대조
+fij-mamanuca,마마누카 제도,피지,source_reviewed,대표 명소·동선 대조
+aus-uluru,울루루,호주,source_reviewed,대표 명소·동선 대조
+aus-adelaide,애들레이드(캥거루섬),호주,source_reviewed,대표 명소·동선 대조
+gre-mykonos,미코노스,그리스,source_reviewed,대표 명소·동선 대조
+gre-naxos,낙소스(파로스),그리스,source_reviewed,대표 명소·동선 대조
+gre-meteora,메테오라,그리스,source_reviewed,대표 명소·동선 대조
+gre-corfu,코르푸,그리스,source_reviewed,대표 명소·동선 대조
+gre-rhodes,로도스,그리스,source_reviewed,대표 명소·동선 대조
+nor-lofoten,로포텐 제도,노르웨이,source_reviewed,대표 명소·동선 대조
+den-copenhagen,코펜하겐,덴마크,source_reviewed,대표 명소·동선 대조
+ger-fussen,퓌센(노이슈반슈타인),독일,source_reviewed,대표 명소·동선 대조
+ger-dresden,드레스덴,독일,source_reviewed,대표 명소·동선 대조
+rom-brasov,브라쇼브(트란실바니아),루마니아,source_reviewed,대표 명소·동선 대조
+bel-brussels,브뤼셀(브뤼헤),벨기에,source_reviewed,대표 명소·동선 대조
+nor-ohrid,오흐리드,북마케도니아,source_reviewed,대표 명소·동선 대조
+swi-stmoritz,생모리츠(베르니나),스위스,source_reviewed,대표 명소·동선 대조
+spa-valencia,발렌시아,스페인,source_reviewed,대표 명소·동선 대조
+spa-menorca,메노르카,스페인,source_reviewed,대표 명소·동선 대조
+ire-dublin,더블린(모허절벽),아일랜드,source_reviewed,대표 명소·동선 대조
+est-tallinn,탈린,에스토니아,source_reviewed,대표 명소·동선 대조
+uni-lakedistrict,레이크 디스트릭트,영국,source_reviewed,대표 명소·동선 대조
+ita-sardinia,사르데냐,이탈리아,source_reviewed,대표 명소·동선 대조
+ita-bologna,볼로냐,이탈리아,source_reviewed,대표 명소·동선 대조
+geo-stepantsminda,카즈베기(스테판츠민다),조지아,source_reviewed,대표 명소·동선 대조
+cro-hvar,흐바르,크로아티아,source_reviewed,대표 명소·동선 대조
+cro-rovinj,로빈(이스트라),크로아티아,source_reviewed,대표 명소·동선 대조
+fra-bordeaux,보르도,프랑스,source_reviewed,대표 명소·동선 대조
+fra-colmar,콜마르,프랑스,source_reviewed,대표 명소·동선 대조
+fra-saintmalo,몽생미셸(생말로),프랑스,source_reviewed,대표 명소·동선 대조
+fra-corsica,코르시카,프랑스,source_reviewed,대표 명소·동선 대조
+sou-gardenroute,가든루트,남아프리카공화국,source_reviewed,대표 명소·동선 대조
+mor-fes,페스(셰프샤우엔),모로코,source_reviewed,대표 명소·동선 대조
+sey-mahe,마헤(프랄린),세이셸,source_reviewed,대표 명소·동선 대조
+oma-muscat,무스카트,오만,source_reviewed,대표 명소·동선 대조
+jor-aqaba,아카바(사해),요르단,source_reviewed,대표 명소·동선 대조
+egy-aswan,아스완,이집트,source_reviewed,대표 명소·동선 대조
+egy-sharm,다합(샤름엘셰이크),이집트,source_reviewed,대표 명소·동선 대조
+ken-nairobi,마사이마라(나이로비),케냐,source_reviewed,권역 수정
+gua-antigua,안티구아,과테말라,source_reviewed,대표 명소·동선 대조
+uni-boston,보스턴,미국,source_reviewed,대표 명소·동선 대조
+uni-washington,워싱턴DC,미국,source_reviewed,대표 명소·동선 대조
+uni-chicago,시카고,미국,source_reviewed,대표 명소·동선 대조
+chi-atacama,아타카마,칠레,source_reviewed,대표 명소·동선 대조
+can-whistler,휘슬러,캐나다,source_reviewed,대표 명소·동선 대조
+pue-sanjuan,산후안,푸에르토리코,source_reviewed,대표 명소·동선 대조
+mal-kuching,쿠칭(사라왁),말레이시아,source_reviewed,대표 명소·동선 대조
+vie-tuyhoa,뚜이호아(푸옌),베트남,source_reviewed,대표 명소·동선 대조
+vie-hagiang,하장,베트남,source_reviewed,대표 명소·동선 대조
+bru-bandar,반다르스리브가완,브루나이,source_reviewed,대표 명소·동선 대조
+sri-nuwaraeliya,누와라엘리야,스리랑카,source_reviewed,대표 명소·동선 대조
+uni-rasalkhaimah,라스알카이마,아랍에미리트,source_reviewed,대표 명소·동선 대조
+ind-kochi,케랄라(코친),인도,source_reviewed,대표 명소·동선 대조
+ind-goa,고아,인도,source_reviewed,대표 명소·동선 대조
+ind-rajaampat,라자암팟,인도네시아,source_reviewed,대표 명소·동선 대조
+ind-malang,브로모(말랑),인도네시아,source_reviewed,대표 명소·동선 대조
+jap-miyazaki,미야자키,일본,source_reviewed,대표 명소·동선 대조
+chi-suzhou,쑤저우,중국,source_reviewed,대표 명소·동선 대조
+chi-xishuangbanna,시솽반나,중국,source_reviewed,대표 명소·동선 대조
+tha-kohtao,코따오,태국,source_reviewed,대표 명소·동선 대조
+tur-bodrum,보드룸,튀르키예,source_reviewed,대표 명소·동선 대조
+new-nelson,넬슨(아벨태즈먼),뉴질랜드,source_reviewed,대표 명소·동선 대조
+van-portvila,포트빌라,바누아투,source_reviewed,대표 명소·동선 대조
+coo-rarotonga,라로통가(아이투타키),쿡 제도,source_reviewed,대표 명소·동선 대조
+gre-zakynthos,자킨토스,그리스,source_reviewed,대표 명소·동선 대조
+ger-heidelberg,하이델베르크,독일,source_reviewed,대표 명소·동선 대조
+bul-sofia,소피아(릴라 수도원),불가리아,source_reviewed,대표 명소·동선 대조
+ser-belgrade,베오그라드,세르비아,source_reviewed,대표 명소·동선 대조
+swe-stockholm,스톡홀름,스웨덴,source_reviewed,대표 명소·동선 대조
+swi-lugano,루가노,스위스,source_reviewed,대표 명소·동선 대조
+spa-ibiza,이비사,스페인,source_reviewed,대표 명소·동선 대조
+slo-bratislava,브라티슬라바,슬로바키아,source_reviewed,대표 명소·동선 대조
+arm-yerevan,예레반,아르메니아,source_reviewed,대표 명소·동선 대조
+alb-tirana,티라나(베라트),알바니아,source_reviewed,대표 명소·동선 대조
+cro-zadar,자다르,크로아티아,source_reviewed,대표 명소·동선 대조
+pol-gdansk,그단스크,폴란드,source_reviewed,대표 명소·동선 대조
+fra-loire,루아르 고성,프랑스,source_reviewed,대표 명소·동선 대조
+hun-eger,에게르,헝가리,source_reviewed,대표 명소·동선 대조
+nam-sossusvlei,소수스블레이,나미비아,source_reviewed,대표 명소·동선 대조
+mad-morondava,모론다바,마다가스카르,source_reviewed,대표 명소·동선 대조
+qat-doha,도하,카타르,source_reviewed,대표 명소·동선 대조
