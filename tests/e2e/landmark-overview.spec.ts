@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준다", async ({ page }) => {
   await page.addInitScript(() => {
-    sessionStorage.setItem("tripflip:guest-schedule-prompted", "1");
     localStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-05-10", endDate: "2027-05-13", adults: 2, children: [], elders: false,
       pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8,
@@ -10,6 +9,7 @@ test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준
   });
   await page.route("https://**/*", (route) => route.abort());
   await page.goto("/r/jap-tokyo");
+  await page.getByRole("dialog").getByRole("button", { name: "안내 닫기" }).click();
   const header = page.getByRole("region", { name: "대표 명소", exact: true });
   await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("도쿄 디즈니랜드")).toBeVisible();
   const remaining = header.getByRole("list", { name: "이번 일정에 미포함" });
