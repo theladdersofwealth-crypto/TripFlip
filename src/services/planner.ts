@@ -22,10 +22,21 @@ import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizePar
 import { perTravelerKrw } from "@/lib/travelBudget";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 
+// One itinerary stop, three real places. The route itself has no single map coordinate.
+const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
+  "tai-taipei-yehliu-shifen-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-845"],
+};
+const TAIPEI_ROUTE: PlaceV1 = {
+  id: "tai-taipei-yehliu-shifen-jiufen", region: "tai-taipei",
+  name: "예류 → 스펀 → 지우펀 택시투어", en: "Yehliu Shifen Jiufen private car day tour",
+  concepts: ["관광"], tags: ["자연경관", "체험"], travel: "차량 이동이 포함된 종일 코스",
+  penalty: 0, grade: null,
+};
+
 // 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
 if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
-  Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS);
-  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS].map(withConcepts));
+  Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
+  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].map(withConcepts));
 }
 
 export type SlotKey = "오전" | "점심" | "오후" | "저녁" | "야간" | "디저트";
@@ -44,7 +55,8 @@ export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
 export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"] }
-export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder }
+export const CURRENT_BOARD_REVISION = 2;
+export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder; revision?: number }
 
 /** 일정 전용 변경. 원래 검색 조건(여행지 순위·경비·예약)은 바꾸지 않는다. */
 export function scheduleQuery(q: RegionQuery, order?: ScheduleOrder): RegionQuery {
@@ -89,6 +101,9 @@ const km = (a: number, b: number, c: number, d: number) => {
 };
 /** 거점(권역 중심) → 장소 편도 분. 좌표가 없으면 거리 감점 단계로 추정 */
 export function travelMin(p: PlaceV1): number {
+  const startId = SIGHT_ROUTES[p.id]?.[0];
+  const first = startId ? byId(startId) : undefined;
+  if (first) return travelMin(first);
   const c = center(p.region);
   const { lat, lon } = p as PlaceV1 & { lat?: number; lon?: number };
   if (c && lat != null && lon != null) return Math.round((10 + km(c.lat, c.lon, lat, lon) * 1.6) / 5) * 5;
@@ -118,7 +133,11 @@ export interface Eval { total: number; label: string; blockedBy?: Companion; par
 export function diningDistance(p: PlaceV1, day: Partial<BoardDay>, slot?: SlotKey): { km: number | null; from: "일정" | "거점" } {
   if (p.lat == null || p.lon == null) return { km: null, from: "일정" };
   const order = slot === "점심" ? ["오전", "오후"] as const : ["오후", "오전"] as const;
-  const anchors = order.map((k) => ALL_PLACES.find((place) => place.id === day.cells?.[k]?.v)).filter((a): a is PlaceV1 => a?.lat != null && a.lon != null);
+  const anchors = order.map((k) => {
+    const id = day.cells?.[k]?.v;
+    const route = id ? SIGHT_ROUTES[id] : undefined;
+    return ALL_PLACES.find((place) => place.id === (route ? (slot === "점심" ? route[1] : route.at(-1)) : id));
+  }).filter((a): a is PlaceV1 => a?.lat != null && a.lon != null);
   const anchor = anchors[0];
   if (anchor?.lat != null && anchor.lon != null) return { km: km(p.lat, p.lon, anchor.lat, anchor.lon), from: "일정" };
   const c = center(p.region);
@@ -323,6 +342,9 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
   const freshNames = new Set((meal ? places : []).filter((p) => p.dining).flatMap((p) => [normalize(p.name), normalize(p.en)]));
   return places
     .filter((p) => !day.date || openOn(p, day.date))
+    .filter((p) => !meal || slot === "저녁" || !isNight(p))
+    .filter((p) => !SIGHT_ROUTES[p.id] || (day.weather === "맑음" &&
+      SIGHT_ROUTES[p.id].every(id => { const part = byId(id); return !!part && openOn(part, day.date) && admissionFor(part, members) !== "blocked"; })))
     .filter((p) => meal || admissionFor(p, members) !== "blocked")
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
@@ -388,7 +410,7 @@ export function landmarkOverview(regionId: string, board: Board) {
   const days = new Map<string, number>();
   board.days.forEach((day, i) => VISIT_SLOTS.forEach((slot) => {
     const c = day.cells[slot];
-    if (c?.v && !c.cont && !days.has(c.v)) days.set(c.v, i + 1);
+    if (c?.v && !c.cont) [c.v, ...(SIGHT_ROUTES[c.v] ?? [])].forEach(id => { if (!days.has(id)) days.set(id, i + 1); });
   }));
   return [...ids].flatMap(id => {
     const place = byId(id);
@@ -409,6 +431,8 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     if (count >= limit) break;
     if (admissionFor(p, members) === "blocked") continue;
     if (used.has(p.id)) { count++; continue; }
+    const route = SIGHT_ROUTES[p.id];
+    if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
     if (all && fullDay) continue;
     const hint = PLACE_ATTRS[p.id]?.[0];
@@ -417,6 +441,10 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     for (const i of dailyOrder) {
       const d = days[i], c = d.cells;
       if (d.condition === "매우 피곤" || !openOn(p, d.date)) continue;
+      if (route && (d.weather !== "맑음" || route.some(id => {
+        const part = byId(id);
+        return !part || !openOn(part, d.date) || admissionFor(part, members) === "blocked";
+      }))) continue;
       if (d.weather === "강풍" && (all || p.tags.some((tag) => tag === "해양" || tag === "해변·섬"))) continue;
       if (d.weather === "비" && rainFit(p) === "×") continue;
       const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
@@ -456,14 +484,21 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const allDayOn = days.map((d) => d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""));
   days.forEach((d) => SLOT_KEYS.forEach((k) => {
     const v = d.cells[k].v;
-    if (v && !SPECIAL.has(v)) (k === "점심" || k === "저녁" || k === "디저트" ? usedFood : used).add(v);
+    if (v && !SPECIAL.has(v)) {
+      (k === "점심" || k === "저녁" || k === "디저트" ? usedFood : used).add(v);
+      SIGHT_ROUTES[v]?.forEach(id => used.add(id));
+    }
   }));
   const goals = coreInterests(q);
   const diningWeight = conceptWeight(["미식"], q);
   const covered = new Map(goals.map((g) => [g, 0]));
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
   for (const id of used) { const p = byId(id); if (p) cover(p); }
-  const usePlace = (p: PlaceV1) => { if (!used.has(p.id)) cover(p); used.add(p.id); };
+  const usePlace = (p: PlaceV1) => {
+    if (!used.has(p.id)) cover(p);
+    used.add(p.id);
+    SIGHT_ROUTES[p.id]?.forEach(id => used.add(id));
+  };
   reserveLandmarks(days, regionId, q, free, used, usePlace);
   days.forEach((d, i) => { allDayOn[i] = d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""); });
   let allCount = allDayOn.filter(Boolean).length;
@@ -472,17 +507,17 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
 
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
-      .filter((x) => !x.e.blockedBy && !used.has(x.p.id));
+      .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) &&
+        !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     sightOptions(di, slot, anchors).find((x) => !x.allDay);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di])
-      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p))
+      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !usedFood.has(x.p.id) && !used.has(x.p.id))
       .filter((x) => x.distance?.km != null && x.distance.km <= 8)
       .map((x) => {
         let adj = x.e.total;
         if (x.p.dining?.mapRecord?.status === "confirmed") adj += 8 * diningWeight;
-        if (usedFood.has(x.p.id)) adj -= 25;
         const cuisine = x.p.dining?.cuisine ?? x.p.tags[0] ?? "";
         if (usedCuisine.has(cuisine)) adj -= 8;
         const a = anchors[anchors.length - 1] as (PlaceV1 & { lat?: number; lon?: number }) | undefined;
@@ -559,7 +594,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       if (p && p.adj >= 40) usedFood.add(p.p.id);
     }
   }
-  return { ...board, days };
+  return { ...board, days, revision: CURRENT_BOARD_REVISION };
 }
 
 /** 이전 자동 일정의 잘못된 오전·오후 배치만 화면에 열 때 교정한다. */
