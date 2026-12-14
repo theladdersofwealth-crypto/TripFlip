@@ -369,6 +369,32 @@ export function landmarkCandidates(regionId: string): PlaceV1[] {
   });
 }
 
+/** Discovery is intentionally broader than the limited set used for automatic itinerary anchors. */
+const LANDMARK_DISCOVERY_EXTRAS: Readonly<Record<string, readonly string[]>> = {
+  "jap-tokyo": ["jap-tokyo-593", "jap-tokyo-tc1", "jap-tokyo-tc2"],
+  HK: ["hk-oceanpark", "hk-ngongping"],
+  "chi-shanghai": ["chi-shanghai-700", "chi-shanghai-705"],
+};
+const LANDMARK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  "jap-tokyo-594": "아사쿠사 센소지·가미나리몬",
+  "jap-tokyo-595": "시부야 스크램블 교차로",
+};
+
+export function landmarkOverview(regionId: string, board: Board) {
+  const core = placesOf(regionId).filter((p) => COURSE_FLAGS[p.id] & COURSE_CORE).map(p => p.id);
+  const ids = new Set([...landmarkCandidates(regionId).map(p => p.id), ...(LANDMARK_DISCOVERY_EXTRAS[regionId] ?? []), ...core]);
+  const days = new Map<string, number>();
+  board.days.forEach((day, i) => VISIT_SLOTS.forEach((slot) => {
+    const c = day.cells[slot];
+    if (c?.v && !c.cont && !days.has(c.v)) days.set(c.v, i + 1);
+  }));
+  return [...ids].flatMap(id => {
+    const place = byId(id);
+    if (!place || place.region !== regionId || isFood(place) || place.dining) return [];
+    return [{ id, name: LANDMARK_DISPLAY_NAMES[id] ?? place.name, day: days.get(id) ?? null }];
+  });
+}
+
 function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
   const limit = Math.max(0, Math.min(3, days.length - 1));
   if (!limit) return;
