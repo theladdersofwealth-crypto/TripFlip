@@ -1,0 +1,312 @@
+region_id,region_ko,benchmarks,route_decision,sources,name_comparison,day_1,day_2,day_3,day_4
+NT,나트랑,빈원더스,"섬 종일, 시내 별도",https://vietnam.travel/things-to-do/vinwonders-nha-trang-0/,이름 일치,Louisiane Brewhouse · 국립 해양박물관 · Cheers Sports Pub,빈원더스 나트랑 · Truc Linh 2 · Sailing Club,포나가르 참탑 · Lac Canh · 나트랑 대성당 · Ẩm Thực Chay - Bồ Đề Sao,롱선사 · Bánh Căn Ba Thua
+HK,홍콩,스타페리,"이동 겸 반일, 디즈니 별도 하루",https://www.discoverhongkong.com/eng/place-to-go/travel.guide-star-ferry-pier.html,이름 일치,8½ Otto e Mezzo Bombana · Yung Kee Restaurant · 빅토리아 피크,홍콩 디즈니랜드,스타페리 · CitySuper · 1881 헤리티지 · Chungking Mansions,난리안 가든·치린 수도원 · Fook Lam Moon
+DN,다낭,바나힐·오행산,"바나힐 종일, 오행산은 시내와 묶기",https://vietnam.travel/things-to-do/must-visit-places-in-da-nang/,이름 일치,Bún Mắm Vân · Bambino · 호이안 올드타운,바나힐·골든브릿지 · Mi Quang 1A · Edo Sushi,오행산 · Ngoc Huong · 미케 해변 · Thìa Gỗ Restaurant Da Nang,린응사 · Limoncello
+PQ,푸꾸옥,사오비치·남부 섬,"한 권역 하루, 남북 동시 방문 생략",https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/,별칭·배치 재대조,The Rabbit Hole Irish Sports Bar · 그랜드월드,빈원더스 푸꾸옥,스타피시 비치 · 선셋타운·키스 브리지,호국사(쭈어 호꾸옥)
+OS,오사카,도톤보리,"저녁 배치, USJ와 분리",https://www.japan.travel/en/spot/2207/,별칭·배치 재대조,Hanadako · 신사이바시 · Melbourne Coffee,오사카성 · Ajinoya · 나라공원 사슴 · Endo Sushi,유니버설 스튜디오 재팬,교토 금각사(킨카쿠지)
+jap-tokyo,도쿄,센소지·아사쿠사,"오전 반일, 디즈니 별도 하루",https://www.japan.travel/en/spot/1691/,이름 일치,쓰키지 장외시장 · 도쿄 타워,도쿄 디즈니랜드,센소지·아사쿠사 · 팀랩 플래닛 도쿄,시부야
+jap-fukuoka,후쿠오카,다자이후,"근교 반일, 시내 식사와 짝",https://www.japan.travel/ko/spot/1974/,이름 일치,다자이후 덴만구,모모치 해변 · 후쿠오카 타워 · 나카스 야타이,야나가와 뱃놀이 · 노코노시마 아일랜드 파크,팀랩 포레스트 후쿠오카
+jap-nagoya,나고야,지브리파크,"하루 배치, 입장권 확보",https://www.japan.travel/en/spot/2072/,별칭·배치 재대조,오아시스 21,나고야성 · 아쓰타 신궁,시라카와고,기요스성
+jap-kyoto,교토,기요미즈데라,"히가시야마 반일, 아라시야마와 분리",https://www.japan.travel/en/spot/2199/,이름 일치,도게쓰교,기요미즈데라 · 니시키 시장 · 기온·하나미코지,후시미 이나리 신사 · 교토 철도 박물관,아라시야마 치쿠린
+jap-hiroshima,히로시마,평화기념공원·미야지마,"페리 포함, 시내와 섬 시간 충분히 배정",https://www.japan.travel/en/in/walks-and-tours/in-hiroshima/,이름 일치,이쓰쿠시마 신사(미야지마),미센산 · 다이쇼인,원폭 돔·평화기념공원 · 오리즈루 타워,마쓰다 뮤지엄
+jap-kagoshima,가고시마,센간엔,"정원 반일, 사쿠라지마 투어 분리",https://www.japan.travel/en/spot/602/,이름 일치,사쿠라지마,센간엔 · 기리시마 신궁,이부스키 모래찜질,테루쿠니 신사
+jap-matsuyama,마쓰야마,도고온천·마쓰야마성,"같은 시내 날, 저녁 온천 가능",https://www.japan.travel/en/spot/ma_196/,이름 일치,도고 온천 본관,마쓰야마성 · 시모나다역,오즈성 · 타이산지,유즈키성
+jap-takamatsu,다카마쓰,리쓰린공원,"오전 반일, 섬 페리 별도",https://www.japan.travel/en/spot/833/,이름 일치,나카노 우동학교,리쓰린 공원 · 야시마,나오시마,고토히라궁
+vie-dalat,달랏,쑤언흐엉 호수,도심 산책 반일,https://vietnam.travel/place-to-go/south-central-coast-central-highlands/dalat/,별칭·배치 재대조,크레이지 하우스,다딴라 폭포 루지 · 뚜옌럼호,랑비앙산 · 달랏 기차역,달랏 플라워 가든
+vie-hoian,호이안,구시가·일본교,해질 무렵 포함 반일,https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/,별칭·배치 재대조,호이안 올드타운,내원교 · 바구니배(껌탄),타인하 도자기 마을 · 투본강,풍흥의 집
+vie-halong,하롱베이,하롱베이 크루즈,"대표 하루, 항구와 기상 확인",https://vietnam.travel/things-to-do/explore-bay-dragons-ha-long-bay-cruise/,이름 일치,티톱섬,하롱베이 크루즈,승솟 동굴 · 항루원(루온 동굴),꽝닌 박물관
+vie-sapa,사파,판시판,케이블카 및 정상 계단 고려,https://vietnam.travel/place-to-go/northern-midlands-mountains/sapa/,이름 일치,사파 호수,판시판산,깟깟 마을 · 롱마이 유리다리,무엉화 계곡 계단식 논
+chi-shanghai,상하이,와이탄,"해질 무렵, 디즈니 별도 하루",https://english.shanghai.gov.cn/en-144-hourtransfer-stayinShanghai/20240104/3b5c92d3c61a4cdc9aa65e1c970ed9a8.html,이름 일치,와이탄,상하이 디즈니랜드,예원 · 신천지,우캉루(무강대루)
+chi-zhangjiajie,장자제,무릉원·톈먼산,각 하루로 분리,https://enghunan.gov.cn/hneng/Tourism/GoldenTravelRoutes/202603/t20260306_33926729.html,별칭·배치 재대조,바이룽 엘리베이터,천문산,십리화랑 · 황룡동,보봉호
+chi-xian,시안,병마용·성벽,근교와 시내 분리,https://en.xa.gov.cn/MediaCenter/News/1691691491099529217.html,이름 일치,시안 종루 · 회족 거리,병마용갱 · 진시황릉,화청지 · 대명궁,시안 성벽
+chi-harbin,하얼빈,중앙대가,"도심 반일, 빙설대세계는 겨울 운영 때 별도",https://english.www.gov.cn/english.www.gov.cn/news/202502/12/content_WS67abd8eac6d0868f4e8ef935.html,이름 일치,중앙대가,안중근 의사 기념관 · 스탈린 공원,성 소피아 성당 · 하얼빈 룯 코롤 기념 타워,태양도 공원
+chi-guilin,구이린,리강·양숴,정박지와 귀로까지 하루,https://whc.unesco.org/en/tentativelists/108/,이름 일치,양숴 시제,리강 유람,상비산 · 루디옌 동굴,은자암
+chi-kunming,쿤밍,석림,"근교 일정, 뎬츠 다른 반일",https://en.www.km.gov.cn/2021-09/24/c_663275.htm,이름 일치,석림,서산 용문 · 구향동굴,운남 민족촌 · 취후 공원,골든 할 타헤 궁전
+uni-newyorkcity,뉴욕,자유의 여신상,"페리 포함 반일, 업타운과 분리",https://www.nps.gov/stli/planyourvisit/basicinfo.htm,이름 일치,타임스 스퀘어,자유의 여신상 · 센트럴 파크,인트레피드 해양항공우주 박물관 · 리틀 아일랜드,9·11 메모리얼
+uni-sanfrancisco,샌프란시스코,알카트라즈,오전 예약 후 워터프런트,https://www.sftravel.com/things-to-do/attractions/iconic-sf/alcatraz,이름 일치,피셔맨스 워프·피어 39,금문교 · 롬바드 스트리트,알카트라즈섬 · 코이트 타워,재패니즈 티 가든
+uni-orlando,올랜도,디즈니·유니버설,하루 한 파크,https://www.visitorlando.com/things-to-do/theme-parks/,별칭·배치 재대조,씨 라이프 올랜도 아쿠아리움,매직 킹덤,게이터랜드 · 아이콘 파크,원더웍스 올랜도
+tha-phuket,푸켓,올드타운,"시내 반일, 섬 별도",https://www.tourismthailand.org/Attraction/phuket-old-town,이름 일치,푸켓 올드타운,피피섬,왓찰롱 · 빅 붓다,까말라 해변
+tha-pattaya,파타야,진리의 성전,"반일, 코란섬 별도 하루",https://www.tourismthailand.org/Attraction/the-sanctuary-of-truth-museum,이름 일치,황금절벽사원(카오치찬),꼬란섬,진리의 성전 · 파타야 수상시장,농눅 빌리지
+tha-chiangrai,치앙라이,백색사원·청색사원,"같은 날, 장거리 추가 강제하지 않기",https://www.tourismthailand.org/Articles/https-www-tourismthailand-org-articles-4must-seeplacesinchiangrai,일부 일치,왓 훼이쁠라캉,백색사원 · 추이퐁 차밭,싱하 파크 · 메카짠 온천,도이퉁 왕실별장·매파루앙 정원
+phi-cebucity,세부,마젤란 십자가·산토니뇨,"구시가 묶음, 막탄 별도",https://philippines.travel/destinations/cebu-city/index,이름 일치,카본 시장 · 대성당 박물관 세부,막탄섬 호핑,산토니뇨 성당 · 레아 신전,마젤란 십자가
+phi-boracay,보라카이,푸카비치,북부 반일,https://philippines.travel/beaches/puka-shell-beach-boracay/index,별칭·배치 재대조,보라카이 선셋세일링,화이트 비치 · 윌리스 록,아일랜드 호핑(크리스탈 코브),루호산 전망대
+phi-angelescity,클락,아쿠아플래닛,"반일~종일, 신장 제한 확인",https://www.aquaplanet.ph/faq,별칭·배치 재대조,클락 박물관·4D 극장,푸닝 온천 · 앙헬레스 교회,클락 골프,나용 필리피노 클락
+tai-taipei,타이베이,예류·지우펀,"북동부 종일, 시내 야시장과 분리",https://newtaipei.travel/en/attractions/detail/111495 https://newtaipei.travel/en/Attractions/Detail/112939,이름 일치,라오허제 야시장 · 타이베이 101,예스진지 택시투어: 예류 → 스펀 → 진과스 → 지우펀,국립고궁박물원 · 화산 1914 문화창의산업원구 · 스린 야시장,마오쿵 곤돌라
+tai-taichung,타이중,국립 타이중 가극원·무지개마을,구역 간 이동 고려,https://travel.taichung.gov.tw/en/tourist/tour/1040,일부 일치,일월담,선지신촌(심계신촌) · 가오메이 습지,타이중 오페라하우스 · 무지개 마을 · 펑자 야시장,카토릭 교회 대성당 릳 사비올
+tai-tainan,타이난,안평고보,안핑 반일,https://www.twtainan.net/en/attractions/detail/4493/,별칭·배치 재대조,도소월 단자면 · 안핑 수옥(트리하우스),안핑 고보 · 이자이 금성,쓰차오 녹색터널 · 블루프린트 문화창의원구,또아티엔후공
+tai-hualiencity,화롄,타이루거,"개방 구간만, 지진 복구·통행 제한 확인",https://www.taroko.gov.tw/en/listicle/faq/534,이름 일치,칭수이 절벽,타이루거 협곡,치싱탄 해변 · 화롄 문화창의산업원구,화롄 철도문화원구
+sin-singapore,싱가포르,가든스 바이 더 베이,"마리나베이 저녁, 센토사 별도",https://www.visitsingapore.com/neighbourhood/featured-neighbourhood/marina-bay/gardens-by-the-bay/,이름 일치,가든스 바이 더 베이,머라이언 공원 · 싱가포르 식물원,센토사섬,머라이언
+mac-macau,마카오,성바울 유적,"역사 지구 반일, 코타이 별도",https://www.macaotourism.gov.mo/en/sightseeing/macao-world-heritage/ruins-of-st-pauls,별칭·배치 재대조,베네시안 마카오,성 바울 성당 유적 · 팀랩 슈퍼네이처 마카오,아마 사원 · 코타이,세인트 라레켓 교회
+ind-ubud,발리,우붓 몽키포레스트,"우붓 내 반일, 남부 숙박 이동 고려",https://www.indonesia.travel/gb/en/travel-ideas/adventure/9-exciting-things-you-can-experience-in-bali,별칭·배치 재대조,울루와뚜 사원·께짝댄스,뜨갈랄랑 계단식 논 · 따나롯 사원,사누르 해변 · 사라스와띠 사원,띠르따 강가
+ind-mataram,롬복,만달리카,"남부 해변 하루, 길리 별도",https://www.indonesia.travel/id/en/destination/bali-nusa-tenggara/west-nusa-tenggara/lombok---mandalika,별칭·배치 재대조,메레세 힐,길리 트라왕안,사삭 전통 마을(사데 마을) · 티우 켈렙 폭포,수카라라 전통 직조 마을
+ind-yogyakarta,족자카르타,프람바난,"반일, 보로부두르와 분리",https://www.indonesia.travel/id/en/travel-ideas/heritage/candi-prambanan,이름 일치,타만 사리,보로부두르 사원군 · 보로부두르,프람바난 · 라투 보코 사원,크라톤 궁전
+ind-batam,바탐,바레랑 대교,전망 위주 반일,https://www.indonesia.travel/id/id/destination/sumatra/riau-islands/batam---barelang-bridge-architectural-icon-of-batam,별칭·배치 재대조,바렐랑 다리,라노섬,바탐 맹그로브 숲 · 마하 비하라 두타 마이트레야 사원,갈랑 난민캠프
+spa-seville,세비야,대성당·스페인 광장,보행 강도에 맞춰 분할,https://www.spain.info/en/places-of-interest/cathedral-sevilla/,이름 일치,스페인 광장,세비야 대성당 · 마리아 루이사 공원,알카사르 · 메트로폴 파라솔,히랄다 탑
+spa-granada,그라나다,알함브라·알바이신,"궁전 예약 먼저, 언덕은 별도 반일",https://www.spain.info/es/ruta/granada-dos-dias/,이름 일치,알함브라 궁전,헤네랄리페 · 알바이신 지구,카르멘 데 로스 마르티레스 · 페데리코 가르시아 로르카 공원,그라나다 왕실 예배당
+spa-mlaga,말라가,알카사바·피카소 미술관,"구시가지 하루, 언덕 보행 여유",https://www.spain.info/en/route/malaga-two-days/,이름 일치,말라가 자동차 및 패션 박물관,피카소 미술관 말라가 · 말라가 대성당,알카사바 · 말라가 로마 극장,히브랄파로 성
+mal-kotakinabalu,코타키나발루,시티 모스크,"시내 반일, 섬 투어 별도",https://sabahtourism.com/destination/city-mosque/?locale=en,별칭·배치 재대조,탄중아루 해변 선셋,사피섬·마누칸섬,마리마리 민속촌 · 반딧불 투어(클리아스),툰 무스타파 타워
+mal-langkawi,랑카위,스카이캡,"북서부 반일, 기상 확인",https://www.malaysia.travel/explore/panorama-langkawi-skycab,별칭·배치 재대조,랑카위 케이블카,맹그로브 투어(킬림) · 독수리 광장,탄중루 비치 · 3D 아트 인 파라다이스,갈레리아 페르다나
+mal-georgetown,페낭,조지타운 벽화,유산구역 도보 반일,https://www.malaysia.travel/index.php/explore/george-towns-arts-and-murals,이름 일치,조지타운 벽화거리 · 거니 드라이브 호커,켁록시 · 페낭 힐,페낭 페라나칸 맨션 · 클랜 제티(츄 제티),콘월리스 요새
+gua-tumon,괌,사랑의 절벽,"투몬 해변과 묶기, 종일 아님",https://www.visitguam.com/listing/puntan-dos-amantes/1587/,이름 일치,사랑의 절벽,스페인 광장 · 에메랄드 밸리,달레 노브레 데 마리아 대성당 · 돌핀 크루즈,솔레다드 요새
+aus-melbourne,멜버른,필립섬 펭귄 퍼레이드,조건부 오후~일몰,https://www.visitmelbourne.com/regions/phillip-island/see-and-do/nature-and-wildlife/sanctuaries-zoos-and-farms/phillip-island-penguin-parade,별칭·배치 재대조,단데농 퍼핑빌리,그레이트 오션 로드(12사도),플린더스 스트리트역 · 호시어 레인,세인트 킬다 비치
+aus-cairns,케언스,쿠란다 관광열차,"산악 열차 하루, 리프 별도",https://tropicalnorthqueensland.org.au/where-to-go/kuranda/kuranda-by-rail/,별칭·배치 재대조,스카이레일,그레이트 배리어 리프,케언스 아쿠아리움 · 바론 폭포,케언스 에스플러네이드 라군
+aus-perth,퍼스,킹스파크,"도심 반일, 로트네스트 별도",https://www.westernaustralia.com/en/places/Kings_Park/56b267a42880253d74c4fca7,이름 일치,킹스 파크,피너클스 사막,프리맨틀 · 아쿠아(AQWA) 서호주 아쿠아리움,버셀턴 제티
+tur-istanbul,이스탄불,아야 소피아·블루 모스크,"술탄아흐메트 반일, 예배 시간 확인; 궁전은 별도 블록",https://goturkiye.com/faith/the-divine-masterpieces-of-istanbul,이름 일치,이집션 바자르 · 콘스탄티노폴리스 히포드롬,아야 소피아 · 예레바탄 지하궁전,블루 모스크 · 비잔티움 유적,톱카프 궁전
+tur-greme,카파도키아,괴레메 야외박물관·지하도시,각각 반일; 열기구는 기상·연령 조건부 새벽 선택,https://whc.unesco.org/en/list/357,이름 일치,아바노스 도자기 마을,카파도키아 열기구 · 파샤바 계곡,괴레메 야외 박물관 · 우치히사르 성,데린쿠유 지하도시
+tur-antalya,안탈리아,칼레이치·옛 항구,"구시가 반일, 뒤덴 폭포 별도",https://goturkiye.com/tr/antalya/gor,일부 일치,칼레이치 구시가지,하드리아누스 문 · 안탈리아 구항구(마리나),두덴 폭포 · 튀네크테페 케이블카,히디를릭 탑
+tur-pamukkale,파묵칼레,히에라폴리스·석회붕,"같은 유적 반일, 젖은 석회 표면 주의",https://muze.gov.tr/muze-detay?DistId=PMK&SectionId=PMK01&lang=en,이름 일치,파묵칼레 석회붕,플루토니온 · 히에라폴리스,데니즐리 케이블카 전망공원 · 클레오파트라 온천,카쿠를리크 동굴
+aus-vienna,빈,호프부르크·쇤브룬,다른 구역으로 각 반일,https://www.wien.info/en/art-culture/imperial-sights,일부 일치,나슈마르크트 · 훈데르트바서 하우스,쇤브룬 궁전 · 오스트리아 국립도서관,벨베데레 궁전 · 알베르티나,슈테판 대성당
+aus-salzburg,잘츠부르크,미라벨·구시가·호엔잘츠부르크 성,하루 도보 및 푸니쿨라,https://www.austria.info/en-us/cities-and-places/salzburg/,일부 일치,게트라이데 거리,미라벨 정원 · 호엔잘츠부르크 성,모차르트 생가 · 잘츠부르크 대성당,헬브룬 궁전
+ger-berlin,베를린,브란덴부르크 문·박물관섬,도심 산책과 박물관 입장을 별도 반일,https://www.visitberlin.de/en/48-hours-berlin,일부 일치,베를린 장벽(이스트사이드 갤러리),브란덴부르크 문 · 국회의사당,베를린 대성당 · 베를린 TV 타워,베를린 자연사 박물관
+ger-hamburg,함부르크,슈파이허슈타트·엘프필하모니,항구권 반일,https://www.hamburg.de/tourismus/diese-orte-praegen-hamburg-849104,이름 일치,엘프필하모니,함부르크 시청 · 슈파이허슈타트,미니어처 원더랜드 · 하펜시티,초코버섬(초콜릿 박물관)
+mon-ulaanbaatar,울란바토르,수흐바타르 광장·간단사,도심 반일; 테를지는 별도,https://tourism.ub.gov.mn/wp-content/uploads/720x500_2024-last-1.pdf,일부 일치,아리야발 사원,테를지 국립공원,거북바위 · 후스타이 국립공원,수흐바타르 광장
+can-vancouver,밴쿠버,스탠리파크·그랜빌아일랜드,각각 반일,https://www.destinationvancouver.com/vancouver,일부 일치,스탠리 파크,캐나다 플레이스 · 개스타운,밴쿠버 아쿠아리움 · 퀸 엘리자베스 파크,반두센 식물원
+can-toronto,토론토,CN 타워·워터프런트,"도심 반일, 토론토 아일랜드는 페리 별도",https://www.destinationtoronto.com/things-to-do/attractions/,일부 일치,나이아가라 온 더 레이크,나이아가라 폭포,테이블 락 · CN 타워,토론토 신시청(네이선 필립스 광장)
+can-banff,밴프(캘거리),레이크루이스·모레인 호수,"셔틀 전일, 계절 접근 및 예약 확인",https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise,이름 일치,레이크 루이스,자연의 다리(내추럴 브리지) · 모레인 호수,아이스필드 파크웨이(콜롬비아 대빙원),밴프 곤돌라
+can-quebeccity,퀘벡시티,올드퀘벡 상·하부,"반~하루, 경사 고려; 몽모랑시 별도",https://www.quebec-cite.com/en/old-quebec-city,일부 일치,프티 샹플랭 거리,올드 퀘벡 · 뒤프랭 테라스,샤토 프롱트낙 · 올드 퀘벡 푸니쿨라,퀘벡 아쿠아리움
+cam-siemreap,시엠립,앙코르와트·앙코르톰·타프롬,"유적 전일, 더위와 걷기에 따라 축소",https://whc.unesco.org/en/list/668,이름 일치,앙코르 국립박물관,앙코르 와트 · 프놈 바켕,앙코르 톰 · 앙코르 톰·바욘,타 프롬
+cam-phnompenh,프놈펜,왕궁·은탑,도심 반일; 툴슬렝은 아동 기본 추천 제외,https://www.tourismcambodia.org/provinces/44/phnom-penh-capital-city,별칭·배치 재대조,왓 프놈,실버 파고다 · 국립 박물관,뚜얼슬렝 학살 박물관 · 톤레삽강,"평화 궁전, 프놈 펜"
+mex-cancn,칸쿤,호텔존 해변·이슬라무헤레스,"해변 반일, 섬은 페리 별도",https://mexicancaribbean.travel/destinations/cancun,일부 일치,익킬 세노테,호텔존 해변 · 플라야 델피네스(칸쿤 사인),치첸이트사,세노테 수이툰
+mex-mexicocity,멕시코시티,소칼로·차풀테펙/인류학박물관,도심과 공원권 분리,https://mexicocity.cdmx.gob.mx/e/el-top-de-ciudad-de-mexico/?lang=en,일부 일치,차풀테펙 공원,테오티우아칸,소칼로 광장 · 템플로 마요르,멕시코시티 메트로폴리탄 대성당
+nor-garapan,사이판,마나가하·반자이 절벽,배편 반일 이상과 북부 육상코스 분리,https://mva.mymarianas.com/saipan/,일부 일치,사판 보타닉 가든,마나가하섬,만세 절벽 · 자살 절벽,일본군 최후 사령부
+new-auckland,오클랜드,스카이타워·와이헤케,"도심 반일, 섬은 페리 별도",https://skycityauckland.co.nz/sky-tower/ https://www.aucklandnz.com/explore/waiheke-island,일부 일치,스카이 타워,미션 베이 · 오클랜드 도메인,마운트 이든 · 켈리 탈튼 씨라이프 아쿠아리움,데번포트
+new-queenstown,퀸스타운,와카티푸 호수·밀포드사운드,"호숫가 반일, 밀포드 차량과 크루즈 별도 전일",https://www.queenstownnz.co.nz/things-to-do/sightseeing/scenic-cruises/,별칭·배치 재대조,퍼그버거 · 스카이라인 곤돌라·루지,밀퍼드 사운드,TSS 언슬로 증기선 · 애로우타운,퀸스타운 가든
+new-christchurch,크라이스트처치,헤리티지 트램·식물원,"도심 반일, 식물원은 날씨 따라",https://www.christchurchnz.com/visit/things-to-do/listing/christchurch-tramway-4339219,일부 일치,해글리 공원,크라이스트처치 트램 · 크라이스트처치 식물원,국제 남극 센터 · 에이번강 펀팅,추억의 다리
+new-rotorua,로토루아,테푸이아,"지열·마오리 체험 반일, 와이오타푸는 별도",https://www.rotoruanz.com/visit/things-to-do/te-puia,이름 일치,레드우드 숲,테 푸이아 지열공원 · 아그로돔 양털깎기 쇼,가버먼트 가든 · 쿠이라우 공원,타우포 호수
+slo-ljubljana,류블랴나,삼중교·구시가·류블랴나성,"반일, 성까지 푸니쿨라",https://www.visitljubljana.com/en/visitors/plan-your-visit/tours-and-trips/historical-city-centre-and-ljubljana-castle/,일부 일치,류블랴나 성,프레셰렌 광장·트리플 브리지 · 류블랴니차강 유람선,용의 다리 · 슬로베니아 국립미술관,성모 영보 프란치스코 성당
+slo-bled,블레드,블레드 호수·섬·성,"반~하루, 섬과 성 모두 강제하지 않음",https://www.bled.si/en/what-to-see-do/attractions/1/lake-bled/,이름 일치,블레드 호수,빈트가르 협곡 · 블레드 섬 성당,스트라자 블레드(루지) · 블레드 성,사비차 폭포
+mal-mal,몰디브,리조트 섬 휴양,"섬 확정 후 일정, 말레 시내와 이동 수단 별도",https://tourism.gov.mv/faq,별칭·배치 재대조,돌핀 선셋 크루즈,만타·고래상어 스노클링,샌드뱅크 투어 · 몰디브 국립박물관,말레 이슬람 센터
+fin-helsinki,헬싱키,시장광장·수오멘린나,페리 포함 반일,https://www.hsl.fi/en/travelling/visitors/suomenlinna,별칭·배치 재대조,원로원 광장,헬싱키 대성당 · 시벨리우스 공원·기념비,우스펜스키 대성당 · 에스플라나디 공원,암석 교회
+fin-rovaniemi,로바니에미,산타클로스 마을·북극권,반일; 오로라는 별도 조건부 야간,https://www.visitrovaniemi.fi/attraction/santa-claus-village/,이름 일치,북극권 경계선(산타마을),산타클로스 마을,아크티쿰 · 로르디 광장,로바니에미 교회
+dom-puntacana,푼타카나,바바로 해변,"휴양 반~하루, 사오나는 별도 해상 전일",https://www.godominicanrepublic.com/destinations/punta-cana,별칭·배치 재대조,알토스 데 차본,바바로 비치 · 멍키랜드 푼타카나,사오나섬,몬타냐 레돈다
+sri-colombo,콜롬보,강가라마야 사원,"사원과 베이라호 주변 반일, 복장 확인",https://www.srilanka.travel/buddhist-places/attractions,이름 일치,자미 울 알파르 모스크(레드 모스크),강가라마야 사원 · 비하라마하데비 공원,독립기념관 · 콜롬보 국립박물관,로터스 타워
+sri-kandy,캔디,불치사·캔디 호수,"반일, 복장·예배 확인",https://whc.unesco.org/en/list/450,이름 일치,캔디 호수,불치사 · 피나왈라 코끼리 고아원,앰불루와와 타워 · 실론 차 박물관,아서스 시트 전망대(캔디)
+sri-galle,갈레,갈레 포트·구시가,"반일, 더위와 성벽 가장자리 고려",https://whc.unesco.org/en/list/451,별칭·배치 재대조,갈레 요새,우나와투나 비치 · 갈레 등대,코스고다 바다거북 부화장 · 갈레 국립해양박물관,미란 주마 모스크
+bos-sarajevo,사라예보,바슈차르시야·라틴 다리,"도심 반일, 터널은 외곽 별도",https://www.visitsarajevo.ba/?lang=en,이름 일치,세빌리 분수,바슈차르시야 · 어린이 전쟁 박물관,라틴 다리 · 사라예보 시청,트레베비치산(봅슬레이 트랙)
+bos-mostar,모스타르,스타리 모스트·올드시티,"반일, 돌길·교량 경사 고려",https://whc.unesco.org/en/list/946,일부 일치,스타리 모스트,쿠유드질루크(모스타르 구시장) · 모스타르 구시가지,스카이워크 포트 발코니(포르티차) · 크리바 추프리야(구부러진 다리),카라조즈 베그 모스크
+mau-portlouis,모리셔스,센트럴 마켓·코던 워터프런트,"도심 반일, 르몬 별도",https://mauritiusnow.com/mauritius-map/port-louis-in-mauritius/,별칭·배치 재대조,샤마렐 칠색토,카젤라 자연공원,팜플무스 식물원 · 그리 그리 절벽,자연의 다리(퐁 나튀렐)
+pal-koror,코로르,록아일랜드·젤리피시레이크,"보트 전일, 호수 허가·접근·생태 확인",https://www.kororstategov.com/pdf/dcle/Tour%20Guide%20Manual.pdf https://palau.co/discover-palau/natural-wonders/jellyfish-lake/,일부 일치,해파리 호수,록 아일랜드,밀키웨이 · 팔라우 국제 산호초 센터,엣피슨 박물관
+fra-lyon,리옹,푸르비에르·비외리옹,푸니쿨라 활용 언덕→구시가 반일,https://groupes.visiterlyon.com/visite-groupe-de-fourviere-au-vieux-lyon.html,이름 일치,비외 리옹,푸르비에르 대성당 · 트래불(비외 리옹 비밀통로),테트 도르 공원 · 콩플뤼앙스 박물관,푸르비에르 고대 로마 극장
+fra-strasbourg,스트라스부르,대성당·쁘띠프랑스,"구시가 반~하루, 유럽지구는 별도 선택",https://www.visitstrasbourg.fr/en/discover/must-see-attractions/,이름 일치,쁘띠 프랑스,스트라스부르 대성당 · 바토라마 유람선,콜마르,르 베소 과학체험관
+ita-florence,피렌체,두오모·우피치·아르노,"도심 하루, 미술관과 돔 예약·체력 따로",https://www.feelflorence.it/en/editorial-staff/historical-centre-worlds-most-amazing-view-walking-along-arno-river,일부 일치,미켈란젤로 광장,피렌체 두오모 · 시뇨리아 광장,우피치 미술관 · 베키오 궁전,베키오 다리
+ita-venice,베네치아,산마르코·리알토,"본섬 도보·수상버스 하루, 외곽섬 별도",https://visit.venezia.it/experiences/venezia-in-un-giorno,이름 일치,카날 그랑데(대운하),산마르코 광장·대성당 · 리알토 다리,두칼레 궁전 · 아쿠아 알타 서점,탄식의 다리
+ita-naples,나폴리(아말피),나폴리 구시가·폼페이,"구시가 반일, 폼페이 별도 반~전일; 아말피와 한날 합치지 않음",https://whc.unesco.org/en/list/0726 https://pompeiisites.org/en/visiting-info/timetables-and-tickets/,일부 일치,폼페이,포지타노 · 스파카나폴리,아말피 해안,누오보 성
+uni-london,런던,웨스트민스터·빅벤·국회의사당,"도보 반일, 타워나 박물관은 별도 블록",https://www.visitlondon.com/things-to-do/london-areas/westminster,이름 일치,버로우 마켓 · 런던 탑,대영박물관 · 내셔널 갤러리,버킹엄 궁전 · 웨스트민스터 사원,빅벤·국회의사당
+uni-edinburgh,에든버러,에든버러성·로열마일,"같은 축 반~하루, 경사·성 입장 슬롯 고려",https://edinburgh.org/point-of-interest/edinburgh-castle/ https://edinburgh.org/neighbourhoods/the-royal-mile/,이름 일치,칼튼 힐,에든버러 성 · 세인트 자일스 대성당,로열 마일 · 프린세스 스트리트 가든,브리타니아 왕실 요트
+uni-liverpool,리버풀,로열 앨버트 독·비틀즈 스토리,"워터프런트 반일, 전시 장소 공지 확인",https://albertdock.com/attractions/the-beatles-story/,일부 일치,앨버트 독,비틀스 스토리 · 안필드,크로스비 비치 · 머지 페리,리버풀 박물관
+swi-interlaken,인터라켄,융프라우요흐·하더쿨름,융프라우요흐 철도 전일/고도·기상; 하더쿨름은 별도 짧은 전망,https://www.jungfrau.ch/en-gb/tickets/ https://www.jungfrau.ch/en-gb/harder-kulm/,일부 일치,그린델발트·피르스트,융프라우요흐,라우터브루넨 · 슈타우바흐 폭포,회헤마테 공원
+swi-zurich,취리히,구시가·리마트강·호숫가,도심 산책 반일,https://www.zuerich.com/en/visit/nature/waterside-city-walk,일부 일치,린덴호프,그로스뮌스터 · 린트 홈 오브 초콜릿,프라우뮌스터 · FIFA 박물관,리마트강
+swi-lucerne,루체른,카펠교·구시가,"도심 반일, 필라투스 별도 산악 선택",https://www.luzern.com/en/poi/chapel-bridge,일부 일치,빈사의 사자상,카펠교 · 무제크 성벽,리기산 · 빙하 공원,로젠가르트 컬렉션
+swi-zermatt,체르마트,마터호른 전망·고르너그라트,"열차 반~하루, 날씨·고도 고려",https://zermatt.swiss/en/discover-experience/must-sees,이름 일치,고르너그라트,마터호른 · 마터호른 글레이셔 파라다이스,리펠제 호수 · 힌터도르프(전통 가옥 거리),키르히 다리(마터호른 뷰포인트)
+swi-geneva,제네바,제도 분수·구시가,"호숫가와 구시가 반~하루, 분수 운영 날씨 확인",https://www.geneve.com/en/see-do/attractions/visit-geneva-in-2-days,별칭·배치 재대조,제토 분수,영국 정원(꽃시계) · 생피에르 대성당,UN 유럽본부 · 부러진 의자,제네바 자연사박물관
+cze-prague,프라하,프라하성·카를교,"성에서 내리막으로 구시가 하루, 혼잡 시간 고려",https://prague.eu/en/objevujte/prague-castle-prazsky-hrad,이름 일치,황금소로,프라하 성 · 카를교,성 비투스 대성당 · 레트나 공원 전망대,구시가 광장·천문시계
+cze-eskkrumlov,체스키크룸로프,체스키크룸로프 성·구시가,"소도시 반~하루, 성 구역별 운영일 확인",https://zamek-ceskykrumlov.cz/en/plan-your-visit/opening-hours,일부 일치,망토 다리,체스키크룸로프 성,이발사의 다리 · 스보르노스티 광장,마리오네트 인형 박물관
+lao-vientiane,비엔티안,탓루앙·빠뚜싸이,"도심 반일, 더위에 짧은 차량 이동",https://www.tourismlaos.org/central-provinces/vientiane-capital/,이름 일치,메콩강변 공원(차오 아누봉 공원),탓루앙 · 호 프라깨우,빠뚜싸이 · 코프 방문자 센터(불발탄 박물관),왓 시사켓
+lao-luangprabang,루앙프라방,유네스코 구시가·꽝시폭포,"구시가 반일, 꽝시는 별도 차량 반일, 수위·안전 확인",https://whc.unesco.org/en/list/479 https://www.tourismlaos.org/northern-provinces/louangphabang-province/,별칭·배치 재대조,프라방 불상,왕궁 박물관 · 왓 마이,왓 씨엥통 · 남칸강(대나무 다리),푸시산
+lao-vangvieng,방비엥,Nam Song; Blue Lagoon/caves,Separate riverfront and lagoon blocks; no default tubing,https://www.tourismlaos.org/central-provinces/vientiane-province/,별칭·배치 재대조,블루라군,탐남 동굴(물동굴) · 남쏭강 카약킹,탐짱 동굴 · 탐푸캄 동굴(블루라군 1),방비엥 열기구 투어
+cro-dubrovnik,두브로브니크,Old Town walls; Lokrum,"Walls first, island ferry optional and separate",https://citywallsdubrovnik.hr/ https://www.lokrum.hr/en/,별칭·배치 재대조,로브리예나츠 요새,두브로브니크 성벽 · 오노프리오 분수,두브로브니크 구시가지 · 스트라둔 거리,스르지산 케이블카
+cro-split,스플리트,Diocletian Palace; Riva; Marjan,"Old town one half, Marjan another",https://visitsplit.com/index.php/en/1316/split-in-1-day https://www.dalmatia.hr/activities/marjan/,별칭·배치 재대조,그레고리우스 닌 동상,디오클레티아누스 궁전 · 마르얀 언덕,성 도미나우스 대성당(종탑) · 리바 거리,바츠비체 해변
+cro-zagreb,자그레브,Upper Town; downtown,"One city day, split hill and lower center",https://www.infozagreb.hr/en/about-zagreb/6570753dee137,별칭·배치 재대조,반 옐라치치 광장,자그레브 대성당 · 마크시미르 공원,돌라츠 시장 · 자그레브 푸니쿨라,스톤 게이트(돌의 문)
+por-lisbon,리스본,Alfama; Belém,"Separate half-days, limit hill walking",https://www.visitlisboa.com/pt-pt/locais/alfama,별칭·배치 재대조,발견기념비,제로니무스 수도원 · 알파마,벨렝 탑 · 카르무 수녀원,국립 판테온(산타 엔그라시아 교회)
+por-porto,포르투,Ribeira; Gaia waterfront,Group low waterfront; avoid repeated hill climbs,https://visitporto.travel/en-GB/poi/5cd04b53f979e00001354b61,별칭·배치 재대조,도루강 6대 다리 유람선,동 루이스 1세 다리 · 포르투 대성당,렐루 서점 · 클레리구스 탑,상벤투역
+gre-athens,아테네,Acropolis; Plaka,"Acropolis early, Plaka afterward; check timed ticket",https://www.hh.gr/en/destinations/acropolis-of-athens/ https://www.thisisathens.org/neighbourhoods/plaka-guide,별칭·배치 재대조,아테네 국립 정원,아크로폴리스·파르테논 · 파나티나이코 경기장,에레크테이온 · 신타그마 광장 근위병 교대식,아크로폴리스 박물관
+hun-budapest,부다페스트,Buda Castle district; Parliament,"Buda ridge one block, Pest waterfront separate",https://visitbudavar.com/en/attractions/,별칭·배치 재대조,중앙시장 · 어부의 요새,마차시 성당 · 머르기트섬,부다 성 · 겔레르트 언덕,영웅 광장(회쇠크 광장)
+net-amsterdam,암스테르담,Canal cruise; Rijksmuseum,Distinct blocks; match embarkation and museum time,https://www.iamsterdam.com/en/whats-on/calendar/attractions-and-sights/canal-cruises/canal-cruise-amsterdam-highlights,별칭·배치 재대조,운하 크루즈,잔세스칸스 풍차마을,담 광장 · 암스테르담 왕궁,네모 과학관
+uni-dubai,두바이,Burj Khalifa; Old Dubai,"Downtown half-day, old city separate",https://www.visitdubai.com/en/places-to-visit/burj-khalifa,별칭·배치 재대조,부르즈 할리파,사막 사파리 · 두바이 몰·분수쇼,미라클 가든 · 더 뷰 앳 더 팜,팜 주메이라
+uzb-tashkent,타슈켄트,Khast Imam; Chorsu,"Old city half-day, modern center separately",https://app.uzbekistan.travel/en/o/khazrati-imam/,별칭·배치 재대조,타슈켄트 지하철,하스트 이맘 광장 · 차르박 호수,초르수 바자르 · 독립광장,미노르 모스크
+uzb-bukhara,부하라,Ark; Poi Kalyan,One walkable historic core day,https://gov.uz/en/digital/news/view/152918,별칭·배치 재대조,랴비 하우즈,포이 칼란 광장 · 볼로 하우즈 모스크,칼론 미나렛 · 랴비 하우즈 연못,아르크 성채
+kaz-almaty,알마티,Medeu; Shymbulak,Same mountain block; weather and altitude conditional,https://thisiskazakhstan.kz/en/cities-regions/cities/medeu-shymbulak-trip/,별칭·배치 재대조,메데우,침블락,젠코프 성당 · 판필로프 공원,콕토베
+egy-luxor,룩소르,Karnak; Valley of the Kings,East and west banks separate blocks,https://egymonuments.gov.eg/en/archaeological-sites/karnak/ https://egymonuments.gov.eg/archaeological-sites/valley-of-the-kings,별칭·배치 재대조,룩소르 신전,카르나크 신전 · 콤옴보 신전,왕가의 계곡 · 하트셉수트 장제전,미라 박물관
+mex-tulum,툴룸,Tulum archaeological site,Early half-day; choose beach or cenote separately,https://www.inah.gob.mx/zonas/99-zona-arqueologica-de-tulum,별칭·배치 재대조,툴룸 유적,툴룸 국립공원 해변 · 그란 세노테,라구나 카안 루움 · 시안카안 생물권 보전지역,코바 유적
+uni-sedona,그랜드캐니언(세도나),Grand Canyon South Rim; Sedona Red Rocks,"Distinct places, Grand Canyon full day",https://www.nps.gov/grca/planyourvisit/directions.htm https://visitsedona.com/trip-planning/red-rock-pass-program-qa/,별칭·배치 재대조,벨 록,그랜드캐니언 사우스림,채플 오브 더 홀리 크로스 · 몬테주마 캐슬 국정기념물,야바파이 지질 박물관
+uni-maui,마우이,Haleakala; Waiʻānapanapa,Summit and Hana drives separate days,https://www.nps.gov/hale/planyourvisit/directions.htm https://dlnr.hawaii.gov/dsp/parks/maui/waianapanapa-state-park/,별칭·배치 재대조,할레아칼라 국립공원,하나 로드 · 와이아나파나파 주립공원,마우이 오션 센터 · 호오키파 비치 파크,라 페루즈 베이
+uni-sandiego,샌디에이고,Balboa Park; La Jolla,Separate half-days,https://www.sandiego.gov/park-and-recreation/parks/regional/balboa https://www.sandiego.gov/citycouncil/cd1/communities/lajolla,별칭·배치 재대조,발보아 공원,호텔 델 코로나도 · 올드타운 샌디에이고,USS 미드웨이 박물관 · 라호야 코브,버치 아쿠아리움
+bol-uyuni,우유니,Salar de Uyuni; Incahuasi optional,One guided salt-flat day; flooded routes may bypass island,https://conocebolivia.produccion.gob.bo/wp-content/uploads/2025/08/POSTALES-BOLIVIA-TE-ESPERA_opt-1.pdf,별칭·배치 재대조,우유니 소금사막,기차 무덤 · 콜차니 마을,잉카와시 섬 · 라구나 헤디온다,세계 국기 광장
+arg-iguazu,이과수,Argentine waterfalls,Full park day; Devil’s Throat subject to access; Brazil separate,https://www.argentina.gob.ar/parquesnacionales/nea/parque-nacional-iguazu,별칭·배치 재대조,이과수 국립공원(아르헨티나),악마의 목구멍 · 이과수 브라질 쪽 전망로,파르케 다스 아베스 · 삼국 국경 표지,구이라 오가 동물 보호센터
+can-yellowknife,옐로나이프,Old Town; aurora,"Daytime town, reserve two possible nights for weather",https://spectacularnwt.com/activities/aurora/ https://spectacularnwt.com/communities/north-slave/yellowknife/,별칭·배치 재대조,오로라 빌리지,올드타운 옐로나이프 · 부시 파일럿 기념비,아이스 로드(겨울 빙판 도로) · 그레이트 슬레이브 호,프린스 오브 웨일스 북방 유산센터
+cos-lafortuna,라포르투나(아레날),Arenal Volcano; hot springs,Short trail first; rest later; avoid overstacking,https://www.visitcostarica.com/where-to-go/protected-areas/arenal-volcano-national-park,별칭·배치 재대조,아레날 화산 국립공원,미스티코 아레날 행잉브리지 · 타바콘 온천,라 포르투나 폭포 · 보가린 트레일,아레날 호수
+per-cusco,쿠스코(마추픽추),Cusco; Machu Picchu,Acclimate first; separate rail day and book circuit,https://www.machupicchu.gob.pe/circuits-and-routes/?lang=en,별칭·배치 재대조,쿠스코 아르마스 광장,마추픽추,쿠스코 대성당 · 삭사이와만,살리네라스 데 마라스
+nep-pokhara,포카라,Phewa Lake; Sarangkot,Separate blocks; sunrise depends on conditions,https://ntb.gov.np/en/pokhara https://ntb.gov.np/en/sarangkot,별칭·배치 재대조,사랑곳 전망대,페와 호수 · 탈 바라히 사원,굽테스와르 마하데브 동굴 · 국제 산악 박물관,티베트 난민촌
+vie-quynhon,퀴논,Ky Co; Eo Gio,"Same Nhon Ly day, boat weather conditional",https://cccnty.snnptnt.binhdinh.gov.vn/tour-du-lich-ky-co-eo-gio-thien-duong-bien-dao,별칭·배치 재대조,끼꼬 해변,에오지오 · 쌍둥이 탑(탑도이),FLC 사파리 파크,프엉마이 사구
+vie-ninhbinh,닌빈,Trang An or Tam Coc; Hoa Lu,One boat circuit; no duplicate water routes,https://vietnam.travel/things-to-do/guide-boat-tours-ninh-binh/,별칭·배치 재대조,짱안 경관지구,땀꼭 · 항무아 전망대,반롱 자연보호구역 · 바이딘 사원,빅동 사원
+sri-ella,엘라,나인 아치 브리지,전망대와 산책을 반일로 묶고 철도 선로를 걷는 동선은 제외.,https://www.srilanka.travel/misty-escape,이름 일치,나인 아치 브리지,리틀 애덤스 피크 · 라바나 폭포,담바테네 차 공장 · 립톤스 시트,엘라-캔디 기찻길
+sri-sigiriya,시기리야(담불라),Sigiriya; Dambulla,"Separate half-days, rock climb optional for heat and mobility",https://www.srilanka.travel/attractions/sigiriya,별칭·배치 재대조,시기리야 사자바위,담불라 석굴사원 · 민네리야 국립공원,폴론나루와 고대도시 · 아우카나 불상,시기리야 박물관
+ind-labuanbajo,라부안바조(코모도),Komodo; Padar,Dedicated boat day; ranger/weather and stairs,https://www.indonesia.travel/id/en/travel-ideas/adventure/catch-this-complete-itinerary-for-3-day-s-trip-to-labuan-bajo-komodo,별칭·배치 재대조,파다르 섬,코모도 섬 · 핑크 비치,코모도 국립공원 · 린짜 섬,바투 체르민 동굴
+jap-kanazawa,가나자와(시라카와고),Kenrokuen; Shirakawago,City day and bus excursion day separate,https://www.japan.travel/en/spot/1399/ https://visitkanazawa.jp/en/itineraries/detail_113.html,별칭·배치 재대조,겐로쿠엔,가나자와성 공원 · 히가시차야가이,21세기 미술관 · 나가마치 무사 저택가,묘류지(닌자 사원)
+jap-beppu,벳푸·유후인(오이타),Beppu Hells; Yufuin,Separate blocks; Hells are viewing stops,https://www.japan.travel/en/spot/ma_213/,별칭·배치 재대조,벳푸 지옥 순례,우미 지고쿠 · 유후인 긴린코 호수,묘반 온천 유노하나 재배지 · 유케무리 전망대,다카사키야마 자연동물원
+jap-miyakojima,미야코지마,Yonaha Maehama; island drives,Separate beach and drive; water conditions matter,https://www.japan.travel/en/spot/562/,별칭·배치 재대조,요나하 마에하마 비치,이라부 대교 · 17END(세븐틴엔드),미야코지마 해중공원 · 이케마 대교,쿠리마 대교
+jap-ishigaki,이시가키(야에야마),Kabira Bay; Taketomi,Separate ferry and island blocks,https://visitokinawajapan.com/plan-your-trip/recommended-trips/four-day-remote-island/,별칭·배치 재대조,가비라만,다케토미 섬 · 이리오모테 섬 정글,유부섬 · 이시가키지마 종유동굴,이시가키 야이마무라
+jap-hakone,하코네(후지산),Owakudani; Lake Ashi,One transport loop if operating; Fuji view not assured,https://hakone-japan.com/things-to-do/sightseeing/a-visit-to-owakudani-in-hakone/,별칭·배치 재대조,오와쿠다니,아시노코 해적선 · 하코네 로프웨이,하코네 조각의 숲 미술관 · 센고쿠하라 억새밭,후지산 5합목
+chi-hangzhou,항저우,West Lake; Lingyin,Separate half-days,https://www.ehangzhou.gov.cn/2018-06/14/c_242880.htm https://www.ehangzhou.gov.cn/2018-06/14/c_242885.htm,별칭·배치 재대조,서호,영은사 · 비래봉,송성 테마파크,항저우 대한민국 임시정부 청사
+chi-jiuzhaigou,구채구,National park lakes and waterfalls,Full park shuttle day; do not stack Huanglong,https://whc.unesco.org/en/list/637 https://en.jiuzhai.com/,별칭·배치 재대조,구채구 풍경구,오화해 · 진주탄 폭포,수정군해 · 수정 폭포,낙일랑 폭포
+tha-khaolak,카오락,Local beaches; Similan,Full sea excursion optional and seasonal,https://thai.tourismthailand.org/Attraction/อุทยานแห่งชาติหมู่เกาะสิมิลัน,별칭·배치 재대조,시밀란 군도,카오락 람루 국립공원 · 해군 바다거북 보호센터,카오속 국립공원,타쿠아파 올드타운
+tur-fethiye,페티예(욀뤼데니즈),Ölüdeniz; Kayaköy,Separate blocks; paragliding not default,https://goturkiye.com/fethiye/blog/the-ghost-town-fethiyes-kayakoy-village,별칭·배치 재대조,욀뤼데니즈 블루라군,바바다으 패러글라이딩 · 카야쾨이 유령마을,나비 계곡 · 아민타스 석굴무덤,파스파투르 구시가지
+phi-coron,코론(팔라완),Kayangan Lake; Twin Lagoon,One boat day; steps and water entry optional,https://www.tourism.gov.ph/destination/mimaropa/coron/ https://www.tourism.gov.ph/explore/kayangan-lake/,별칭·배치 재대조,카양안 호수,트윈 라군 · 바라쿠다 호수,불로그 도스 섬 · 말카푸야 섬,타푸얀 산 전망대
+phi-siargao,시아르가오,Cloud 9; Sugba Lagoon,Separate coastal and boat blocks,https://www.tourism.gov.ph/explore/cloud-9/ https://www.tourism.gov.ph/explore/sugba-lagoon/,별칭·배치 재대조,클라우드 나인,네이키드 아일랜드 · 다쿠 섬,코레히도르 아일랜드 · 수그바 라군,마그푸풍코 록풀
+new-tekapo,테카포,Lake Tekapo; lakeside church; stargazing,Daylight lake and weather-dependent evening,https://www.newzealand.com/int/lake-tekapo/,별칭·배치 재대조,선한 목자의 교회,테카포 호수 · 푸카키 호수,다크 스카이 프로젝트 · 태즈먼 빙하,마운트 존 천문대
+aus-hobart,태즈메이니아(호바트),Salamanca; kunanyi,Market only on market day; summit weather conditional,https://www.discovertasmania.com.au/things-to-do/hobart/,별칭·배치 재대조,웰링턴 산,살라망카 마켓 · 포트 아서 유적지,태즈먼 아치 · 리치먼드 다리,태즈메이니아 박물관·미술관
+aus-airliebeach,휘트선데이(에얼리비치),Whitehaven Beach; Airlie waterfront,Full boat excursion; local waterfront separate,https://www.queensland.com/au/en/places-to-see/destinations/the-whitsundays/airlie-beach https://parks.qld.gov.au/parks/whitsunday-islands/attractions/whitehaven-beach-day-use-area,별칭·배치 재대조,화이트헤이븐 비치,힐 인렛 전망대 · 하트 리프,원 트리 힐 전망대 · 바이센테니얼 워크,와일드라이프 하버 패러다이스
+gre-crete,크레타,Knossos/Heraklion; Chania,Separate regions; choose by base,https://www.visitgreece.gr/en/mainland/Crete,별칭·배치 재대조,크노소스 궁전,이라클리온 고고학 박물관 · 하니아 베네치아 항구,스피날롱가 섬 · 아기오스 니콜라오스,크레타 아쿠아리움
+nor-bergen,베르겐(피오르),Bryggen; Fløyen,Same city cluster; fjord cruise separate,https://en.visitbergen.com/ideas-and-inspiration/explore-bergen/floyen,별칭·배치 재대조,브뤼겐,플뢰이엔 푸니쿨라 · 베르겐 어시장,베르겐 수족관 · 하르당에르피오르,키요스포센 폭포
+nor-tromso,트롬쇠,Fjellheisen; aurora,Cable car daytime and weather-dependent night outing,https://www.visittromso.no/cable-car https://www.visittromso.no/northern-lights/when-and-where,별칭·배치 재대조,트롬쇠 오로라 투어,피엘헤이센 케이블카 · 북극 대성당,폴라리아 · 솜마뢰이,에르스피오르보튼(크발뢰야 섬)
+mon-kotor,코토르(부드바),Kotor Old Town; bay; Budva,Budva separate half-day; no mandatory wall climb,https://www.montenegro.travel/en/unique-montenegro/cities-of-montenegro/old-towns-of-montenegro,별칭·배치 재대조,코토르 구시가,성 트리폰 대성당 · 코토르 요새(성 요한 성벽),바위의 성모 섬 · 스베티 스테판,코토르 고양이 박물관
+mal-valletta,몰타(발레타·슬리에마),Valletta; Three Cities,"One block each, ferry conditional",https://www.transport.gov.mt/sustainable-mobility/ferry-services-5779,별칭·배치 재대조,발레타 구시가,성 요한 대성당 · 어퍼 바라카 정원,블루 라군(코미노) · 고조섬 빅토리아 시타델,라스카리스 전쟁 방공호
+spa-mallorca,마요르카,Palma; Sóller,Separate city day and excursion,https://www.spain.info/es/destino/palma/ https://www.spain.info/en/destination/soller/,별칭·배치 재대조,팔마 대성당,벨베르 성 · 발데모사,드라크 동굴 · 소예르 빈티지 기차,포르날루익스
+spa-tenerife,테네리페(카나리아),Teide; La Laguna,Distinct zones; check mountain weather and summit permits,https://www.spain.info/en/nature/teide-national-park/ https://www.spain.info/es/descubrir-espana/escapadas-culturales-tenerife/,별칭·배치 재대조,테이데 국립공원,테이데 케이블카 · 라 라구나 구시가,로로 파크,이코드 데 로스 비노스(드라고 밀레나리오)
+spa-sansebastian,산세바스티안(빌바오),La Concha; Parte Vieja,Walkable center day; Bilbao separately,https://www.spain.info/en/destination/donostia-san-sebastian/,별칭·배치 재대조,라 콘차 해변,몬테 이겔도 · 빌바오 구겐하임 미술관,산 세바스티안 아쿠아리움 · 수마이아(이추룬 해변),비스카야 다리
+ice-reykjavik,레이캬비크,Reykjavík; Golden Circle,Golden Circle full day; road/weather buffer,https://www.visiticeland.com/the-regions/reykjavik-the-capital/ https://www.south.is/en/destinations/travel-routes/the-golden-circle,별칭·배치 재대조,골든 서클,싱벨리르 국립공원 · 게이시르 지열지대,펄란 박물관 · 할그림스키르캬,솔파르(선 보야저)
+alb-sarande,사란다(크사밀),Butrint + Ksamil,Same south-side day; Saranda seafront separately,https://akt.gov.al/en/archaeological-site/butrint/,별칭·배치 재대조,크사밀 해변,블루 아이 샘 · 부트린트 국립공원,로가라 패스 전망대 · 레쿠레시 성,코르푸 당일 페리
+uni-inverness,스코틀랜드 하이랜드(인버네스),Culloden + Loch Ness and Urquhart,Separate half-day blocks; not all Highlands in one day,https://www.visitscotland.com/places-to-go/inverness/things-to-do,별칭·배치 재대조,네스호,어커트 성 · 인버네스 성,글렌코,컬로든 전장
+uni-bath,코츠월드(바스),Roman Baths + Bath Abbey,Walkable; Cotswolds village excursion separately,https://www.visitbath.co.uk/things-to-do/the-roman-baths-p2588863,별칭·배치 재대조,로만 바스,바스 대성당 · 로열 크레센트,버튼 온 더 워터 · 로어 슬로터,코츠월드 야생공원
+aus-hallstatt,할슈타트(잘츠카머구트),Hallstatt village + Skywalk + salt mine,Access and minimum age for mine; allow half to full day,https://www.salzwelten.at/en/hallstatt/prices-opening-hours,별칭·배치 재대조,할슈타트 마을,할슈타트 스카이워크 · 할슈타트 소금광산,샤프베르크 산악열차 · 장크트 볼프강,다흐슈타인 얼음동굴
+ita-dolomites,돌로미티(코르티나),Cortina + Cinque Torri,Seasonal mountain block; Tre Cime separately,https://cortina.dolomiti.org/en/arrampicata-sportiva/cinque-torri-en/,별칭·배치 재대조,트레 치메 디 라바레도,브라이에스 호수 · 메스너 산악 박물관(코로네스),세체다,라가주오이 케이블카
+ita-cinqueterre,친퀘테레,Monterosso + Vernazza + Manarola,Two or three villages by train per day; optional trails,https://www.parconazionale5terre.it/Earr.php,별칭·배치 재대조,마나롤라,베르나차 · 리오마조레,몬테로소 알 마레 · 포르토베네레,코르닐리아
+ita-siena,토스카나(시에나),Piazza del Campo + Siena Duomo,Walkable; Tuscan countryside separately,https://www.visittuscany.com/en/attractions/piazza-del-campo-in-siena/,별칭·배치 재대조,캄포 광장,시에나 대성당 · 산 지미냐노,발도르차 · 몬테풀치아노,몬테리조니
+ita-puglia,풀리아(바리·알베로벨로),Bari Vecchia + Alberobello trulli,Separate blocks,https://visit.puglia.it/en/alberobello https://visit.puglia.it/en/bari,별칭·배치 재대조,알베로벨로 트룰리,마테라 사시 · 폴리냐노 아 마레,오스투니(하얀 도시) · 로코로톤도,카스텔라나 동굴
+ita-como,코모 호수,Bellagio + Varenna,Central-lake ferry day; watch timetable; Como town separately,https://www.navigazionelaghi.it/en/tickets-and-timetables-lake-como/,별칭·배치 재대조,코모 호수,벨라조 · 바렌나,마조레 호수 보로메오 섬 · 브루나테 푸니쿨라,빌라 델 발비아넬로
+geo-tbilisi,트빌리시,Abanotubani + Tbilisi old town,Group together; Narikala access conditional,https://georgia.travel/exploring-tbilisi-sulfur-baths,별칭·배치 재대조,나리칼라 요새,트빌리시 구시가 · 아바노투바니 유황온천,보드베 수도원 · 우플리스치헤 동굴도시,조지아 연대기
+cro-plitvice,플리트비체,Plitvice Upper and Lower Lakes,Select one coherent trail program/gate; allow park day,https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/activities/lake-tour-programmes/,별칭·배치 재대조,플리트비체 호수 국립공원,벨리키 슬라프 폭포 · 코자크 호수 보트,라스토케 마을 · 바라치 동굴,젤랴바 지하 공군기지
+cyp-paphos,파포스(리마솔),Kato Pafos mosaics + Tombs of the Kings,Separate blocks or linked by transfer; Limassol separately,https://www.visitpafos.org.cy/a-proud-heritage/archaeological-sites,별칭·배치 재대조,파포스 고고학 공원,왕들의 무덤 · 아프로디테의 바위,아폴론 힐라테스 신전 · 파포스 항구·성,아카마스 반도·블루라군
+por-madeira,마데이라,Funchal and Monte + Madeira levada,Urban block and nature day distinct; confirm trail status,https://visitmadeira.com/en/what-to-do/nature-seekers/activities/hiking/,별칭·배치 재대조,푼샬 구시가,몬테 팰리스 열대정원 · 몬테 토보간,포르투 모니즈 자연 수영장 · 카보 지라오 스카이워크,푼샬 케이블카
+por-azores,아조레스,São Miguel: Sete Cidades + Furnas,West and east days instead of island-hopping,https://www.visitazores.com/explorar/lagoa-das-sete-cidades-parks-shop,별칭·배치 재대조,세테 시다데스,비스타 두 헤이 전망대 · 라고아 두 포구,아루다 파인애플 농장 · 칼데이라 벨랴,보카 두 인페르노 전망대
+por-algarve,알가르브(라고스),Lagos + Ponta da Piedade,Clifftop half-day; boat optional and weather-dependent,https://www.visitpontadapiedade.com/en,별칭·배치 재대조,폰타 다 피에다드,베나질 동굴 · 사그레스 곶,실베스 성 · 파루 구시가,리아 포르모사 자연공원
+pol-krakow,크라쿠프,Main Square + Wawel,Old-city day; Auschwitz separate optional memorial trip,https://www.poland.travel/en/historic-center-of-krakow/,별칭·배치 재대조,크라쿠프 중앙광장,성 마리아 성당 · 직물회관,비엘리치카 소금광산 · 카지미에시 유대인 지구,플란티 공원
+fra-avignon,프로방스(아비뇽),Palais des Papes + Pont d’Avignon,Same city walk; countryside separately,https://avignon-tourisme.com/en/avignon-with-1000-faces/avignon-city-of-the-popes/unescos-heritage-treasures/,별칭·배치 재대조,아비뇽 교황청,생베네제 다리 · 퐁뒤가르,퐁텐 드 보클뤼즈 · 고르드,레보드프로방스·빛의 채석장
+fra-annecy,안시,Annecy canals and old town + lakefront,Same walkable city day,https://en.lac-annecy.com/must-sees/the-old-town-of-annecy/,별칭·배치 재대조,안시 구시가,팔레 드 릴 · 안시 호수,안시 성 · 사랑의 다리,망통 생 베르나르 성
+fra-chamonix,샤모니,Aiguille du Midi + Montenvers,"Separate blocks; altitude, age, weather and operating restrictions",https://en.chamonix.com/activities/practical-information-about-the-lifts/aiguille-du-midi-cable-car,별칭·배치 재대조,에귀 디 미디,몽탕베르 메르 드 글라스 · 브레방 전망대,보송 빙하 · 엘브로네르 파노라믹 몽블랑,몽블랑 트램웨이
+sou-kruger,크루거(사파리),Kruger game drives within one gate sector,Dawn/late day; no cross-park day; check gates,https://www.sanparks.org/parks/kruger/travel/distances-directions,별칭·배치 재대조,크루거 국립공원,블라이드 리버 캐니언 · 쓰리 론다벨스,모홀로홀로 야생동물 재활센터 · 리스본 폭포,매크 매크 폭포
+mor-marrakech,마라케시,Jemaa el-Fna and souks + Bahia Palace + Majorelle,Medina group; Majorelle separately with timed entry,https://www.visitmorocco.com/en/travel/marrakesh,별칭·배치 재대조,제마 엘프나 광장,마조렐 정원 · 바히아 궁전,마라케시 열기구 투어 · 메나라 정원,엘 바디 궁전
+jor-petra,페트라(와디럼),Siq and Treasury + Wadi Rum,Petra day; Wadi Rum separate desert block or overnight,https://international.visitjordan.com/wheretogo/petra/,별칭·배치 재대조,시크 협곡,알 카즈네(보물창고) · 페트라,카락 성 · 페트라 바이 나이트,리틀 페트라
+egy-hurghada,후르가다(홍해),Giftun reef snorkeling,Dedicated weather-dependent boat day; operator evidence,https://buvarkodas-hurghada.com/en/dive-sites/giftun-islands-dive-sites,별칭·배치 재대조,기프툰 섬,오렌지 베이 · 마카디 베이 리조트 해변,알 미나 모스크 · 후르가다 대수족관,엘 구나
+tan-zanzibar,잔지바르,Stone Town + Jozani,Separate half-day road blocks,https://visitzanzibar.go.tz/ https://whc.unesco.org/en/list/173,별칭·배치 재대조,스톤타운,능위 해변 · 켄드와 해변,프리즌 아일랜드 · 프레디 머큐리 박물관,조자니 숲
+tan-arusha,세렝게티(아루샤),Serengeti central sector and Seronera,Multi-day/overnight from Arusha; not an urban day trip,https://www.tanzaniaparks.go.tz/uploads/publications/en-1666341420-TANAPA%20GENERAL%20BROCHURES%202020-WEBSITE.pdf#page=55,별칭·배치 재대조,타랑기레 국립공원,세렝게티 국립공원,마냐라 호수 국립공원 · 마사이 빌리지,아루샤 국립공원
+mex-loscabos,로스카보스,El Arco + San José del Cabo,Marina boat half-day; San José separately,https://www.visitloscabos.travel/places-to-visit/the-arch-of-cabo-san-lucas/,별칭·배치 재대조,엘 아르코,연인의 해변 · 산호세 델 카보 아트 디스트릭트,미션 산호세 델 카보 · 미그리뇨 해변 사막 투어,이혼의 해변
+mex-oaxaca,오악사카,Santo Domingo + Monte Albán,Separate half-days; road transfer for Monte Albán,https://lugares.inah.gob.mx/es/node/4351,별칭·배치 재대조,몬테 알반,이에르베 엘 아구아 · 산토 도밍고 교회,산 마르틴 틸카헤테 · 산 바르톨로 코요테펙,툴레 나무
+uni-bigisland,빅아일랜드,Kona coast + Hawaiʻi Volcanoes National Park,Separate west and volcano days,https://www.gohawaii.com/islands/hawaii-big-island/regions/kona https://www.nps.gov/havo/,별칭·배치 재대조,코나 커피 농장 투어,하와이 화산 국립공원,레인보우 폭포 · 사우스 포인트(카 라에),하푸나 비치
+uni-kauai,카우아이,Waimea Canyon + Nā Pali,West-side day; coast by seasonal/weather-dependent boat or air separately,https://www.gohawaii.com/kauai,별칭·배치 재대조,나팔리 해안,와이메아 캐니언 · 와일루아 폭포,킬라우에아 등대 · 하날레이 베이,칼랄라우 전망대
+uni-miami,마이애미(키웨스트),South Beach + Everglades + Key West,"Distinct city, nature and long-distance blocks",https://www.visitflorida.com/places-to-go/southeast/miami-beach/ https://www.nps.gov/ever/planyourvisit/visitorcenters.htm,별칭·배치 재대조,사우스 비치,아르데코 역사지구 · 윈우드 월스,에버글레이즈 국립공원 · 세븐 마일 브리지,비즈카야 박물관·정원
+uni-yellowstone,옐로스톤,Old Faithful and Upper Geyser Basin + Canyon,Separate park sectors instead of whole loop in one day,https://www.nps.gov/yell/planyourvisit/exploreoldfaithful.htm,별칭·배치 재대조,올드 페이스풀,그랜드 프리즈매틱 스프링 · 옐로스톤 그랜드캐니언,라마 밸리 · 파운틴 페인트 팟,웨스트 옐로스톤 그리즐리 센터
+uni-yosemite,요세미티,Yosemite Valley + Glacier Point,Glacier Point separate seasonal drive; not walking transfer,https://www.nps.gov/yose/planyourvisit/glacierpoint.htm,별칭·배치 재대조,터널 뷰,요세미티 밸리 · 엘 캐피탄,요세미티 폭포 · 브라이달베일 폭포,마리포사 그로브
+uni-zion,유타 국립공원(자이언·브라이스),Zion Canyon + Bryce Canyon,Separate full park days; check Zion shuttle,https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm https://www.nps.gov/brca/,별칭·배치 재대조,자이언 국립공원,캐니언 오버룩 트레일 · 선라이즈 포인트,브라이스 캐니언,브라이스 포인트
+uni-alaska,알래스카(페어뱅크스·앵커리지),Anchorage + Fairbanks + Denali,Two overnight bases; Denali separate seasonal segment,https://www.travelalaska.com/explore-alaska/itineraries/anchorage-fairbanks-road-rail,별칭·배치 재대조,마타누스카 빙하,체나 온천(페어뱅크스 오로라),포티지 빙하 · 노스폴 산타클로스 하우스,오로라 아이스 뮤지엄
+bra-rio,리우데자네이루,Christ the Redeemer + Sugarloaf + Copacabana,Separate hill blocks; allow weather swap,https://riotur.rio/en/que_fazer/rio-highlights/,별칭·배치 재대조,코르코바두 예수상,빵산 · 코파카바나 해변,파르케 라헤 · 리우 식물원,마라카낭 경기장 투어
+arg-elcalafate,엘칼라파테(파타고니아),Perito Moreno Glacier,Dedicated boardwalk day from town; boat optional,https://www.argentina.gob.ar/node/153342,별칭·배치 재대조,로스 글라시아레스 국립공원,페리토 모레노 빙하 · 빙하 미니트레킹,웁살라 빙하 크루즈 · 글라시아리움,니메스 라군 보호구역
+arg-buenosaires,부에노스아이레스,Caminito and La Boca + Recoleta,Different neighborhood half-days,https://turismo.buenosaires.gob.ar/en/otros-establecimientos/caminito https://turismo.buenosaires.gob.ar/es/turismo-en-barrios/barrio-recoleta,별칭·배치 재대조,라 보카 카미니토,5월 광장·카사 로사다 · 레콜레타 묘지,엘 아테네오 서점 · 플로랄리스 헤네리카,티그레 델타
+ecu-galapagos,갈라파고스,Puerto Ayora and Darwin Station + Tortuga Bay,Same Santa Cruz base in separate half-days,https://www.galapagos.org/about_galapagos/the-islands/santa-cruz-island/,별칭·배치 재대조,산타크루스 섬,엘 차토 거북이 보호구역 · 찰스 다윈 연구소,노스 시모어 섬 · 바르톨로메 섬,토르투가 베이
+chi-torresdelpaine,토레스델파이네,Torres del Paine scenic lakes and viewpoints + Base Torres,Full scenic day; Base Torres is a separate strenuous trek,https://www.conaf.cl/parque_nacionales/parque-nacional-torres-del-paine/,별칭·배치 재대조,토레스 델 파이네 국립공원,페오에 호수 · 살토 그란데,밀로돈 동굴 · 아마르가 호수,쿠에르노스 전망
+can-victoria,빅토리아,Inner Harbour and Parliament + Butchart Gardens,City walk plus separate half-day transfer,https://www.tourismvictoria.com/plan-your-trip/neighbourhoods/inner-harbour https://www.butchartgardens.com/,별칭·배치 재대조,부차트 가든,이너 하버 · BC주 의사당,페어몬트 엠프레스 호텔(외관·정원) · 오그덴 포인트 방파제,하틀리 성
+can-jasper,재스퍼,Maligne Lake + Maligne Canyon,Lake excursion; canyon conditional on active closure notice,https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/maligne https://parks.canada.ca/pn-np/ab/jasper/bulletins/76ecae58-8a63-480c-8304-dc903837eefd,별칭·배치 재대조,멀린 호수·스피릿 아일랜드,컬럼비아 아이스필드,멀린 캐니언 · 메디신 호수,재스퍼 스카이트램
+cos-manuelantonio,마누엘안토니오,Manuel Antonio National Park wildlife trail and beach,Combined half/full day; check operating day and tickets,https://www.visitcostarica.com/where-to-go/protected-areas/manuel-antonio-national-park,별칭·배치 재대조,마누엘 안토니오 국립공원,에스파디야 해변 · 다마스 섬 맹그로브 투어,타르콜레스 강 악어 사파리 · 비에산스 해변,카라라 국립공원
+col-cartagena,카르타헤나,Cartagena Walled City + San Felipe,Separate blocks around midday heat,https://colombia.travel/en/cartagena/walls-cartagena,별칭·배치 재대조,카르타헤나 성곽도시,산 펠리페 성 · 시계탑,헤체마니 지구 · 라스 보베다스,로사리오 제도
+cub-havana,아바나(트리니다드),Old Havana + Trinidad,Havana city day; Trinidad a separate overnight base,https://www.cuba.travel/en/wheretogo/havana/usefulinformation/touristinformation https://www.cuba.travel/en/destinations/trinidad,별칭·배치 재대조,아바나 비에하,카피톨리오 · 클래식 올드카 투어,모로 성 · 푸슬라 데 아바나 혁명광장,산타클라라 체 게바라 영묘
+tai-taitung,타이동,Sanxiantai + Tiehua,Coast drive half-day; city evening separately; check bridge conditions,https://tour.taitung.gov.tw/en/attraction/details/615,별칭·배치 재대조,싼셴타이,둬량역 · 츠상 미스터 브라운 대로,루예 고원 · 자루란 해안,타이동 해안공원
+tai-kenting,컨딩,Eluanbi + Sail Rock,Southern coast half-day; water activities/weather separately,https://eng.taiwan.net.tw/m1.aspx?id=691&sNo=0002122,별칭·배치 재대조,어롼비 등대,국립해양생물박물관 · 룽판 공원,난완 해변 · 헝춘 고성,컨딩 국가공원
+mal-melaka,말라카,Dutch Square and Stadthuys + Jonker Walk,Walkable; night market only as scheduled,https://ebrochures.malaysia.travel/en/malaysia-travel-guide/melaka/,별칭·배치 재대조,네덜란드 광장,세인트 폴 언덕 · 아 파모사,더 쇼어 오셔나리움,말라카 술탄 왕궁 박물관
+mal-perhentian,퍼렌티안 섬,Perhentian beach and snorkeling,Same-island base; Kuala Besut boat and seasonal sea constraints,https://ebrochures.malaysia.travel/en/islands-and-beaches/islands-of-terengganu/,별칭·배치 재대조,롱 비치(케칠 섬),코랄 베이 · 상어 포인트,PIR 비치(베사르 섬) · 테룩 케케,코랄 가든
+mon-gobi,고비사막,Khongoryn Els + Bayanzag,Different blocks on a multi-day Gobi drive; operator evidence,https://fly-tegri.mn/en/trips/khongoryn-els-2027,별칭·배치 재대조,욜린 암 협곡,차강 소브라가,바가가즈린 촐로 · 모래썰매(샌드보딩),고비 구르반 사이칸 국립공원
+vie-hue,후에,Huế Imperial City + royal tombs,Citadel half-day; choose road-linked tomb block separately,https://vietnam.travel/things-to-do/hue-itinerary/,별칭·배치 재대조,후에 황성,티엔무 사원 · 카이딘 황제릉,흐엉강 용선 · 랍안 라군,투이쑤언 향 마을
+vie-condao,꼰다오,Côn Đảo Prison complex + national park,Town half-day and separate weather-dependent park/boat block,https://vietnam.travel/things-to-do/explore-con-dao-heroic-history-and-eco-tourism-experiences/,별칭·배치 재대조,꼰다오 감옥,담짜우 해변 · 꼰다오 국립공원,피엔 다이 공주 사원 · 꼰다오 박물관,항즈엉 묘지
+bhu-paro,파로(팀푸),Taktsang + Thimphu,Half/full day mountain hike; separate capital transfer; avoid tight flight day,https://www.btcl.bt/experiences/bhutan-cultural-tour/journey-to-druk-yul/,별칭·배치 재대조,탁상 사원(호랑이 둥지),린풍 종 · 키추 라캉,푸나카 현수교 · 부탄 민속유산 박물관,부탄 국립박물관
+sri-mirissa,미리사,미리사 해변·고래관찰,보트는 해황/시즌 조건,https://www.srilanka.travel/attractions/mirissa,이름 일치,고래 관찰 투어,미리사 해변 · 코코넛 트리 힐,코갈라 호수 보트 · 마타라 파레이 두와 사원,패럿 록
+uzb-khiva,히바,이찬칼라,성문 기준 도보 반나절,https://whc.unesco.org/en/list/543/,이름 일치,이찬 칼라,칼타 미노르 · 쿠흐나 아르크,주마 모스크 · 토시 호블리 궁전,누룰라바이 궁전
+ind-jaipur,라자스탄(자이푸르·우다이푸르),암베르성·자이푸르 구시가지,우다이푸르 당일 혼합 금지,https://www.tourism.rajasthan.gov.in/jaipur.html,일부 일치,암베르 성,하와 마할 · 시티 팰리스(자이푸르),피촐라 호수 보트 투어 · 자그 만디르,사헬리욘 키 바리
+ind-bintan,빈탄,부숭 사구·텔라가 비루,"반나절, 리조트와 분리",https://www.indonesia.travel/id/en/travel-ideas/marine/5-tempat-dengan-pemandangan-alam-menakjubkan-di-bintan,별칭·배치 재대조,빈탄 맹그로브 투어,트레저 베이 크리스털 라군 · 빈탄 사막(구룬 파시르),블루 레이크(다나우 비루) · 500 나한사,라고이 베이
+jap-hakodate,하코다테,고료카쿠·하코다테산,야경 저녁 및 기상 조건,https://www.japan.travel/en/japans-local-treasures/highlights-hakodate/,이름 일치,하코다테 아침시장 · 하코다테산 야경,고료카쿠 공원 · 고료카쿠 타워,하코다테 시립 열대식물원 · 오누마 국정공원,구 하코다테구 공회당
+jap-nagasaki,나가사키,평화공원·글로버 정원,트램으로 오전/오후 분리,https://www.japan.travel/en/sg/guide/nagasaki/,일부 일치,나가사키 차이나타운 · 글로버 가든,오우라 천주당 · 평화공원,구주쿠시마 · 군함도,운젠 니타 고개 로프웨이
+jap-kumamoto,구마모토(아소),구마모토성,"아소 별일, 화구 통제 확인",https://www.japan.travel/en/japans-local-treasures/kumamoto-castle-2020/,이름 일치,구마모토성,스이젠지 조주엔 · 아소산 나카다케 분화구,아소 화산 박물관 · 구마몬 스퀘어,가미시키미 구마노이마스 신사
+jap-takayama,다카야마,산마치·히다 민속촌,오전 도보와 오후 버스,https://www.hida.jp/english/touristattractions/takayamacity/historyandculture/4000153.html https://www.hida.jp/english/touristattractions/takayamacity/historyandculture/4000165.html,일부 일치,산마치 거리,시라카와고 · 다카야마 진야,히다 대종유동 · 히다노사토,가미코치
+jap-aomori,아오모리(오이라세),오이라세 계류,"짧은 구간 선택, 차편 확인",https://aomori-tourism.com/en/spot/detail_339.html,이름 일치,오이라세 계류,도와다호 · 핫코다산 로프웨이,네부타의 집 와랏세 · 도와다시 현대미술관,조가쿠라 대교
+jap-toyama,도야마(알펜루트),다테야마 구로베 알펜루트,하루 및 개통시즌 확인,https://www.alpen-route.com/en/,이름 일치,다테야마 구로베 알펜루트,유키노 오타니 설벽 · 구로베 댐,쇼가와 협곡 유람선 · 고카야마 아이노쿠라,아메하라시 해안
+chi-huangshan,황산,황산,"케이블카·짧은 능선 하루, 기상 조건",https://whc.unesco.org/en/list/547/,이름 일치,황산 풍경구,서해대협곡 · 광명정,홍촌 · 서체,영객송
+chi-lijiang,리장(옥룡설산),리장 고성·옥룡설산,설산 고도·기상 조건 별일,https://www.travelchina.org.cn/en/article/VfNTs5fv7F9j,이름 일치,옥룡설산,리장 고성 · 인상여강 쇼,남월곡(블루문 밸리) · 옥수채,백사 고진
+chi-xiamen,샤먼,구랑위,페리와 섬 도보 반나절~하루,https://www.fujian.gov.cn/english/cultureandtravel/attractions/202501/t20250107_6619424.htm,이름 일치,구랑위,남보타사 · 중구 케이블카,집미학촌 · 샤먼 원림식물원,후리산 포대
+chi-chongqing,충칭,제팡베이·홍야둥,"한 구역, 야경은 저녁",https://english.cq.gov.cn/specials/Eat/NightMarkets/202608/t20260813_15930087.html,별칭·배치 재대조,홍야동,리즈바 역(경전철 관통) · 츠치커우 고진,장강 케이블카 · 하호리,충칭 동물원(판다)
+chi-changbaishan,장백산(백두산),장백산·천지,"하루, 기상 및 개방 조건",https://www.unesco.org/en/iggp/mount-changbaishan-unesco-global-geopark,일부 일치,백두산 천지(북파),서파 천지 · 장백 폭포,녹연담 · 지하삼림(곡저삼림),소천지
+kyr-karakol,카라콜(이식쿨),둥간 모스크·삼위일체 성당,구시가지 반나절,https://destinationkarakol.com/what-to-do/attractions-museums/,별칭·배치 재대조,이식쿨 호수,스카즈카 협곡,제티 오구스 바위 · 세묘노프카 협곡,둔간 모스크
+tha-kohlanta,코란타,란타 올드타운,서부 해변과 시간대 분리,https://www.thailandtourismdirectory.go.th/en/attraction/2209,별칭·배치 재대조,4섬 투어(에메랄드 동굴),코록 섬 · 무코란타 국립공원,퉁이펭 맹그로브 숲 · 란타 동물보호소,클롱닌 해변
+tha-kanchanaburi,칸차나부리,콰이강 다리·죽음의 철도,"열차 시간 확인, 에라완 별일",https://www.tourismthailand.org/Attraction/bridge-over-the-river-kwai,일부 일치,콰이강의 다리,죽음의 철도 · 에라완 폭포,사파리 파크 칸차나부리,태국-버마 철도 박물관
+tur-izmir,이즈미르(에페스),에페스,셀축 근교 반나절~하루,https://turkishmuseums.kprod.kultur.gov.tr/museum/detail/2094-izmir-ephesus/2094/4,별칭·배치 재대조,에페소스 고대도시,켈수스 도서관 · 성모 마리아의 집,체슈메 알라차트 · 일리자 해변,아르테미스 신전 터
+phi-dumaguete,두마게티(아포섬),리잘 불러바드·아포섬,"아포섬 하루, 보트·해황 조건",https://philippines.travel/destinations/dumaguete-city/index,일부 일치,아포섬,만주오드 샌드바 · 발린수가얀 쌍둥이 호수,시키호르 섬,풀랑바토 폭포
+new-wanaka,와나카,와나카 호숫가·마운트 아이언,"호숫가 우선, 등산 선택",https://www.wanaka.co.nz/explore/mount-iron-walk/,일부 일치,와나카 호수,와나카 나무 · 퍼즐링 월드,내셔널 트랜스포트 & 토이 뮤지엄 · 라벤더 농장,퀸스타운
+new-noumea,누메아,라군 수족관·치바우 문화센터,"오전/오후 별구역, 개장일 확인",https://www.newcaledonia.travel/destination/noumea/a-day-in-noumea/,일부 일치,아메데 등대 섬,일데팽,앙스 바타 해변 · 우엥토로 언덕,라군 수족관
+nor-rota,로타,스위밍홀·새 보호구역,"반나절 차량, 파도 확인",https://mva.mymarianas.com/rota/,일부 일치,스위밍 홀,테테토 해변 · 송송 마을 전망대,통가 동굴 · 타가 채석장,웨딩 케이크 산
+fre-borabora,보라보라(타히티),마티라 해변·라군,"보트 반나절 선택, 해황 조건",https://tahititourisme.pf/en-pf/islands-and-archipelagos/the-society-islands/bora-bora/what-to-do-in-bora-bora/,이름 일치,보라보라 라군 투어,오테마누 산 · 마티라 해변,벨베데레 전망대 · 라군나리움,파페에테 마켓
+fij-mamanuca,마마누카 제도,섬 한 곳의 라군·해변,여러 섬 자동혼합 금지,https://www.fiji.travel/places-to-go/mamanuca-islands/locations/top-things-to-do-in-the-mamanuca-islands,별칭·배치 재대조,모누리키(캐스트어웨이 섬),말라말라 비치 클럽 · 사우스 시 아일랜드,마나 섬 · 슬리핑 자이언트 가든,클라우드 나인 플랫폼
+aus-uluru,울루루,울루루·카타추타,"짧은 산책, 한낮 더위 회피",https://uluru.gov.au/things-do/itineraries/half-one-day-adventures/,이름 일치,울루루,카타추타 · 울루루 일출 전망대,필드 오브 라이트 · 무티줄루 물웅덩이,울루루 문화센터
+aus-adelaide,애들레이드(캥거루섬),캥거루섬,"시내와 별일, 긴 하루 또는 섬 1박",https://www.australia.com/en/places/adelaide-and-surrounds/destinations-around-adelaide.html,이름 일치,바로사 밸리,캥거루 섬,한도르프 · 클리랜드 야생공원,글레넬그 해변
+gre-mykonos,미코노스,카토 밀리 풍차·리틀 베니스,타운 도보 반나절,https://visitmykonos.city/kato-mili.html,이름 일치,미코노스 타운(호라),카토 밀리 풍차 · 리틀 베니스,델로스 섬 · 보니스 풍차,아노 메라·파나기아 투를리아니 수도원
+gre-naxos,낙소스(파로스),포르타라·낙소스 구시가지,"도보 반나절, 파로스는 페리 별도",https://cyclades.culture.gov.gr/en/location/the-sanctuary-of-delian-apollo-portara-naxos/,일부 일치,포르타라(아폴론 신전 문),낙소스 구시가 성채 · 할키 마을,레프케스 마을 · 콜림비트레스 해변,안티파로스 동굴
+gre-meteora,메테오라,메테오라 수도원군,"1~2곳과 전망대, 계단·휴관 확인",https://www.visitgreece.gr/en/experiences/nature/religious-tourism/meteora-monasteries,이름 일치,대메테오론 수도원,바를람 수도원 · 루사누 수도원,메테오라 · 카스트라키 마을,메테오라 선셋 포인트
+gre-corfu,코르푸,코르푸 구시가지,"도보 반나절, 아킬레온 개장 확인 전 제외",https://www.visitgreece.gr/en/experiences/architecture/local-architecture/old-town-of-corfu,이름 일치,코르푸 구시가,스피아나다 광장 · 구 요새,팔레오카스트리차 · 카날 다무르,블라헤르나 수도원
+gre-rhodes,로도스,중세 구시가지·린도스,"각 반나절, 린도스 오르막 선택",https://www.visitgreece.gr/en/mainland/dodecanese/rhodes,일부 일치,로도스 중세 구시가,기사단장 궁전 · 기사의 거리,만드라키 항구 · 로도스 아크로폴리스,린도스 아크로폴리스
+nor-lofoten,로포텐 제도,레이네·누스피오르,"남부 경관도로 하루, 산행 별도",https://www.visitnorway.com/places-to-go/northern-norway/scenic-route-lofoten/,일부 일치,레이네,함노위 · 오 마을,로포트르 바이킹 박물관 · 스볼베르 트롤피오르 크루즈,람베르그 해변
+den-copenhagen,코펜하겐,뉘하운·티볼리,티볼리 개장 시즌 조건,https://www.visitdenmark.com/denmark/destinations/copenhagen/must-sees,일부 일치,뉘하운,인어공주 동상 · 아말리엔보르 궁전,게피온 분수 · 카스텔레트 요새,코펜하겐 시청사
+ger-fussen,퓌센(노이슈반슈타인),노이슈반슈타인성,시간 지정과 오르막 접근,https://www.fuessen.de/en/culture/castles-museums/neuschwanstein-castle/,이름 일치,노이슈반슈타인 성,마리엔 다리 · 호엔슈방가우 성,테겔베르크 케이블카 · 레히 폭포,비스 교회
+ger-dresden,드레스덴,프라우엔키르헤,구시가지 도보 반나절,https://www.frauenkirche-dresden.de/welcome,별칭·배치 재대조,츠빙거 궁전,프라우엔 교회 · 젬퍼 오페라,작센 스위스 바스타이 다리 · 드레스덴 교통 박물관,모리츠부르크 성
+rom-brasov,브라쇼브(트란실바니아),브라쇼브 구시가지·브란성,시내와 외곽 분리,https://brasovaeroport.ro/en/travel/brasov-old-town-walking-guide/ https://bran-castle.com/pages/plan-your-visit,일부 일치,브란 성(드라큘라 성),펠레슈 성 · 검은 교회,라스노브 요새 · 리베어 곰 보호구역,탐파 산 케이블카
+bel-brussels,브뤼셀(브뤼헤),그랑플라스·브뤼헤,브뤼헤는 별도 철도 하루,https://www.visit.brussels/en/visitors/venue-details.3743 https://www.visitbruges.be/en/things-to-do/brussel-brussels,이름 일치,그랑 플라스,오줌싸개 동상 · 아토미움,사랑의 호수(미네워터) · 브뤼헤 종탑,브뤼헤 운하 보트
+nor-ohrid,오흐리드,오흐리드 호수·카네오 성당,호숫가와 오르막 구시가 반나절,https://whc.unesco.org/en/list/99/ https://www.smartohrid.mk/en/place/sveti-jovan-kaneo,일부 일치,오흐리드 호수,성 요한 카네오 교회 · 성 소피아 교회,로베브 하우스(오흐리드 국립 박물관) · 뼈의 만 수상박물관,사무엘 요새
+swi-stmoritz,생모리츠(베르니나),베르니나 철도,"열차 자체가 코스, 왕복/예약 확인",https://www.rhb.ch/en/panoramic-journeys/bernina-express/,별칭·배치 재대조,생모리츠 호수,베르니나 특급열차 · 디아볼레차,란드바서 고가교 · 브루시오 나선형 고가교,무오타스 무라글
+spa-valencia,발렌시아,중앙시장·예술과학도시,시장 오전·과학단지 오후,https://www.comunitatvalenciana.com/en/valencia/valencia/monuments/the-central-market-in-valencia https://cultural.valencia.es/en/espais/city-of-arts-and-sciences/,이름 일치,예술과학 도시,발렌시아 대성당 · 발렌시아 중앙시장,오세아노그라픽 · 프린시페 펠리페 과학관,비오파르크 발렌시아
+spa-menorca,메노르카,시우타데야·나베타 데스 투돈스,"서부 반나절, 해변 분리",https://www.spain.info/en/destination/ciutadella-menorca/ https://menorca.es/en/Naveta_des_Tudons/15065,일부 일치,시우타데야 구시가,칼라 마카렐라 · 칼라 투르케타,마온 항구 · 비니베카 벨,라 몰라 요새
+ire-dublin,더블린(모허절벽),트리니티·모허절벽,모허는 장거리 하루 선택,https://www.visittrinity.ie/book-of-kells-experience/ https://www.ireland.com/en/things-to-do/attractions/cliffs-of-moher/,이름 일치,트리니티 칼리지 켈스의 서,기네스 스토어하우스 · 세인트 패트릭 대성당,모허 절벽,세인트 스티븐스 그린
+est-tallinn,탈린,툼페아·구시가지,"도보 반나절, 언덕 고려",https://visittallinn.ee/eng/visitor/ideas-tips/tips-and-guides/tallinn-old-town,별칭·배치 재대조,탈린 구시가,톰페아 언덕 전망대 · 라에코야 광장,레너트 해양박물관 · 카타리나 골목,세 자매 건물
+uni-lakedistrict,레이크 디스트릭트,윈더미어·앰블사이드,"호수 한 구역, 배는 선택",https://lakedistrict.gov.uk/explore/places-to-go/explore-windermere-and-ambleside/,일부 일치,윈더미어 호수,피터 래빗 세계 · 힐 탑,호크스헤드 · 레이크사이드 증기기관차,캐슬리그 스톤 서클
+ita-sardinia,사르데냐,수 누락시,남부 베이스에서 반나절,https://sardegnaturismo.it/en/explore/su-nuraxi,이름 일치,칼리아리 카스텔로 지구,라 마달레나 제도,생 레미 보루 · 수 누락시 디 바루미니,투에레다 해변
+ita-bologna,볼로냐,마조레 광장·포르티코,"도심 반나절, 산루카 별도",https://www.bolognawelcome.com/en/information/unesco-porticoes-of-bologna-en https://www.bolognawelcome.com/en/places/squares-streets-monuments/piazza-maggiore-2,이름 일치,마조레 광장,두 개의 탑 · 페라리 박물관(마라넬로),산 페트로니오 대성당 · 아르키진나시오(해부학 극장),볼로냐 포르티코
+geo-stepantsminda,카즈베기(스테판츠민다),게르게티 트리니티 성당,산악 접근 및 날씨 조건,https://georgia.travel/gergeti-trinity-church,별칭·배치 재대조,아나누리 요새,진발리 저수지 · 러시아-조지아 우호 기념비,게르게티 삼위일체 교회 · 다리알리 협곡,그벨레티 폭포
+cro-hvar,흐바르,흐바르 타운·포르티카,"항구와 언덕, 페리 시간 확인",https://visithvar.hr/see-and-do/cultural-sights/,일부 일치,흐바르 타운,스파뇰라 요새 · 파클레니 제도,성 스테판 대성당 · 흐바르 아스날 극장,두보비차 해변
+cro-rovinj,로빈(이스트라),로빈 구시가지·성 에우페미아,도보 반나절,https://www.istra.hr/en/destinations/rovinj/experience/highlights/599,일부 일치,로빈 구시가,성 유페미아 성당 · 풀라 원형경기장,오파티야 룽고마레 산책로 · 브리유니 국립공원,모토분
+fra-bordeaux,보르도,부르스 광장·시테 뒤 뱅,"강변 코스, 와인시설 조건부",https://www.visiter-bordeaux.com/en/discovering-bordeaux/guide-things-to-do.html,이름 일치,부르스 광장·물의 거울,생테밀리옹 · 와인 문화관 시테 뒤 뱅,보르도 대극장 · 보르도 대성당,빛의 수조
+fra-colmar,콜마르,프티트 브니즈·구시가지,"도보 반나절, 보트 계절 선택",https://visitgrandest.fr/en/lieux/colmar/,별칭·배치 재대조,쁘띠 베니스,콜마르 구시가 · 피스터 저택,스트라스부르 쁘띠 프랑스 · 오쾨니스부르 성,몽키 마운틴
+fra-saintmalo,몽생미셸(생말로),몽생미셸 수도원·생말로 성벽,일정 분리,https://www.ot-montsaintmichel.com/en/the-destination/towns-and-villages/right-on-our-doorstep/saint-malo/,일부 일치,생말로 성곽,몽생미셸,옹플뢰르 · 에트르타,그랑 베 섬
+fra-corsica,코르시카,아작시오·보니파시오,섬 종단을 기본으로 배치하지 않음,https://www.visit-corsica.com/en/Explore-Corsica/A-land-waiting-to-be-discovered/9-destinations-to-explore/The-Ajaccian-Country-Territoriu-d-Aiacciu,이름 일치,아작시오 구시가·나폴레옹 생가,보니파시오,피아나 칼랑크 · 산타 줄리아 해변,상기네르 제도
+sou-gardenroute,가든루트,치치카마·나이스나,구간 이동 포함,https://www.sanparks.org/parks/garden-route,일부 일치,크니스나 헤즈,치치카마 국립공원 · 모셀 베이,아우츠후른 타조농장,크니스나 코끼리공원
+mor-fes,페스(셰프샤우엔),페스 메디나·셰프샤우엔,셰프샤우엔 별도 차량일,https://www.visitmorocco.com/en/travel/fez/medina,별칭·배치 재대조,페스 엘 발리 메디나,쇼우아라 가죽 염색장 · 밥 부 즐루드(블루 게이트),페스 왕궁(다르 엘 마크젠) · 메리니드 왕조 무덤,볼루빌리스 유적
+sey-mahe,마헤(프랄린),마헤 해변·빅토리아·프랄린,프랄린 페리 별도,https://www.seychelles.com/blog-details/5182/highlights/main-inner-islands-seychelles-mahe-praslin-and-la-digue-islands,일부 일치,보 발롱 해변,발레 드 메,빅토리아 시장(셀윈 클라크) · 빅토리아 시계탑,미션 롯지 전망대
+oma-muscat,무스카트,그랜드 모스크·무트라 수크,모스크 방문시간 우선,https://experienceoman.om/en/destinations/muscat,이름 일치,술탄 카부스 그랜드 모스크,무트라 수크 · 알 알람 궁전,알 잘라리·알 미라니 요새 · 오만 국립박물관,와디 바니 칼리드
+jor-aqaba,아카바(사해),아카바 홍해·와디 럼,"사해 별도, 와디 럼 이동 고려",https://international.visitjordan.com/wheretogo/aqaba/,일부 일치,와디 럼,사해,아카바 요새 · 느보산,마다바 성 조지 교회
+egy-aswan,아스완,필레·아부심벨,"필레 보트, 아부심벨 별도",https://egymonuments.gov.eg/en/world-heritage/nubian-monuments-from-abu-simbel-to-philae/,이름 일치,필레 신전,아부심벨 신전,아스완 하이댐 · 나일강 펠루카,키치너 섬 식물원
+egy-sharm,다합(샤름엘셰이크),다합 해안·샤름,샤름 별도 베이스 또는 차량일,https://www.experienceegypt.eg/en/city/33/dahab,별칭·배치 재대조,라스 무함마드 국립공원,다합 블루홀,티란 섬 스노클링 · 알 사하바 모스크,나마 베이
+gua-antigua,안티구아,산타카탈리나 아치·중앙광장,화산 등반은 선택,https://whc.unesco.org/en/list/65/,일부 일치,산타 카탈리나 아치,안티구아 중앙공원 · 라 메르세드 교회,호비테낭고,안티구아 대성당
+uni-boston,보스턴,프리덤 트레일·보스턴 커먼,도보 구간 선별,https://www.nps.gov/thingstodo/walk-the-freedom-trail.htm,일부 일치,하버드 대학,MIT · 프리덤 트레일,비컨 힐 · 보스턴 덕 투어,보스턴 퍼블릭 가든
+uni-washington,워싱턴DC,내셔널몰·기념비,박물관 별 블록,https://www.nps.gov/nama/planyourvisit/basicinfo.htm,별칭·배치 재대조,백악관,미국 국회의사당 · 링컨 기념관,스미스소니언 자연사박물관 · 스미스소니언 항공우주박물관,제퍼슨 기념관
+uni-chicago,시카고,건축 리버 크루즈·리버워크,운항 시즌 확인,https://www.architecture.org/city-tours/river-cruise,일부 일치,밀레니엄 공원·클라우드 게이트,시카고 건축 리버 크루즈 · 스카이데크(윌리스 타워),과학산업박물관 · 시카고 미술관,링컨 파크 동물원
+chi-atacama,아타카마,달의 계곡·엘타티오,고지대 새벽 투어 별도,https://chile.travel/en/destinations/san-pedro-de-atacama/,이름 일치,달의 계곡,엘 타티오 간헐천 · 알티플라니코 호수,아타카마 별 관측 투어 · 치악사 라군 플라밍고,세하르 라군 부유체험
+can-whistler,휘슬러,휘슬러 빌리지·Peak 2 Peak,리프트 계절 운영,https://www.whistler.com/hours-of-operation/,일부 일치,휘슬러 빌리지,피크 2 피크 곤돌라 · 쉐넌 폭포,휘슬러 올림픽 플라자 · 씨투스카이 곤돌라,브랜디와인 폭포
+pue-sanjuan,산후안,올드 산후안·엘모로,도보 한 구역,https://www.discoverpuertorico.com/article/exploring-castillo-san-felipe-del-morro-old-san-juan,이름 일치,올드 산후안,엘 모로 요새 · 산 크리스토발 요새,피존 공원 · 엘 윤케 열대우림,라 포탈레사
+mal-kuching,쿠칭(사라왁),바코 국립공원,보트와 조수 고려,https://www.sarawaktourism.com/web/places-to-visit/town-view/kuching/major-attractions/bako-national-park,이름 일치,바코 국립공원,세멩고 오랑우탄 센터 · 사라왁 문화촌,쿠칭 고양이 박물관 · 카펜터 스트리트(올드 차이나타운),보르네오 문화박물관
+vie-tuyhoa,뚜이호아(푸옌),간다디아 현무암 해안,뚜이호아 시내와 별도,https://govietnam.travel/en/destination/ganh-da-dia-da-dia-reef-phu-yen-en/,별칭·배치 재대조,간다디아(주상절리),응인퐁 탑 · 냔 탑,망랑 성당 · 붕로 만,탄르엉 사원
+vie-hagiang,하장,동반 고원·마피렝,"공식 루프 4일, 산길 및 이동일",https://vietnam.travel/things-to-do/ha-giang-loop-four-day-road-trip/,별칭·배치 재대조,꽌바 천국의 문,마피랭 고개,꽌바 쌍둥이 산 · 땀마 고개,뚜싼 협곡
+bru-bandar,반다르스리브가완,캄퐁 아예르,보트 반나절,https://www.bruneitourism.com/places/kampong-ayer/,별칭·배치 재대조,오마르 알리 사이푸딘 모스크,자메 아스르 하사닐 볼키아 모스크 · 캄퐁 아에르 수상마을,말레이 기술박물관 · 로열 레갈리아 박물관,엠파이어 브루나이
+sri-nuwaraeliya,누와라엘리야,그레고리 호수·호튼플레인스,후자는 시간·도보 별도,https://tourism.cp.gov.lk/en/nuwara-eliya-district-destinations,일부 일치,페드로 차 공장,그레고리 호수 · 호턴 플레인스 국립공원(월드 엔드),암베웰라 목장 · 다므로 라브쿨루 차 공장,나누오야 기차역
+uni-rasalkhaimah,라스알카이마,제벨자이스,짚라인은 조건 있는 선택,https://visitrasalkhaimah.com/location/place/jebel-jais/,이름 일치,제벨 자이스,수와이디 진주농장 · 다야 요새,알 자지라 알 함라 유적 마을 · 라스알카이마 국립박물관,알 마르잔 섬 해변
+ind-kochi,케랄라(코친),포트코치·중국식 어망,알레피 별도,https://www.keralatourism.org/destination/fort-kochi/422/,이름 일치,포트 코친,중국식 어망 · 마탄체리 궁전,문나르 차 박물관 · 치야파라 폭포,세인트 프란시스 교회
+ind-goa,고아,올드고아·해변,해변 남북을 한 블록에 몰지 않음,https://www.incredibleindia.gov.in/en/goa/goa,이름 일치,봄 지저스 성당,올드 고아 성당군 · 아구아다 요새,이마쿨레이트 콘셉션 성당 · 사하카리 향신료 농장,팔롤렘 해변
+ind-rajaampat,라자암팟,피아네모,"보트·파고·계단, 소롱 이동일",https://jadesta.kemenpar.go.id/atraksi/piaynemo_karst,별칭·배치 재대조,피아이네모 전망대,와야그 섬,스타 라군 · 파시르 팀불,칼리 비루
+ind-malang,브로모(말랑),브로모 일출·모래바다,새벽 이동 단독일,https://www.indonesia.travel/id/en/travel-ideas/adventure/gunung-bromo,별칭·배치 재대조,조드 무지개 마을,브로모 화산,잘란 이젠 · 사바나 초원·텔레토비 언덕,바투 사과 농장
+jap-miyazaki,미야자키,아오시마·다카치호,별도 구역,https://www.japan.travel/en/destinations/kyushu/miyazaki/,이름 일치,아오시마 신사,다카치호 협곡,아마노이와토 신사 · 오비 성하마을,헤이와다이 공원
+chi-suzhou,쑤저우,졸정원,인근 도보 한 묶음,https://visitsz.wglj.suzhou.com.cn/en/world-heritage-detail.aspx?id=1,이름 일치,졸정원,유원 · 사자림,한산사 · 망사원,쑤저우 박물관
+chi-xishuangbanna,시솽반나,열대식물원,"멍룬, 징훙 시내와 분리",https://en.xtbg.ac.cn/vtxtbg/in/200704/t20070424_27793.html,이름 일치,만팅 공원,총불사 · 중국과학원 열대식물원,다이족 원 · 야생 코끼리 계곡,원시삼림공원
+tha-kohtao,코따오,코낭유안 보트·스노클,해상 상황과 수영 조건,https://www.tourismthailand.org/Attraction/ko-nang-yuan,별칭·배치 재대조,낭유안 섬,낭유안 전망대 · 사이리 해변,존-수완 전망대 · 망고 뷰포인트,프리덤 비치
+tur-bodrum,보드룸,보드룸 성·수중고고학관,동일 시설로 중복 금지,https://www.ktb.gov.tr/EN-36089/where-to-visit.html,일부 일치,보드룸 성,마우솔로스 영묘 · 보드룸 마리나,구무쉬룩 마을 · 보드룸 고대극장,보드룸 풍차
+new-nelson,넬슨(아벨태즈먼),아벨태즈먼 코스트트랙,워터택시와 물때,https://www.doc.govt.nz/abeltasman,별칭·배치 재대조,뉴질랜드의 중심,아벨 태즈먼 국립공원,파운더스 헤리티지 파크 · 월드 오브 웨어러블 아트 & 클래식카 박물관,타후나누이 비치
+van-portvila,포트빌라,포트빌라 시장·에파테 외곽,"폭포 또는 문화, 운영 확인",https://www.vanuatu.travel/en/about-vanuatu/provinces/shefa/efate/enjoy-a-long-weekend-escape-in-port-vila,별칭·배치 재대조,블루 라군(바누아투),멜레 캐스케이드 폭포 · 하이드어웨이 섬 해양보호구역,야켈 전통 마을 · 블루 케이브(타나섬),바누아투 국립박물관
+coo-rarotonga,라로통가(아이투타키),라로통가 라군·아이투타키,별도 비행일,https://cookislands.travel/islands/aitutaki,일부 일치,무리 라군,아이투타키 라군,테 바라 누이 문화마을 · 아로아 라군 해양보호구역,마웅가푸 산
+gre-zakynthos,자킨토스,나바지오 전망·남부 거북 해역,"하선 보장 안 됨, 접근 통제 확인",https://www.visitgreece.gr/en/islands/ionian/zakynthos,별칭·배치 재대조,나바지오 해변(난파선 해변),블루 케이브 · 솔로모스 광장,라가나스 거북이 해변 · 카메오 섬,케리 등대 일몰
+ger-heidelberg,하이델베르크,하이델베르크 성·구시가지·올드브리지,성 접근은 푸니쿨라 또는 도보,https://www.heidelberg.de/english/Home/Visit/What%20to%20see.html,일부 일치,하이델베르크 성,알테 브뤼케 · 철학자의 길,슈베칭겐 궁전 · 네카어강 유람선,쾨니히슈툴 산악열차
+bul-sofia,소피아(릴라 수도원),네프스키 성당·릴라 수도원,릴라 별도 차량일,https://visitsofia.bg/catalog/en/discover_sofiaEN/Discover_SofiaEN.pdf#page=1,일부 일치,알렉산드르 넵스키 대성당,릴라 수도원,보야나 교회 · 세르디카 유적,이반 바조프 국립극장
+ser-belgrade,베오그라드,베오그라드 요새·스카다를리야,칼레메그단 중복 금지,https://www.tob.rs/en/what-to-see/belgrade-attractions,일부 일치,베오그라드 요새(칼레메그단),성 사바 성당 · 크네즈 미하일로바 거리,베오그라드 군사 박물관 · 공화국 광장,니콜라 테슬라 박물관
+swe-stockholm,스톡홀름,감라스탄·바사,유르고르덴 별도 블록,https://www.visitstockholm.com/see-do/attractions/stockholm-highlights/,이름 일치,감라스탄,바사 박물관 · 시청사,스칸센 야외박물관 · 아바 박물관,스톡홀름 왕궁
+swi-lugano,루가노,루가노 호숫가·몬테 브레,운행 확인,https://www.myswitzerland.com/en-ch/experiences/monte-bre/,일부 일치,루가노 호수,치아니 공원 · 몬테 산 살바토레,몬테 제네로소 · 간드리아 마을,모르코테
+spa-ibiza,이비사,달트빌라·해변,"성벽 오르막, 클럽은 선택",https://www.spain.info/en/destination/eivissa/,이름 일치,달트 빌라(이비사 구시가),포르멘테라 섬 · 에스 베드라 전망,세스 살리네스 자연공원 · 칼라 콘타 해변,칸 마르사 동굴
+slo-bratislava,브라티슬라바,브라티슬라바 성·구시가지·데빈,데빈 별도 반나절,https://www.visitbratislava.com/sights-attractions/devin-castle/,일부 일치,브라티슬라바 성,브라티슬라바 구시가 · 블루 교회,미카엘 문 · 추밀 동상,중앙 광장·구시청사
+arm-yerevan,예레반,캐스케이드·가르니·게가르드,근교는 별도 일,https://www.visitarmenia.travel/en/daily-tours,일부 일치,가르니 신전,게하르트 수도원 · 코르 비랍 수도원,예레반 캐스케이드 · 공화국 광장,세반 호수·세바나방크
+alb-tirana,티라나(베라트),스칸데르베그 광장·베라트,베라트 별도 차량일,https://akt.gov.al/en/itineraries/2-day-tour-in-Tirana/,이름 일치,스칸데르베그 광장,베라트 구시가,크루야 성 · 다이티 익스프레스 케이블카,에템 베이 모스크
+cro-zadar,자다르,바다 오르간·구시가지,일몰 워터프런트 블록,https://www.zadar.hr/en/experience/explore/music-in-zadar,일부 일치,바다 오르간,성 도나투스 교회 · 태양의 인사,육지의 문 · 다섯 우물 광장,성 아나스타시아 대성당
+pol-gdansk,그단스크,롱마켓·모트와바 강변,도보 한 구역,https://www.poland.travel/en/gdansk-city-break/,일부 일치,롱 마켓,넵튠 분수 · 성모 마리아 성당,그단스크 크레인(주라프) · 말보르크 성,그단스크 시청사
+fra-loire,루아르 고성,샹보르·슈농소,차량/투어 하루 또는 분리,https://www.tours-tourisme.fr/en/preparez-votre-sejour/excursions-a-la-journee/journee-chambord-chenonceau/,이름 일치,샹보르 성,슈농소 성 · 앙부아즈 성,클로 뤼세(다빈치의 집) · 쇼몽 쉬르 루아르 성,보발 동물원
+hun-eger,에게르,에게르 성,와인 계곡은 성인 선택,https://www.egrivar.hu/en/c/opening-hours-217,이름 일치,에게르 성,미녀의 계곡 와인셀러 · 에게르 대성당,에게르살로크 소금언덕 온천 · 에게르 미나레트,도보 광장
+nam-sossusvlei,소수스블레이,데드블레이·사구,세스리엠 전날 도착·이른 출발,https://visitnamibia.com.na/explore/national-parks/namib-naukluft-park/,일부 일치,듄 45,데드블레이 · 소수스블레이,세스리엠 협곡 · 엘림 듄,나미브랜드 별 관측
+mad-morondava,모론다바,바오밥 거리·키린디 숲,"바오밥 일몰 블록, 키린디는 외곽 별도 이동. Kirindy-Mitea 국립공원과 혼동하지 않음",https://madagascar-tourisme.com/fr/destination/morondava/,이름 일치,바오밥 거리,사랑의 바오밥 · 키린디 숲,모론다바 해변,
+qat-doha,도하,수크와키프·이슬람 미술관·코르니시,"한 권역, 휴관 확인",https://www.qatartourism.com/en/travel-trade/sales-resources/itineraries/cultural-itinerary,일부 일치,수크 와키프,카타르 국립박물관 · 이슬람 예술 박물관,알 주바라 요새 · 카타르 국립도서관,3-2-1 카타르 올림픽 박물관
