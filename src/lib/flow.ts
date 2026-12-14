@@ -262,8 +262,8 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
     if (!q || !Array.isArray(q.children) || !Array.isArray(q.subs) || travelDateError(q)) return b.key === key ? b : null;
     if (b.key === key) {
       if (!Array.isArray(b.days)) return b;
-      // Refresh stale automatic Taipei drafts, not explicitly saved trips. optimize keeps locked stops.
-      return !planId && regionId === "tai-taipei" && b.revision !== CURRENT_BOARD_REVISION
+      // Refresh stale automatic drafts, not explicitly saved trips. optimize keeps locked stops.
+      return !planId && b.revision !== CURRENT_BOARD_REVISION
         ? optimize(b, regionId, q) : repairDaytimeNightVisits(b, regionId, q);
     }
     const sameDays = Array.isArray(b.days) && b.days.length === calendarDays(q.startDate, q.endDate)
