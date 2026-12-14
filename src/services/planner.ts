@@ -24,11 +24,11 @@ import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 
 // One itinerary stop, three real places. The route itself has no single map coordinate.
 const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  "tai-taipei-yehliu-shifen-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-845"],
+  "tai-taipei-yehliu-shifen-jinguashi-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"],
 };
 const TAIPEI_ROUTE: PlaceV1 = {
-  id: "tai-taipei-yehliu-shifen-jiufen", region: "tai-taipei",
-  name: "예류 → 스펀 → 지우펀 택시투어", en: "Yehliu Shifen Jiufen private car day tour",
+  id: "tai-taipei-yehliu-shifen-jinguashi-jiufen", region: "tai-taipei",
+  name: "예스진지 택시투어: 예류 → 스펀 → 진과스 → 지우펀", en: "Yehliu Shifen Jinguashi Jiufen private car day tour",
   concepts: ["관광"], tags: ["자연경관", "체험"], travel: "차량 이동이 포함된 종일 코스",
   penalty: 0, grade: null,
 };
@@ -397,7 +397,7 @@ const LANDMARK_DISCOVERY_EXTRAS: Readonly<Record<string, readonly string[]>> = {
   HK: ["hk-oceanpark", "hk-ngongping"],
   "chi-shanghai": ["chi-shanghai-700", "chi-shanghai-705"],
   // New Taipei tourism: https://newtaipei.travel/en/regional/sightseeing/37
-  "tai-taipei": ["tai-taipei-854"],
+  "tai-taipei": ["tai-taipei-854", "tai-taipei-jinguashi-gold-museum"],
 };
 const LANDMARK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   "jap-tokyo-594": "아사쿠사 센소지·가미나리몬",

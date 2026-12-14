@@ -74,9 +74,9 @@ test("the landmark overview shows every registered core, including places left o
   assert.equal(long.find(p => p.id === "jap-tokyo-592")?.day, 2);
 });
 
-test("Taipei reserves a single Yehliu–Shifen–Jiufen day and never repeats a night market automatically", () => {
-  const route = "tai-taipei-yehliu-shifen-jiufen";
-  const stops = ["tai-taipei-849", "tai-taipei-848", "tai-taipei-845"];
+test("Taipei reserves a single Yehliu–Shifen–Jinguashi–Jiufen day and never repeats a night market automatically", () => {
+  const route = "tai-taipei-yehliu-shifen-jinguashi-jiufen";
+  const stops = ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"];
   for (const perDay of [1, 2, 3] as const) {
     const dayQuery = { ...q, perDay };
     const b = emptyBoard("tai-taipei", dayQuery);
