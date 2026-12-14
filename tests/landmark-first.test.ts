@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ALL_REGIONS } from "../src/services/regionScore";
+import { DEFAULT_QUERY } from "../src/lib/flow";
+import { ARRIVE, LEAVE, REST, emptyBoard, landmarkCandidates, optimize, slotsForDay } from "../src/services/planner";
+
+const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
+const parks = { "jap-tokyo": "jap-tokyo-592", HK: "hk-disney", "chi-shanghai": "chi-shanghai-704" };
+
+test("all supported regions have an identified core candidate before normal ranking", () => {
+  assert.equal(ALL_REGIONS.length, 358);
+  for (const r of ALL_REGIONS) {
+    const candidates = landmarkCandidates(r.id);
+    assert.ok(candidates.length, r.id);
+    assert.equal(new Set(candidates.map(p => p.id)).size, candidates.length, r.id);
+    assert.ok(candidates.every(p => p.region === r.id), r.id);
+  }
+});
+
+test("family and relaxed schedules reserve a Disneyland full day without consuming travel slots", () => {
+  for (const [region, park] of Object.entries(parks)) {
+    for (const perDay of [1, 2, 3] as const) {
+      const b = emptyBoard(region, { ...q, perDay, children: [{ band: "유아", height: null, actualAge: 4 }] });
+      assert.equal(b.days[0].cells.오전.v, ARRIVE);
+      assert.equal(b.days.at(-1)?.cells.오후.v, LEAVE);
+      const day = b.days.slice(1, -1).find(d => d.cells.오전.v === park);
+      assert.ok(day, region);
+      assert.equal(day.cells.오후.v, park);
+      assert.equal(day.cells.오후.cont, true);
+      assert.equal(b.days.filter(d => d.cells.오전.v === park).length, 1);
+    }
+  }
+});
+
+test("night landmarks appear in a normal schedule without turning into a fourth stop", () => {
+  const b = emptyBoard("jap-tokyo", q);
+  const d = b.days.find(x => x.cells.야간.v === "jap-tokyo-597");
+  assert.ok(d);
+  assert.equal(d, b.days[0], "reserve the first compatible sightseeing slot");
+  assert.ok(slotsForDay(d, q).includes("야간"));
+  assert.equal(d.cells.오후.v, REST);
+  assert.ok(b.days.some(x => x.cells.오전.v === "jap-tokyo-594"));
+  const paris = emptyBoard("fra-paris", q);
+  assert.ok(paris.days.some(x => x.cells.야간.v === "fra-paris-1178"));
+  const nhaTrang = emptyBoard("NT", q);
+  assert.ok(nhaTrang.days.slice(1, -1).some(x => x.cells.오전.v === "nt-vinwonders" && x.cells.오후.cont));
+});
+
+test("short trips, weather and manual locks do not force all-day anchors", () => {
+  const short = emptyBoard("HK", { ...q, endDate: "2027-05-11" });
+  assert.ok(short.days.every(d => !Object.values(d.cells).some(c => c.v === "hk-disney")));
+  const b = emptyBoard("jap-tokyo", q);
+  for (const d of b.days.slice(1, -1)) d.weather = "강풍";
+  b.days[1].cells.오전 = { v: "jap-tokyo-598", lock: true };
+  const repaired = optimize(b, "jap-tokyo", q);
+  assert.equal(repaired.days[1].cells.오전.v, "jap-tokyo-598");
+  assert.ok(repaired.days.every(d => !Object.values(d.cells).some(c => c.v === "jap-tokyo-592")));
+});

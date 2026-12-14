@@ -1,0 +1,7 @@
+// Editorial precedence for reviewed destinations; other regions use researched COURSE_CORE order.
+// Incompatible, closed and unplaceable entries are skipped, never forced into travel slots.
+export const LANDMARK_ORDER: Readonly<Record<string, readonly string[]>> = {
+  "jap-tokyo": ["jap-tokyo-592", "jap-tokyo-594", "jap-tokyo-597", "jap-tokyo-595", "jap-tokyo-596", "jap-tokyo-598"],
+  HK: ["hk-disney", "hk-peak", "hk-starferry", "hk-tst"],
+  "chi-shanghai": ["chi-shanghai-704", "chi-shanghai-697", "chi-shanghai-699", "chi-shanghai-698"],
+};

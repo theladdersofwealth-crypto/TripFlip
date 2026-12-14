@@ -14,12 +14,13 @@ import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { WORLD_WEATHER } from "@/data/worldWeather";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
-import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
+import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admissionFor, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
-import { conceptWeight, coreInterests, dayVisitCapacity, normalizeParty, personalFit } from "@/lib/travelParty";
+import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit } from "@/lib/travelParty";
 import { perTravelerKrw } from "@/lib/travelBudget";
+import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 
 // 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
 if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
@@ -315,12 +316,14 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
   }).filter((p, i, all) => all.findIndex((a) => a.id === p.id) === i);
   const comps = meal ? [] : companionsOf(q);
   const seasonJudge = meal ? "미확인" : regionSeasonJudge(regionId, q);
+  const members = meal ? [] : membersOf(q);
   const fullDayFits = slot === "오전" && !edge && day.condition !== "매우 피곤" && day.weather !== "강풍";
   const normalize = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const places = placesOf(regionId);
   const freshNames = new Set((meal ? places : []).filter((p) => p.dining).flatMap((p) => [normalize(p.name), normalize(p.en)]));
   return places
     .filter((p) => !day.date || openOn(p, day.date))
+    .filter((p) => meal || admissionFor(p, members) !== "blocked")
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
     .filter((p) => meal || !isAllDay(p) || (fullDayFits && (!day.cells["오후"]?.lock || day.cells["오후"].v === p.id)) || day.cells[slot]?.v === p.id)
@@ -354,6 +357,57 @@ export function emptyBoard(regionId: string, q: RegionQuery): Board {
 }
 
 const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL]);
+
+/** Core editorial candidates precede routine ranking. Explicit orders refine the shared catalogue. */
+export function landmarkCandidates(regionId: string): PlaceV1[] {
+  const pool = new Map(placesOf(regionId).filter((p) => !isFood(p) && !p.dining).map((p) => [p.id, p]));
+  const curated = LANDMARK_ORDER[regionId];
+  const ids = curated ?? Object.keys(COURSE_FLAGS).filter((id) => COURSE_FLAGS[id] & COURSE_CORE);
+  return ids.flatMap((id) => {
+    const p = pool.get(id);
+    return p ? [p] : [];
+  });
+}
+
+function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
+  const limit = Math.max(0, Math.min(3, days.length - 1));
+  if (!limit) return;
+  const last = days.length - 1;
+  const members = membersOf(q);
+  const dailyOrder = [...days.keys()];
+  let count = 0;
+  let fullDay = days.some((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? ""));
+  for (const p of landmarkCandidates(regionId)) {
+    if (count >= limit) break;
+    if (admissionFor(p, members) === "blocked") continue;
+    if (used.has(p.id)) { count++; continue; }
+    const all = isAllDay(p);
+    if (all && fullDay) continue;
+    const hint = PLACE_ATTRS[p.id]?.[0];
+    const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? ["야간"] :
+      hint === "오전" ? ["오전"] : hint === "오후" ? ["오후"] : ["오전", "오후"];
+    for (const i of dailyOrder) {
+      const d = days[i], c = d.cells;
+      if (d.condition === "매우 피곤" || !openOn(p, d.date)) continue;
+      if (d.weather === "강풍" && (all || p.tags.some((tag) => tag === "해양" || tag === "해변·섬"))) continue;
+      if (d.weather === "비" && rainFit(p) === "×") continue;
+      const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
+      const cap = dayVisitCapacity(q.perDay, i, days.length);
+      if (occupied >= cap) continue;
+      if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
+      const slot = slots.find((k) => free(c[k]) && !c[k].v &&
+        (k !== "오후" || d.condition === "보통") &&
+        (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont)));
+      if (!slot) continue;
+      c[slot] = { v: p.id, lock: false };
+      if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDay = true; }
+      cover(p);
+      count++;
+      break;
+    }
+  }
+}
+
 export function optimize(board: Board, regionId: string, query: RegionQuery): Board {
   const q = scheduleQuery(query, board.order);
   const days = completeBoard(board).days;
@@ -382,6 +436,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
   for (const id of used) { const p = byId(id); if (p) cover(p); }
   const usePlace = (p: PlaceV1) => { if (!used.has(p.id)) cover(p); used.add(p.id); };
+  reserveLandmarks(days, regionId, q, free, used, usePlace);
+  days.forEach((d, i) => { allDayOn[i] = d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""); });
   let allCount = allDayOn.filter(Boolean).length;
   const last = days.length - 1;
   const light = q.perDay === 1;
@@ -420,7 +476,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     const middle = di > 0 && di < last;
     const prevAll = di > 0 && allDayOn[di - 1];
     const nextAll = di < last && allDayOn[di + 1];
-    if (free(c["오전"]) && free(c["오후"]) && middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition !== "매우 피곤" && d.weather !== "강풍") {
+    if (free(c["오전"]) && !c["오전"].v && free(c["오후"]) && !c["오후"].v && !c["야간"].v && middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition !== "매우 피곤" && d.weather !== "강풍") {
       // 종일 일정도 짧은 후보와 같은 기준으로 경쟁한다.
       const best = sightOptions(di, "오전", anchors).find((x) => !x.allDay || x.e.total >= 70);
       if (best?.allDay) {
@@ -432,8 +488,10 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         allCount++;
       }
     }
+    const capacity = dayVisitCapacity(q.perDay, di, days.length);
+    const atCapacity = () => new Set(anchors.map((p) => p.id)).size >= capacity;
     if (free(c["오전"]) && !c["오전"].v) {
-      if (d.condition === "매우 피곤") c["오전"] = { v: REST, lock: false };
+      if (atCapacity() || d.condition === "매우 피곤") c["오전"] = { v: REST, lock: false };
       else {
         const p = dayPick(di, "오전", anchors);
         c["오전"] = { v: p?.p.id ?? REST, lock: false };
@@ -441,7 +499,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       }
     }
     if (free(c["오후"]) && !c["오후"].v) {
-      if ((light && di !== 0) || d.condition !== "보통") c["오후"] = { v: REST, lock: false };
+      if (atCapacity() || (light && di !== 0) || d.condition !== "보통") c["오후"] = { v: REST, lock: false };
       else {
         const p = dayPick(di, "오후", anchors);
         c["오후"] = { v: p?.p.id ?? REST, lock: false };
@@ -451,7 +509,6 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     // 저녁 식사와 분리한 세 번째 관광 칸. 첫날은 오후+야간, 마지막 날은 오전만 쓴다.
     if (free(c["야간"]) && !c["야간"].v) {
       const selected = new Set(anchors.map((p) => p.id)).size;
-      const capacity = dayVisitCapacity(q.perDay, di, days.length);
       if (q.perDay === 3 && di < last && d.condition === "보통" && !allDayOn[di] && selected < capacity) {
         const p = dayPick(di, "야간", anchors);
         c["야간"] = { v: p?.p.id ?? null, lock: false };

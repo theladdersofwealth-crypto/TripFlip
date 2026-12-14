@@ -344,7 +344,7 @@ export function estimateFlightHours(regionId: string): number | null {
 }
 
 /** 확인된 제한을 실제 인원 정보에 적용한다. 미입력은 입장 금지 근거로 쓰지 않는다. */
-function admissionFor(p: PlaceV1, members: TravelMember[]): "blocked" | "check" | "no-block" {
+export function admissionFor(p: PlaceV1, members: TravelMember[]): "blocked" | "check" | "no-block" {
   const evidence = p.admission;
   let needsCheck = evidence?.needsCheck ?? false;
   for (const member of members) {
