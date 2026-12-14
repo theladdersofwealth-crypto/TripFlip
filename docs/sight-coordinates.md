@@ -49,3 +49,11 @@
 - 30건 대조: 기존 명소 10곳의 빈 좌표와 신규 5곳을 반영했다. 기존 핀 7건은 유지하고, 미확인 7건과 프리덤 트레일 1건은 보류했다.
 - [Wikidata P625(CC0)](https://www.wikidata.org/wiki/Wikidata:Licensing) 지구 좌표와 항목 리비전, OpenStreetMap 객체와 버전(© OpenStreetMap contributors, ODbL 1.0)을 확인했다. 하호리·탐보마차이·코파카바나 요새는 OSM 영역 범위 중심, 쩡춰안은 관광 거리 일대 구역 대표점이다. 마추픽추는 유적 대표점이며 입장 위치가 아니다.
 - [푸닝 온천 운영사](https://www.puninghotspring.net/services4.php) 안내에 따라 일반 방문객이 접근하는 스테이션 1 출발점을 적용했다. 실제 온천탕은 스테이션 3에 있다. [미주리호 기념관 운영사](https://www.ussmissouri.org/visit) 안내를 기준으로 포드섬의 별도 방문 시설임을 확인했다. [NPS 안내](https://www.nps.gov/places/freedom-trail-start.htm)와 다른 시트의 프리덤 트레일 중간점은 앱 핀으로 쓰지 않았다.
+
+
+## 2026-12-13·14 일일 검수표 반영
+
+- 두 날짜 60건 대조: 빈 핀 17건, 신규 6건, 잘못된 기존 핀 1건 수정. 기존 29건 유지, 7건 보류. 시트 원문·상품정보·사진은 가져오지 않았다.
+- [Wikidata P625(CC0)](https://www.wikidata.org/wiki/Wikidata:Licensing) 지구 좌표와 [OpenStreetMap](https://www.openstreetmap.org/copyright) 객체·버전을 확인했다(© OpenStreetMap contributors, ODbL 1.0). 면과 해변·온천 마을은 대표점이며 출입구를 뜻하지 않는다. [칼바리 관광 안내](https://www.westernaustralia.com/en/places-to-visit/ningaloo-reef-and-the-coral-coast/kalbarri)에서 자연의 창, 스카이워크, 헛 라군을 서로 다른 장소로 확인했다. [태즈매니아 공원청](https://parks.tas.gov.au/explore-our-parks/tasman-national-park)은 데빌스 키친을 타스만 아치와 구분한다.
+- [황룡동굴 운영 안내](https://www.hunanhld.cn/guide?ut_language=en-US)와 [OSM 동굴 입구](https://www.openstreetmap.org/node/2694283944)를 대조했다. 약 27km 떨어진 구 좌표만 바꾸고 ID는 유지한다. 새 핀은 동굴 입구이며 매표소가 아니다. [히다 대종유동](https://www.syonyudo.com/en/) 역시 동굴 입구 핀으로 기록했다.
+- 코론 코랄 가든, 포카라 티베트 난민촌, 캔디 댄스 문화센터, 아작시오 나폴레옹 광장은 대상 시설이 하나로 특정되지 않아 보류. 세븐틴엔드는 방문점 미확정, 나카다케와 원가계는 각각 정상과 커뮤니티를 가리켜 분화구와 관광구역 핀으로 쓰지 않았다. 카둑넌 동굴은 시트의 미확인 상태와 관계없이 앱에서 검증된 입구를 유지했다.

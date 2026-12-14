@@ -1,12 +1,37 @@
 import type { PlaceV1 } from "./regionsV1";
 
-// Public-source coordinate checks through 2026-12-11 KST. See docs/sight-coordinates.md.
+// Public-source coordinate checks through 2026-12-14 KST. See docs/sight-coordinates.md.
 // Source and optional version are provenance, not visitor entrance verification.
 // Scope distinguishes a place, representative point, and checked visitor access point.
 // Keep original IDs and prefer complete existing coordinates.
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-13–14: public-source review of unprocessed batches.
+  "vie-quynhon-1": ["vie-quynhon","끼꼬 해변",13.850121,109.292335,"https://www.openstreetmap.org/node/3619562896","대표점","v3"],
+  "vie-quynhon-2": ["vie-quynhon","에오지오",13.89088,109.291412,"https://www.openstreetmap.org/node/4132751593","장소","v2"],
+  "phi-coron-banul-beach": ["phi-coron","바눌 비치",11.949828,120.193426,"https://www.openstreetmap.org/relation/9587359","대표점","v1"],
+  "aus-perth-hutt-lagoon": ["aus-perth","헛 라군(핑크 호수)",-28.1333,114.217,"https://www.wikidata.org/wiki/Q1520385","대표점","2488731303"],
+  "aus-perth-kalbarri-natures-window": ["aus-perth","칼바리 자연의 창",-27.553017,114.446063,"https://www.openstreetmap.org/node/818619058","장소","v8"],
+  "aus-perth-kalbarri-skywalk": ["aus-perth","칼바리 스카이워크",-27.5557,114.434,"https://www.wikidata.org/wiki/Q106762923","장소","2178177760"],
+  "aus-hobart-3": ["aus-hobart","웰링턴 산",-42.896007,147.237305,"https://www.openstreetmap.org/node/123026960","대표점","v23"],
+  "aus-hobart-9": ["aus-hobart","보노롱 야생동물 보호구역",-42.708664,147.271154,"https://www.wikidata.org/wiki/Q119475135","장소","2449235785"],
+  "aus-hobart-1": ["aus-hobart","모나 박물관",-42.8128,147.261,"https://www.wikidata.org/wiki/Q2353030","대표점","2519031204"],
+  "aus-hobart-devils-kitchen": ["aus-hobart","데빌스 키친",-43.044247,147.950111,"https://www.openstreetmap.org/node/1184019793","장소","v4"],
+  "nor-garapan-pau-pau-beach": ["nor-garapan","파우파우 비치",15.25214,145.77579,"https://www.wikidata.org/wiki/Q27728204","대표점","2540638555"],
+  "aus-uluru-9": ["aus-uluru","울루루 문화센터",-25.35977,131.017413,"https://www.openstreetmap.org/node/2215174731","장소","v4"],
+  "aus-uluru-3": ["aus-uluru","필드 오브 라이트",-25.253621,130.997032,"https://www.openstreetmap.org/node/9869644567","장소","v1"],
+  "jap-kumamoto-1": ["jap-kumamoto","구마모토성",32.805269,130.705464,"https://www.openstreetmap.org/way/375062710","대표점","v25"],
+  "jap-kumamoto-2": ["jap-kumamoto","스이젠지 조주엔",32.790744,130.734899,"https://www.openstreetmap.org/way/682657477","대표점","v5"],
+  "jap-kumamoto-7": ["jap-kumamoto","아소 신사",32.947708,131.116116,"https://www.openstreetmap.org/way/412025724","대표점","v10"],
+  "jap-kumamoto-6": ["jap-kumamoto","구로카와 온천",33.077713,131.141938,"https://www.openstreetmap.org/node/2753566590","대표점","v10"],
+  "jap-takayama-5": ["jap-takayama","시라카와고",36.256944,136.906389,"https://www.wikidata.org/wiki/Q877626","대표점","2582160874"],
+  "jap-takayama-tc2": ["jap-takayama","히다 대종유동",36.18436,137.424476,"https://www.openstreetmap.org/node/6556545800","입구","v3"],
+  "chi-zhangjiajie-728": ["chi-zhangjiajie","황룡동",29.368031,110.614667,"https://www.openstreetmap.org/node/2694283944","입구","v8"],
+  "chi-hangzhou-2": ["chi-hangzhou","영은사",30.242795,120.096799,"https://www.openstreetmap.org/node/1218588822","장소","v12"],
+  "chi-hangzhou-3": ["chi-hangzhou","뇌봉탑",30.233884,120.145013,"https://www.openstreetmap.org/way/229726934","대표점","v8"],
+  "chi-hangzhou-6": ["chi-hangzhou","송성 테마파크",30.172154,120.094165,"https://www.openstreetmap.org/way/525670492","대표점","v2"],
+  "chi-hangzhou-13": ["chi-hangzhou","중국 차 박물관",30.221804,120.109118,"https://www.openstreetmap.org/relation/13237505","대표점","v4"],
   // 2026-12-11: reviewed positions from public sources.
   "chi-kunming-tc1": ["chi-kunming","구향동굴",25.068701,103.381417,"https://www.openstreetmap.org/way/762393800","대표점","v4"],
   "ind-bintan-3": ["ind-bintan","빈탄 사막(구룬 파시르)",1.008125,104.321639,"https://www.openstreetmap.org/node/11311370469","대표점","v2"],
@@ -653,7 +678,10 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const row = CHECKED_PLACE_COORDINATES[p.id];
-  if (!row || p.region !== row[0] || p.name !== row[1] || p.lat != null || p.lon != null) return p;
+  if (!row || p.region !== row[0] || p.name !== row[1]) return p;
+  // Only replace the exact, superseded position for Huanglong Cave, ~27 km from its mapped cave entrance.
+  const supersededHuanglongPin = p.id === "chi-zhangjiajie-728" && p.lat === 29.26667 && p.lon === 110.36667;
+  if (!supersededHuanglongPin && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
 
@@ -684,4 +712,10 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"uni-boston-trinity-church","region":"uni-boston","name":"트리니티 교회","en":"Trinity Church, Boston","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"per-cusco-tambomachay","region":"per-cusco","name":"탐보마차이","en":"Tambomachay","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"bra-rio-forte-de-copacabana","region":"bra-rio","name":"코파카바나 요새","en":"Forte de Copacabana","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"phi-coron-banul-beach","region":"phi-coron","name":"바눌 비치","en":"Banol Beach","concepts":["관광"],"tags":["해변·섬","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"코론 섬 해변의 대표점. 선착장이 아니에요."},
+  {"id":"aus-perth-hutt-lagoon","region":"aus-perth","name":"헛 라군(핑크 호수)","en":"Hutt Lagoon","concepts":["관광"],"tags":["자연경관","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"포트그레고리의 호수 대표점. 전망대나 진입점이 아니에요."},
+  {"id":"aus-perth-kalbarri-natures-window","region":"aus-perth","name":"칼바리 자연의 창","en":"Nature’s Window","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"칼바리 국립공원의 바위 아치. 주차장에서 도보 이동이 필요해요."},
+  {"id":"aus-perth-kalbarri-skywalk","region":"aus-perth","name":"칼바리 스카이워크","en":"Kalbarri Skywalk","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"칼바리 국립공원의 협곡 전망 시설. 자연의 창과 별개예요."},
+  {"id":"aus-hobart-devils-kitchen","region":"aus-hobart","name":"데빌스 키친","en":"Devils Kitchen, Tasman National Park","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"태즈먼 국립공원의 해안 지형. 타스만 아치와 별개예요."},
+  {"id":"nor-garapan-pau-pau-beach","region":"nor-garapan","name":"파우파우 비치","en":"Pau Pau Beach","concepts":["관광"],"tags":["해변·섬","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사이판 북서 해변의 대표점. 입구가 아니에요."},
 ];
