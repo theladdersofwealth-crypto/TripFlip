@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 25);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 31);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -283,4 +283,24 @@ test("December 12 pins preserve existing locations and distinguish visit points"
   assert.equal(CHECKED_PLACE_COORDINATES["uni-boston-1"], undefined);
   assert.deepEqual([byId("uni-honolulu-740")?.lat, byId("uni-honolulu-740")?.lon], [21.25972, -157.81175]);
   for (const id of ["uni-honolulu-battleship-missouri-memorial","uni-boston-massachusetts-state-house","uni-boston-trinity-church","per-cusco-tambomachay","bra-rio-forte-de-copacabana"]) assert.equal(byId(id)?.grade, null, id);
+});
+
+
+test("December 13–14 verified points are unique and reach the planner", () => {
+  for (const id of ["vie-quynhon-1","vie-quynhon-2","phi-coron-banul-beach","aus-perth-hutt-lagoon","aus-perth-kalbarri-natures-window","aus-perth-kalbarri-skywalk","aus-hobart-3","aus-hobart-9","aus-hobart-1","aus-hobart-devils-kitchen","nor-garapan-pau-pau-beach","aus-uluru-9","aus-uluru-3","jap-kumamoto-1","jap-kumamoto-2","jap-kumamoto-7","jap-kumamoto-6","jap-takayama-5","jap-takayama-tc2","chi-zhangjiajie-728","chi-hangzhou-2","chi-hangzhou-3","chi-hangzhou-6","chi-hangzhou-13"]) {
+    const p = byId(id);
+    assert.equal(ALL_PLACES.filter(row => row.id === id).length, 1, id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.deepEqual([byId("chi-zhangjiajie-728")?.lat, byId("chi-zhangjiajie-728")?.lon], [29.368031, 110.614667]);
+  const newerCavePin = { ...byId("chi-zhangjiajie-728")!, lat: 29.368, lon: 110.615 };
+  assert.equal(applyCheckedPlaceCoordinates(newerCavePin), newerCavePin);
+  assert.equal(CHECKED_PLACE_COORDINATES["chi-zhangjiajie-728"][5], "입구");
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-takayama-tc2"][5], "입구");
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-kumamoto-3"], undefined);
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-miyakojima-tc1"], undefined);
+  assert.deepEqual([byId("aus-perth-283")?.lat, byId("aus-perth-283")?.lon], [-30.60583, 115.1575]);
+  for (const id of ["phi-coron-banul-beach","aus-perth-hutt-lagoon","aus-perth-kalbarri-natures-window","aus-perth-kalbarri-skywalk","aus-hobart-devils-kitchen","nor-garapan-pau-pau-beach"]) assert.equal(byId(id)?.grade, null, id);
 });
