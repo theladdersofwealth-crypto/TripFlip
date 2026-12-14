@@ -20,3 +20,12 @@ test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준
   await expect(page.getByRole("region", { name: "대표 명소", exact: true })).toHaveCount(0);
   await expect(page.getByText("도쿄 디즈니랜드", { exact: true }).first()).toBeVisible();
 });
+
+test("타이베이 대표 명소에 타이베이 101과 단수이가 모두 표시된다", async ({ page }) => {
+  await page.route("https://**/*", (route) => route.abort());
+  await page.goto("/r/tai-taipei");
+  await page.getByRole("dialog").getByRole("button", { name: "안내 닫기" }).click();
+  const header = page.getByRole("region", { name: "대표 명소", exact: true });
+  await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("타이베이 101")).toBeVisible();
+  await expect(header.getByRole("list", { name: "이번 일정에 미포함", exact: true }).getByText("단수이")).toBeVisible();
+});

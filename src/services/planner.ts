@@ -374,6 +374,8 @@ const LANDMARK_DISCOVERY_EXTRAS: Readonly<Record<string, readonly string[]>> = {
   "jap-tokyo": ["jap-tokyo-593", "jap-tokyo-tc1", "jap-tokyo-tc2"],
   HK: ["hk-oceanpark", "hk-ngongping"],
   "chi-shanghai": ["chi-shanghai-700", "chi-shanghai-705"],
+  // New Taipei tourism: https://newtaipei.travel/en/regional/sightseeing/37
+  "tai-taipei": ["tai-taipei-854"],
 };
 const LANDMARK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   "jap-tokyo-594": "아사쿠사 센소지·가미나리몬",
