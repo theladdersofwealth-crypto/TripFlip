@@ -20,11 +20,14 @@ import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit } from "@/lib/travelParty";
 import { perTravelerKrw } from "@/lib/travelBudget";
-import { LANDMARK_ORDER } from "@/data/landmarkOrder";
+import { LANDMARK_ORDER, SIGNATURE_FIRST, MANUAL_EXCURSIONS, ROUTE_ONLY_STOPS, VISIT_NOTES } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
 
-// One itinerary stop, three real places. The route itself has no single map coordinate.
+// A composite trip is one schedule block with individually identifiable stops.
 const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
+  "phi-elnido-tour-a": ["phi-elnido-182", "phi-elnido-x17", "phi-elnido-x15", "phi-elnido-x7"],
+  "phi-coron-lagoons-tour": ["phi-coron-1", "phi-coron-2", "phi-coron-3"],
+  "can-banff-lake-connector": ["can-banff-342", "can-banff-343"],
   "tai-taipei-yehliu-shifen-jinguashi-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"],
 };
 const TAIPEI_ROUTE: PlaceV1 = {
@@ -34,10 +37,17 @@ const TAIPEI_ROUTE: PlaceV1 = {
   penalty: 0, grade: null,
 };
 
+const AUDITED_ROUTES: PlaceV1[] = [
+  { id: "phi-elnido-tour-a", region: "phi-elnido", name: "엘니도 투어 A: 빅 라군·시미즈섬", en: "El Nido Tour A", concepts: ["관광", "액티비티"], tags: ["해양", "자연경관"], travel: "보트 종일 코스", penalty: 0, grade: null },
+  { id: "phi-coron-lagoons-tour", region: "phi-coron", name: "코론 섬 투어: 카양안·트윈 라군·바라쿠다", en: "Coron Super Ultimate Tour", concepts: ["관광", "액티비티"], tags: ["해양", "자연경관"], travel: "보트 종일 코스", penalty: 0, grade: null },
+  { id: "can-banff-lake-connector", region: "can-banff", name: "레이크 루이스·모레인 호수 셔틀 코스", en: "Lake Louise and Moraine Lake shuttle", concepts: ["관광"], tags: ["자연경관"], travel: "셔틀을 이용하는 종일 코스", penalty: 0, grade: null },
+];
+
 // 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
 if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
   Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
-  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].map(withConcepts));
+  for (const route of AUDITED_ROUTES) PLACE_ATTRS[route.id] = ["종일", 420, "중"];
+  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE, ...AUDITED_ROUTES].map(withConcepts));
 }
 
 export type SlotKey = "오전" | "점심" | "오후" | "저녁" | "야간" | "디저트";
@@ -56,7 +66,7 @@ export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
 export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"] }
-export const CURRENT_BOARD_REVISION = 3;
+export const CURRENT_BOARD_REVISION = 4;
 export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder; revision?: number }
 
 /** 일정 전용 변경. 원래 검색 조건(여행지 순위·경비·예약)은 바꾸지 않는다. */
@@ -344,6 +354,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
   return places
     .filter((p) => !day.date || openOn(p, day.date))
     .filter((p) => !meal || slot === "저녁" || !isNight(p))
+    .filter((p) => meal || day.weather === "맑음" || !(isAllDay(p) && p.tags.includes("해양")))
     .filter((p) => !SIGHT_ROUTES[p.id] || (day.weather === "맑음" &&
       SIGHT_ROUTES[p.id].every(id => { const part = byId(id); return !!part && openOn(part, day.date) && admissionFor(part, members) !== "blocked"; })))
     .filter((p) => meal || admissionFor(p, members) !== "blocked")
@@ -354,6 +365,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     .map((p) => {
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day);
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
+      if (VISIT_NOTES[p.id]) e.parts.push(VISIT_NOTES[p.id]);
       if (slot === "야간") e.parts.push("야간 운영시간 확인 필요");
       const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context, seasonJudge);
       return { p, e, priority, allDay: isAllDay(p), distance: meal ? diningDistance(p, day, slot) : undefined };
@@ -386,7 +398,7 @@ export function landmarkCandidates(regionId: string): PlaceV1[] {
   const pool = new Map(placesOf(regionId).filter((p) => !isFood(p) && !p.dining).map((p) => [p.id, p]));
   const curated = LANDMARK_ORDER[regionId];
   const ids = curated ?? Object.keys(COURSE_FLAGS).filter((id) => COURSE_FLAGS[id] & COURSE_CORE);
-  return ids.flatMap((id) => {
+  return [...new Set([...(SIGNATURE_FIRST[regionId] ?? []), ...ids])].flatMap((id) => {
     const p = pool.get(id);
     return p ? [p] : [];
   });
@@ -430,6 +442,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
   let fullDay = days.some((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? ""));
   for (const p of landmarkCandidates(regionId)) {
     if (count >= limit) break;
+    if ((MANUAL_EXCURSIONS.has(p.id) && days.length <= 4) || ROUTE_ONLY_STOPS.has(p.id)) continue;
     if (admissionFor(p, members) === "blocked") continue;
     if (used.has(p.id)) { count++; continue; }
     const route = SIGHT_ROUTES[p.id];
@@ -447,7 +460,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
         return !part || !openOn(part, d.date) || admissionFor(part, members) === "blocked";
       }))) continue;
       if (d.weather === "강풍" && (all || p.tags.some((tag) => tag === "해양" || tag === "해변·섬"))) continue;
-      if (d.weather === "비" && rainFit(p) === "×") continue;
+      if (d.weather === "비" && (rainFit(p) === "×" || (all && p.tags.includes("해양")))) continue;
       const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
       const cap = dayVisitCapacity(q.perDay, i, days.length);
       if (occupied >= cap) continue;
@@ -521,7 +534,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) &&
-        !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
+        !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) && !ROUTE_ONLY_STOPS.has(x.p.id) &&
+        !(days.length <= 4 && MANUAL_EXCURSIONS.has(x.p.id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     sightOptions(di, slot, anchors).find((x) => !x.allDay);
