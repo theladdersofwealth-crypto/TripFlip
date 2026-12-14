@@ -57,3 +57,8 @@
 - [Wikidata P625(CC0)](https://www.wikidata.org/wiki/Wikidata:Licensing) 지구 좌표와 [OpenStreetMap](https://www.openstreetmap.org/copyright) 객체·버전을 확인했다(© OpenStreetMap contributors, ODbL 1.0). 면과 해변·온천 마을은 대표점이며 출입구를 뜻하지 않는다. [칼바리 관광 안내](https://www.westernaustralia.com/en/places-to-visit/ningaloo-reef-and-the-coral-coast/kalbarri)에서 자연의 창, 스카이워크, 헛 라군을 서로 다른 장소로 확인했다. [태즈매니아 공원청](https://parks.tas.gov.au/explore-our-parks/tasman-national-park)은 데빌스 키친을 타스만 아치와 구분한다.
 - [황룡동굴 운영 안내](https://www.hunanhld.cn/guide?ut_language=en-US)와 [OSM 동굴 입구](https://www.openstreetmap.org/node/2694283944)를 대조했다. 약 27km 떨어진 구 좌표만 바꾸고 ID는 유지한다. 새 핀은 동굴 입구이며 매표소가 아니다. [히다 대종유동](https://www.syonyudo.com/en/) 역시 동굴 입구 핀으로 기록했다.
 - 코론 코랄 가든, 포카라 티베트 난민촌, 캔디 댄스 문화센터, 아작시오 나폴레옹 광장은 대상 시설이 하나로 특정되지 않아 보류. 세븐틴엔드는 방문점 미확정, 나카다케와 원가계는 각각 정상과 커뮤니티를 가리켜 분화구와 관광구역 핀으로 쓰지 않았다. 카둑넌 동굴은 시트의 미확인 상태와 관계없이 앱에서 검증된 입구를 유지했다.
+
+
+## 2026-12-14 진과스 예스진지 코스
+
+- 진과스 황금박물관은 [신베이시 공식 관광 안내](https://newtaipei.travel/en/attractions/detail/111626)의 루이팡구 진광로 8번지 시설이다. [Wikidata Q11081514](https://www.wikidata.org/wiki/Q11081514)의 지구 P625(CC0) 대표점을 사용했다. 출입구·개별 전시관 위치를 뜻하지 않는다. [박물관 운영 안내](https://www.gep.ntpc.gov.tw/xmdoc/cont?xsmsid=0G246368552167800609)는 방문 전 확인한다.

@@ -7,6 +7,7 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  "tai-taipei-jinguashi-gold-museum": ["tai-taipei","진과스 황금박물관",25.108349,121.85625,"Q11081514","대표점","2513540411"],
   // 2026-12-13–14: public-source review of unprocessed batches.
   "vie-quynhon-1": ["vie-quynhon","끼꼬 해변",13.850121,109.292335,"https://www.openstreetmap.org/node/3619562896","대표점","v3"],
   "vie-quynhon-2": ["vie-quynhon","에오지오",13.89088,109.291412,"https://www.openstreetmap.org/node/4132751593","장소","v2"],
@@ -687,6 +688,7 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"tai-taipei-jinguashi-gold-museum","region":"tai-taipei","name":"진과스 황금박물관","en":"Jinguashi Gold Museum","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"황금박물관 단지 대표점. 전시관 운영일은 방문 전 공식 홈페이지에서 확인하세요."},
   {"id":"aus-adelaide-kangaroo-island-wildlife-park","region":"aus-adelaide","name":"캥거루 아일랜드 야생동물 공원","en":"Kangaroo Island Wildlife Park","concepts":["관광"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사우스 코스트 로드의 현 시설 위치."},
   {"id":"bel-brussels-town-hall","region":"bel-brussels","name":"브뤼셀 시청사","en":"Brussels Town Hall","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"bel-brussels-royal-fine-arts-museums","region":"bel-brussels","name":"벨기에 왕립 미술관","en":"Royal Museums of Fine Arts of Belgium","concepts":["관광"],"tags":["박물관","역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"미술관 단지 대표점. 개별 전시관 출입구는 별도."},

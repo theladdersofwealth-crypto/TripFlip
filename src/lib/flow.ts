@@ -2,7 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { RegionQuery } from "@/services/regionScore";
-import { optimize, repairDaytimeNightVisits, type Board } from "@/services/planner";
+import { CURRENT_BOARD_REVISION, optimize, repairDaytimeNightVisits, type Board } from "@/services/planner";
 import { normalizeParty } from "@/lib/travelParty";
 import { QUESTIONS, recommendationDefaults, selectedQuestions, questionIndex, defaultLabels, type Question } from "@/lib/questionFlow";
 import { addCalendarDays, calendarDays, travelDateError } from "@/lib/travelDates";
@@ -260,7 +260,12 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
   try {
     const q = JSON.parse(key.slice(prefix.length)) as RegionQuery;
     if (!q || !Array.isArray(q.children) || !Array.isArray(q.subs) || travelDateError(q)) return b.key === key ? b : null;
-    if (b.key === key) return Array.isArray(b.days) ? repairDaytimeNightVisits(b, regionId, q) : b;
+    if (b.key === key) {
+      if (!Array.isArray(b.days)) return b;
+      // Refresh stale automatic Taipei drafts, not explicitly saved trips. optimize keeps locked stops.
+      return !planId && regionId === "tai-taipei" && b.revision !== CURRENT_BOARD_REVISION
+        ? optimize(b, regionId, q) : repairDaytimeNightVisits(b, regionId, q);
+    }
     const sameDays = Array.isArray(b.days) && b.days.length === calendarDays(q.startDate, q.endDate)
       && b.days.every((day, i) => day.date === addCalendarDays(q.startDate, i));
     // A theme-only change refreshes the suggestions without discarding manual locks or editing saved trips.

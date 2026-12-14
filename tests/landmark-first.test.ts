@@ -73,3 +73,28 @@ test("the landmark overview shows every registered core, including places left o
   const long = landmarkOverview("jap-tokyo", emptyBoard("jap-tokyo", q));
   assert.equal(long.find(p => p.id === "jap-tokyo-592")?.day, 2);
 });
+
+test("Taipei reserves a single Yehliu–Shifen–Jinguashi–Jiufen day and never repeats a night market automatically", () => {
+  const route = "tai-taipei-yehliu-shifen-jinguashi-jiufen";
+  const stops = ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"];
+  for (const perDay of [1, 2, 3] as const) {
+    const dayQuery = { ...q, perDay };
+    const b = emptyBoard("tai-taipei", dayQuery);
+    const tourDay = b.days.findIndex(d => d.cells.오전.v === route);
+    assert.equal(tourDay, 1);
+    assert.equal(b.days[tourDay].cells.오후.v, route);
+    assert.equal(b.days[tourDay].cells.오후.cont, true);
+    const unique = b.days.flatMap(d => Object.values(d.cells).filter(c => c.v && !c.cont).map(c => c.v));
+    for (const market of ["tai-taipei-847", "tai-taipei-855"]) assert.equal(unique.filter(id => id === market).length, 1);
+    assert.ok(b.days.every(d => !["tai-taipei-847", "tai-taipei-855"].includes(d.cells.점심.v ?? "")));
+    for (const id of stops) {
+      assert.ok(!unique.includes(id), id);
+      assert.equal(landmarkOverview("tai-taipei", b).find(row => row.id === id)?.day, tourDay + 1);
+    }
+  }
+  const short = emptyBoard("tai-taipei", { ...q, endDate: "2027-05-11" });
+  assert.ok(short.days.every(d => d.cells.오전.v !== route));
+  const rainy = emptyBoard("tai-taipei", q);
+  rainy.days.slice(1, -1).forEach(d => { d.weather = "비"; });
+  assert.ok(optimize(rainy, "tai-taipei", q).days.every(d => d.cells.오전.v !== route));
+});
