@@ -15,7 +15,7 @@ import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, optimize, scheduleQuery, slotsForDay, travelMin } from "@/services/planner";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin } from "@/services/planner";
 import type { MealStyle } from "@/services/planner";
 import { scoreRegions, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
@@ -116,6 +116,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
   if (!q || !board) return null;
   if (!r) return <p className="muted">일정을 만들 수 없는 지역이에요.</p>;
 
+  const landmarks = tab === "일정" ? landmarkOverview(id, board) : [];
   const schedule = scheduleQuery(q, board.order);
   const mainTheme = schedule.interests?.[0] ?? schedule.main;
   const subTheme = (schedule.interests ?? schedule.subs).find((theme) => theme !== mainTheme);
@@ -253,6 +254,23 @@ function BoardInner({ regionId }: { regionId?: string }) {
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
+      {landmarks.length > 0 && <section className="card-soft stack" aria-label="대표 명소" style={{ marginTop: 12, gap: 8 }}>
+        <div className="between row-wrap">
+          <h2 style={{ fontSize: 16, margin: 0 }}>대표 명소 {landmarks.length}곳</h2>
+          <button type="button" className="btn btn-sm" onClick={() => setTab("관광지")}>전체 관광지 보기</button>
+        </div>
+        {([
+          { label: "일정에 포함", entries: landmarks.filter(p => p.day !== null) },
+          { label: "이번 일정에 미포함", entries: landmarks.filter(p => p.day === null) },
+        ]).map(({ label, entries }) => entries.length > 0 && <div key={label}>
+          <p className="xs muted">{label} · {entries.length}곳</p>
+          <ul className="row-wrap" aria-label={label} style={{ margin: "4px 0 0", padding: 0, listStyle: "none" }}>
+            {entries.map(p => <li className="region-quick-chip" key={p.id}>
+              {p.name}{p.day !== null && <span className="muted"> · {p.day}일차</span>}
+            </li>)}
+          </ul>
+        </div>)}
+      </section>}
       {isMember === false && !plan && !preview && (
         <div className="guest-unsaved-strip" role="status">
           <span>🔒 게스트는 기기에 기록이 남지 않고 창을 닫으면 초기화돼요</span>

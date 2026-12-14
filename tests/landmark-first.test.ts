@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALL_REGIONS } from "../src/services/regionScore";
 import { DEFAULT_QUERY } from "../src/lib/flow";
-import { ARRIVE, LEAVE, REST, emptyBoard, landmarkCandidates, optimize, slotsForDay } from "../src/services/planner";
+import { ARRIVE, LEAVE, REST, emptyBoard, landmarkCandidates, landmarkOverview, optimize, slotsForDay } from "../src/services/planner";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
 const parks = { "jap-tokyo": "jap-tokyo-592", HK: "hk-disney", "chi-shanghai": "chi-shanghai-704" };
@@ -55,4 +55,21 @@ test("short trips, weather and manual locks do not force all-day anchors", () =>
   const repaired = optimize(b, "jap-tokyo", q);
   assert.equal(repaired.days[1].cells.오전.v, "jap-tokyo-598");
   assert.ok(repaired.days.every(d => !Object.values(d.cells).some(c => c.v === "jap-tokyo-592")));
+});
+
+test("the landmark overview shows every registered core, including places left off a short itinerary", () => {
+  for (const r of ALL_REGIONS) {
+    const b = emptyBoard(r.id, { ...q, endDate: "2027-05-11" });
+    const overview = landmarkOverview(r.id, b);
+    assert.ok(overview.length, r.id);
+    assert.equal(new Set(overview.map(p => p.id)).size, overview.length);
+    assert.ok(landmarkCandidates(r.id).every(p => overview.some(row => row.id === p.id)));
+  }
+  const short = emptyBoard("jap-tokyo", { ...q, endDate: "2027-05-11" });
+  const shortOverview = landmarkOverview("jap-tokyo", short);
+  assert.equal(shortOverview.find(p => p.id === "jap-tokyo-592")?.day, null);
+  assert.equal(shortOverview.find(p => p.id === "jap-tokyo-593")?.day, null);
+  assert.ok(shortOverview.some(p => p.name === "시부야 스크램블 교차로"));
+  const long = landmarkOverview("jap-tokyo", emptyBoard("jap-tokyo", q));
+  assert.equal(long.find(p => p.id === "jap-tokyo-592")?.day, 2);
 });
