@@ -62,3 +62,11 @@
 ## 2026-12-14 진과스 예스진지 코스
 
 - 진과스 황금박물관은 [신베이시 공식 관광 안내](https://newtaipei.travel/en/attractions/detail/111626)의 루이팡구 진광로 8번지 시설이다. [Wikidata Q11081514](https://www.wikidata.org/wiki/Q11081514)의 지구 P625(CC0) 대표점을 사용했다. 출입구·개별 전시관 위치를 뜻하지 않는다. [박물관 운영 안내](https://www.gep.ntpc.gov.tw/xmdoc/cont?xsmsid=0G246368552167800609)는 방문 전 확인한다.
+
+## 2026-12-15 일일 검수표 대조
+
+- 30건 대조: 빈 좌표 11건, 신규 1건(퀴논 광장), 명백한 위치 오류 1건(쳉훈텡 사원), 기존 위치 유지 14건, 보류 3건. 발굴 후보 대부분은 기존 이름과 달라도 동일 장소였다.
+- 퀸 케이블카는 수면 위 노선 중간 좌표를 쓰지 않고 [꽝닌 관광청 안내](https://travel.quangninh.gov.vn/en/article/unique-queen-cable-car-experience-in-ha-long-533)에 따라 바이짜이 오션역을 핀으로 썼다. [루온 동굴](https://halongbay.com.vn/en/places/31-luon-cave)은 석호 대표점이며 출입구가 아니다. [판단 지자체](https://pandan-antique.gov.ph/malumpati-cold-spring/)의 말룸파티는 보라카이 섬 안이 아닌 파나이섬 당일치기 명소다.
+- 쳉훈텡 사원의 기존 핀은 매핑된 사원 건물에서 약 500m 떨어져 있어 실제 사원 영역의 점으로 바로잡았다. 티톱섬 후보의 근거는 섬이 아니라 기념상 객체라 기존 섬 핀을 보존했다.
+- 무어 리버 하구 전망대는 단일 관람점을 특정하지 못했다. 로복강 크루즈 후보의 객체는 안내 지점이어서 승선 위치로 단정하지 않았다. 프라낭 동굴 후보는 Phra Nang Yai Cave 입구이며 기존 동굴 해변 또는 해변 사당과 동일한지 확정하지 못했다.
+- OpenStreetMap 객체의 태그·위경도/경계·버전을 직접 대조했다(© OpenStreetMap contributors, ODbL 1.0).

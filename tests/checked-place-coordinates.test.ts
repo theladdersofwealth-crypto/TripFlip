@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 32);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 33);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -303,4 +303,16 @@ test("December 13–14 verified points are unique and reach the planner", () => 
   assert.equal(CHECKED_PLACE_COORDINATES["jap-miyakojima-tc1"], undefined);
   assert.deepEqual([byId("aus-perth-283")?.lat, byId("aus-perth-283")?.lon], [-30.60583, 115.1575]);
   for (const id of ["phi-coron-banul-beach","aus-perth-hutt-lagoon","aus-perth-kalbarri-natures-window","aus-perth-kalbarri-skywalk","aus-hobart-devils-kitchen","nor-garapan-pau-pau-beach"]) assert.equal(byId(id)?.grade, null, id);
+});
+
+
+test("December 15 review uses the verified pin and retains canonical IDs", () => {
+  for (const id of ["chi-huangshan-tc1","phi-boracay-830","phi-boracay-831","phi-boracay-tc2","tha-krabi-155","vie-halong-x16","vie-halong-tc1","vie-halong-72","mal-melaka-2","mal-melaka-6","mal-melaka-7","vie-quynhon-city-center-square","mal-melaka-tc1"]) {
+    const p = byId(id);
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    assert.deepEqual([p?.lat, p?.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+  }
+  assert.deepEqual([byId("vie-halong-72")?.lat, byId("vie-halong-72")?.lon], [20.9559334, 107.0501368]);
+  assert.equal(CHECKED_PLACE_COORDINATES["vie-halong-tc1"][5], "대표점");
+  assert.deepEqual([byId("vie-halong-70")?.lat, byId("vie-halong-70")?.lon], [20.859, 107.08014]);
 });
