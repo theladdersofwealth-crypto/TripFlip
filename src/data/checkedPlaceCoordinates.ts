@@ -8,6 +8,19 @@ type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "tai-taipei-jinguashi-gold-museum": ["tai-taipei","진과스 황금박물관",25.108349,121.85625,"Q11081514","대표점","2513540411"],
+  // 2026-12-15: public-source review.
+  "chi-huangshan-tc1": ["chi-huangshan","시신봉",30.1435887,118.1700947,"https://www.openstreetmap.org/node/12558506962","장소","v1"],
+  "phi-boracay-830": ["phi-boracay","아일랜드 호핑(크리스탈 코브)",11.942169,121.9569887,"https://www.openstreetmap.org/node/4681232494","장소","v1"],
+  "phi-boracay-831": ["phi-boracay","푸카 셸 비치",11.99433,121.911683,"https://www.openstreetmap.org/way/4279207","대표점","v14"],
+  "phi-boracay-tc2": ["phi-boracay","말룸파티 튜빙",11.7671672,122.0766138,"https://www.openstreetmap.org/node/915010692","장소","v3"],
+  "tha-krabi-155": ["tha-krabi","홍섬",8.078136,98.677261,"https://www.openstreetmap.org/relation/5805205","대표점","v13"],
+  "vie-halong-x16": ["vie-halong","천궁동굴",20.9126814,107.0172114,"https://www.openstreetmap.org/node/4730928605","입구","v2"],
+  "vie-halong-tc1": ["vie-halong","항루원(루온 동굴)",20.851681,107.096706,"https://www.openstreetmap.org/way/350288583","대표점","v4"],
+  "vie-halong-72": ["vie-halong","퀸 케이블카",20.9559334,107.0501368,"https://www.openstreetmap.org/node/6133668392","입구","v4"],
+  "mal-melaka-2": ["mal-melaka","존커 스트리트 야시장",2.196692,102.24672,"https://www.openstreetmap.org/way/945759715","대표점","v6"],
+  "mal-melaka-6": ["mal-melaka","믈라카 해협 모스크",2.179001,102.249038,"https://www.openstreetmap.org/way/383041700","장소","v7"],
+  "mal-melaka-7": ["mal-melaka","타밍 사리 타워",2.19098,102.247259,"https://www.openstreetmap.org/way/105110213","장소","v9"],
+  "vie-quynhon-city-center-square": ["vie-quynhon","퀴논 광장",13.76191,109.222126,"https://www.openstreetmap.org/way/150724118","대표점","v4"],
   // 2026-12-13–14: public-source review of unprocessed batches.
   "vie-quynhon-1": ["vie-quynhon","끼꼬 해변",13.850121,109.292335,"https://www.openstreetmap.org/node/3619562896","대표점","v3"],
   "vie-quynhon-2": ["vie-quynhon","에오지오",13.89088,109.291412,"https://www.openstreetmap.org/node/4132751593","장소","v2"],
@@ -527,7 +540,7 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "HK-tc2": ["HK","타이퀀",22.281389,114.154167,"Q10871919"],
   "jap-kanazawa-6": ["jap-kanazawa","시라카와고",36.256661,136.905039,"Q1002193"],
   "mal-georgetown-tc2": ["mal-georgetown","페낭 페라나칸 맨션",5.414167,100.340833,"Q28034427"],
-  "mal-melaka-tc1": ["mal-melaka","쳉훈텡 사원",2.193611,102.249444,"Q2178942"],
+  "mal-melaka-tc1": ["mal-melaka","쳉훈텡 사원",2.197729,102.247298,"https://www.openstreetmap.org/relation/17729353","장소","v4"],
   "per-cusco-14": ["per-cusco","켄코",-13.510556,-71.971667,"Q2351926"],
   "phi-manila-tc1": ["phi-manila","팍상한 폭포",14.2625,121.5,"Q38832"],
   "pol-gdansk-1": ["pol-gdansk","롱 마켓",54.3485,18.653667,"Q679506"],
@@ -688,6 +701,7 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"vie-quynhon-city-center-square","region":"vie-quynhon","name":"퀴논 광장","en":"Quy Nhon City Center Square","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"tai-taipei-jinguashi-gold-museum","region":"tai-taipei","name":"진과스 황금박물관","en":"Jinguashi Gold Museum","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"황금박물관 단지 대표점. 전시관 운영일은 방문 전 공식 홈페이지에서 확인하세요."},
   {"id":"aus-adelaide-kangaroo-island-wildlife-park","region":"aus-adelaide","name":"캥거루 아일랜드 야생동물 공원","en":"Kangaroo Island Wildlife Park","concepts":["관광"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사우스 코스트 로드의 현 시설 위치."},
   {"id":"bel-brussels-town-hall","region":"bel-brussels","name":"브뤼셀 시청사","en":"Brussels Town Hall","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
