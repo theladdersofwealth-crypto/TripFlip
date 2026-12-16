@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 33);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 36);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -315,4 +315,19 @@ test("December 15 review uses the verified pin and retains canonical IDs", () =>
   assert.deepEqual([byId("vie-halong-72")?.lat, byId("vie-halong-72")?.lon], [20.9559334, 107.0501368]);
   assert.equal(CHECKED_PLACE_COORDINATES["vie-halong-tc1"][5], "대표점");
   assert.deepEqual([byId("vie-halong-70")?.lat, byId("vie-halong-70")?.lon], [20.859, 107.08014]);
+});
+
+
+test("December 16 reviewed points retain unique IDs and reach the planner", () => {
+  for (const id of ["jor-petra-4","jor-petra-2","jor-petra-theatre","jor-petra-3","jor-petra-8","egy-aswan-4","mor-fes-5","mor-fes-2","mor-fes-6","mor-fes-outa-el-hammam","oma-muscat-1","oma-muscat-4","oma-muscat-mutrah-fort","kaz-almaty-1353"]) {
+    const p = byId(id);
+    assert.equal(ALL_PLACES.filter(row => row.id === id).length, 1, id);
+    assert.deepEqual([p?.lat, p?.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+  }
+  const lake = byId("kaz-almaty-1353")!;
+  assert.deepEqual([lake.lat, lake.lon], [42.983823, 78.323997]);
+  const newerPin = {...lake, lat:42.983, lon:78.324};
+  assert.equal(applyCheckedPlaceCoordinates(newerPin), newerPin);
+  assert.equal(byId("mor-fes-outa-el-hammam")?.region, "mor-fes");
+  assert.deepEqual([byId("phi-elnido-x14")?.lat, byId("phi-elnido-x14")?.lon], [11.156702,119.321176]);
 });
