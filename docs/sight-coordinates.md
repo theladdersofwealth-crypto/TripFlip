@@ -70,3 +70,14 @@
 - 쳉훈텡 사원의 기존 핀은 매핑된 사원 건물에서 약 500m 떨어져 있어 실제 사원 영역의 점으로 바로잡았다. 티톱섬 후보의 근거는 섬이 아니라 기념상 객체라 기존 섬 핀을 보존했다.
 - 무어 리버 하구 전망대는 단일 관람점을 특정하지 못했다. 로복강 크루즈 후보의 객체는 안내 지점이어서 승선 위치로 단정하지 않았다. 프라낭 동굴 후보는 Phra Nang Yai Cave 입구이며 기존 동굴 해변 또는 해변 사당과 동일한지 확정하지 못했다.
 - OpenStreetMap 객체의 태그·위경도/경계·버전을 직접 대조했다(© OpenStreetMap contributors, ODbL 1.0).
+
+
+## 2026-12-16 (KST) review
+
+Reviewed 30 sheet entries (rows 23, 59, 81, 99, 207 and 418–442). Verified Wikidata entity labels and Earth P625 statements, and OSM tags and geometries through their public APIs. Source IDs and revisions are recorded in the coordinate records. Map attribution: [© OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright); [Wikidata structured data, CC0](https://www.wikidata.org/wiki/Wikidata:Copyright).
+
+- Filled 10 blank pins: Al-Siq, Al Khazneh, Ad Deir, Little Petra, Gharb Soheil, the Fez Blue Gate, Chouara Tannery, Al-Qarawiyyin, Sultan Qaboos Grand Mosque and Al Alam Palace. The Al-Siq pin marks a mapped trail segment, not an entrance. Palace pin marks the physical palace, not public entrance or admission; [OSM records no access to the palace site](https://www.openstreetmap.org/way/66647557). Fez Blue Gate uses the mapped monument position, not routing access.
+- Added 3 map entries: Petra Theatre, Mutrah Fort, and Outa El Hammam in Chefchaouen. Chefchaouen is already part of the app's combined Fez/Chefchaouen region; the label distinguishes it from Fez city.
+- Corrected the exact legacy Kolsai Lakes coordinate (42.96446, 77.58225), roughly 60 km west of [Lower Kolsai Lake](https://www.openstreetmap.org/way/117881869). Retained the existing ID; the new point represents the first lake, not a trailhead or parking area.
+- Kept 11 existing pins (Philae, Abu Simbel, High Dam, Kom Ombo, Royal Opera House Muscat, Bimmah, Charyn, Shymbulak, Kaindy, Zenkov, and Small Lagoon). Small Lagoon already has the same independently established mapped water geometry.
+- Held 5: Fez Royal Palace (complex point does not verify the public-facing golden gates), Softfoot Farm (unconfirmed point), Lake Ashi pirate cruise (three boarding ports, not a single pin), Batam mangrove forest (multiple candidates), and Aurora Village (office is not the viewing site).

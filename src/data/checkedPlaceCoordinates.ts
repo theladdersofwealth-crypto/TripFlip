@@ -8,6 +8,21 @@ type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "tai-taipei-jinguashi-gold-museum": ["tai-taipei","진과스 황금박물관",25.108349,121.85625,"Q11081514","대표점","2513540411"],
+  // 2026-12-16: public-source review.
+  "jor-petra-4": ["jor-petra","시크 협곡",30.321783,35.460336,"https://www.openstreetmap.org/way/35202567","대표점","v25"],
+  "jor-petra-2": ["jor-petra","알 카즈네(보물창고)",30.32206,35.45145,"Q1259626","장소","2572189000"],
+  "jor-petra-theatre": ["jor-petra","페트라 원형극장",30.32469,35.44682,"Q55629697","장소","2464746072"],
+  "jor-petra-3": ["jor-petra","수도원(알 데이르)",30.338228,35.430927,"Q345467","장소","2306709750"],
+  "jor-petra-8": ["jor-petra","리틀 페트라",30.375278,35.451389,"Q2284751","대표점","2580861660"],
+  "egy-aswan-4": ["egy-aswan","누비아 마을",24.0614079,32.8641923,"https://www.openstreetmap.org/node/11423193362","대표점","v2"],
+  "mor-fes-5": ["mor-fes","밥 부 즐루드(블루 게이트)",34.061692,-4.984029,"Q2881543","대표점","2518229643"],
+  "mor-fes-2": ["mor-fes","쇼우아라 가죽 염색장",34.066089,-4.970978,"Q48815525","장소","2563176892"],
+  "mor-fes-6": ["mor-fes","알 카라위인 대학",34.064444,-4.973333,"Q378014","장소","2579843778"],
+  "mor-fes-outa-el-hammam": ["mor-fes","우타 엘 함맘 광장(셰프샤우엔)",35.168895,-5.2621415,"https://www.openstreetmap.org/node/6379673485","장소","v1"],
+  "oma-muscat-1": ["oma-muscat","술탄 카부스 그랜드 모스크",23.5837872,58.3885182,"https://www.openstreetmap.org/node/1721989476","장소","v21"],
+  "oma-muscat-4": ["oma-muscat","알 알람 궁전",23.616303,58.594847,"https://www.openstreetmap.org/way/66647557","장소","v10"],
+  "oma-muscat-mutrah-fort": ["oma-muscat","무트라 요새",23.620502,58.567116,"https://www.openstreetmap.org/way/284633867","장소","v8"],
+  "kaz-almaty-1353": ["kaz-almaty","콜사이 호수",42.983823,78.323997,"https://www.openstreetmap.org/way/117881869","대표점","v11"],
   // 2026-12-15: public-source review.
   "chi-huangshan-tc1": ["chi-huangshan","시신봉",30.1435887,118.1700947,"https://www.openstreetmap.org/node/12558506962","장소","v1"],
   "phi-boracay-830": ["phi-boracay","아일랜드 호핑(크리스탈 코브)",11.942169,121.9569887,"https://www.openstreetmap.org/node/4681232494","장소","v1"],
@@ -693,14 +708,19 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const row = CHECKED_PLACE_COORDINATES[p.id];
   if (!row || p.region !== row[0] || p.name !== row[1]) return p;
-  // Only replace the exact, superseded position for Huanglong Cave, ~27 km from its mapped cave entrance.
+  // Only replace specific legacy pins whose location was proven incorrect.
   const supersededHuanglongPin = p.id === "chi-zhangjiajie-728" && p.lat === 29.26667 && p.lon === 110.36667;
-  if (!supersededHuanglongPin && (p.lat != null || p.lon != null)) return p;
+  // The old Kolsai point is about 60 km west of the marked Lower Kolsai lake.
+  const supersededKolsaiPin = p.id === "kaz-almaty-1353" && p.lat === 42.96446 && p.lon === 77.58225;
+  if (!supersededHuanglongPin && !supersededKolsaiPin && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"jor-petra-theatre","region":"jor-petra","name":"페트라 원형극장","en":"Petra Theatre","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"mor-fes-outa-el-hammam","region":"mor-fes","name":"우타 엘 함맘 광장(셰프샤우엔)","en":"Place Outa el Hammam","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"페스 시내가 아니라 이 권역에 함께 포함된 셰프샤우엔의 광장."},
+  {"id":"oma-muscat-mutrah-fort","region":"oma-muscat","name":"무트라 요새","en":"Mutrah Fort","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"vie-quynhon-city-center-square","region":"vie-quynhon","name":"퀴논 광장","en":"Quy Nhon City Center Square","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"tai-taipei-jinguashi-gold-museum","region":"tai-taipei","name":"진과스 황금박물관","en":"Jinguashi Gold Museum","concepts":["관광"],"tags":["역사·문화","박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"황금박물관 단지 대표점. 전시관 운영일은 방문 전 공식 홈페이지에서 확인하세요."},
   {"id":"aus-adelaide-kangaroo-island-wildlife-park","region":"aus-adelaide","name":"캥거루 아일랜드 야생동물 공원","en":"Kangaroo Island Wildlife Park","concepts":["관광"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사우스 코스트 로드의 현 시설 위치."},
