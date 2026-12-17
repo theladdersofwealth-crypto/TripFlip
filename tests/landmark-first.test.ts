@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALL_REGIONS } from "../src/services/regionScore";
 import { DEFAULT_QUERY } from "../src/lib/flow";
-import { ARRIVE, LEAVE, REST, emptyBoard, landmarkCandidates, landmarkOverview, optimize, slotsForDay } from "../src/services/planner";
+import { ARRIVE, LEAVE, REST, emptyBoard, estimatedSightTransfer, landmarkCandidates, landmarkOverview, optimize, slotsForDay } from "../src/services/planner";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
 const parks = { "jap-tokyo": "jap-tokyo-592", HK: "hk-disney", "chi-shanghai": "chi-shanghai-704" };
@@ -97,4 +97,24 @@ test("Taipei reserves a single Yehliu–Shifen–Jinguashi–Jiufen day and neve
   const rainy = emptyBoard("tai-taipei", q);
   rainy.days.slice(1, -1).forEach(d => { d.weather = "비"; });
   assert.ok(optimize(rainy, "tai-taipei", q).days.every(d => d.cells.오전.v !== route));
+});
+
+
+test("long Tokyo trip reserves more than three curated landmarks before generic sights", () => {
+  const b = emptyBoard("jap-tokyo", { ...q, endDate: "2027-05-19", perDay: 1 });
+  const overview = landmarkOverview("jap-tokyo", b);
+  const curated = landmarkCandidates("jap-tokyo");
+  assert.ok(curated.length > 3);
+  assert.ok(curated.slice(0, 4).every(p => overview.some(row => row.id === p.id && row.day != null)));
+});
+
+test("inter-sight estimate distinguishes nearby, distant and unknown points", () => {
+  const p = landmarkCandidates("jap-tokyo")[0];
+  assert.ok(p);
+  const a = { ...p, lat: 35.0, lon: 139.0 };
+  const near = { ...p, lat: 35.01, lon: 139.0 };
+  const far = { ...p, lat: 36.0, lon: 139.0 };
+  assert.ok((estimatedSightTransfer(a, near) ?? Infinity) < 45);
+  assert.ok((estimatedSightTransfer(a, far) ?? 0) > 90);
+  assert.equal(estimatedSightTransfer(a, { ...p, lat: undefined, lon: undefined }), null);
 });
