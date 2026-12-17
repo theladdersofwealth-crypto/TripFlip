@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 36);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 42);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -330,4 +330,23 @@ test("December 16 reviewed points retain unique IDs and reach the planner", () =
   assert.equal(applyCheckedPlaceCoordinates(newerPin), newerPin);
   assert.equal(byId("mor-fes-outa-el-hammam")?.region, "mor-fes");
   assert.deepEqual([byId("phi-elnido-x14")?.lat, byId("phi-elnido-x14")?.lon], [11.156702,119.321176]);
+});
+
+test("December 17 review fills Bordeaux blanks and corrects only the exact Santorini legacy pins", () => {
+  for (const id of ["fra-bordeaux-2", "fra-bordeaux-4", "gre-fira-546", "gre-fira-547"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+  }
+  for (const [id, oldLat, oldLon] of [["gre-fira-546", 36.37411, 25.48203], ["gre-fira-547", 36.3581, 25.3967]] as const) {
+    const base = WORLD_PLACES.find(place => place.id === id);
+    assert.ok(base, id);
+    assert.deepEqual([base.lat, base.lon], [oldLat, oldLon], id);
+    const newer = { ...base, lat: oldLat + 0.001 };
+    assert.equal(applyCheckedPlaceCoordinates(newer), newer, id);
+  }
+  assert.deepEqual([byId("nor-bergen-1")?.lat, byId("nor-bergen-1")?.lon], [60.3975, 5.323333]);
+  assert.deepEqual([byId("swi-geneva-506")?.lat, byId("swi-geneva-506")?.lon], [46.45, 6.55]);
+  assert.ok((byId("swi-geneva-mont-blanc-pier")?.lon ?? 0) < 6.15);
 });
