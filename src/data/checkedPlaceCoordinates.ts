@@ -8,6 +8,17 @@ type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "tai-taipei-jinguashi-gold-museum": ["tai-taipei","진과스 황금박물관",25.108349,121.85625,"Q11081514","대표점","2513540411"],
+  // 2026-12-17: public-source review.
+  "fra-bordeaux-2": ["fra-bordeaux","생테밀리옹",44.8931452,-0.1560662,"https://www.openstreetmap.org/node/26696050","대표점","v33"],
+  "fra-bordeaux-4": ["fra-bordeaux","보르도 대성당",44.837642,-0.5778,"Q656738","장소","2574184565"],
+  "gre-fira-546": ["gre-fira","카마리 블랙 비치",36.376781,25.486136,"https://www.openstreetmap.org/relation/453972","대표점","v7"],
+  "gre-fira-547": ["gre-fira","아크로티리 유적",36.3518341,25.4034106,"https://www.openstreetmap.org/way/299988161","장소","v17"],
+  "nor-bergen-floyen-viewpoint": ["nor-bergen","플뢰이엔 산 전망대",60.3945619,5.3428478,"https://www.openstreetmap.org/node/264999117","장소","v8"],
+  "nor-bergen-voss-gondol": ["nor-bergen","보스 곤돌라",60.6290823,6.4112187,"https://www.openstreetmap.org/way/760815735","장소","v4"],
+  "swi-geneva-mont-blanc-pier": ["swi-geneva","레만 호수 몽블랑 선착장",46.2072744,6.1486561,"https://www.openstreetmap.org/way/163578661","장소","v9"],
+  "fra-bordeaux-grand-theatre": ["fra-bordeaux","보르도 대극장",44.8425787,-0.5736374,"https://www.openstreetmap.org/way/79734107","장소","v17"],
+  "fra-bordeaux-quinconces": ["fra-bordeaux","캥콩스 광장",44.8456854,-0.5755299,"https://www.openstreetmap.org/way/351199496","대표점","v6"],
+  "fra-bordeaux-musee-beaux-arts": ["fra-bordeaux","보르도 미술관",44.83737,-0.5805433,"https://www.openstreetmap.org/way/79979299","장소","v19"],
   // 2026-12-16: public-source review.
   "jor-petra-4": ["jor-petra","시크 협곡",30.321783,35.460336,"https://www.openstreetmap.org/way/35202567","대표점","v25"],
   "jor-petra-2": ["jor-petra","알 카즈네(보물창고)",30.32206,35.45145,"Q1259626","장소","2572189000"],
@@ -712,12 +723,22 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const supersededHuanglongPin = p.id === "chi-zhangjiajie-728" && p.lat === 29.26667 && p.lon === 110.36667;
   // The old Kolsai point is about 60 km west of the marked Lower Kolsai lake.
   const supersededKolsaiPin = p.id === "kaz-almaty-1353" && p.lat === 42.96446 && p.lon === 77.58225;
-  if (!supersededHuanglongPin && !supersededKolsaiPin && (p.lat != null || p.lon != null)) return p;
+  // Legacy Santorini points lead to modern villages rather than the named sights.
+  const supersededKamariPin = p.id === "gre-fira-546" && p.lat === 36.37411 && p.lon === 25.48203;
+  const supersededAkrotiriPin = p.id === "gre-fira-547" && p.lat === 36.3581 && p.lon === 25.3967;
+  const superseded = supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
+  if (!superseded && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"nor-bergen-floyen-viewpoint","region":"nor-bergen","name":"플뢰이엔 산 전망대","en":"Fløyen Viewpoint","concepts":["관광"],"tags":["전망대","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"플뢰이엔 정상 조망 지점. 푸니쿨라 하부 탑승장이 아니에요."},
+  {"id":"nor-bergen-voss-gondol","region":"nor-bergen","name":"보스 곤돌라","en":"Voss Gondol","concepts":["관광"],"tags":["체험","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"베르겐 시내가 아닌 보스역 옆 하부 승강장 건물 위치."},
+  {"id":"swi-geneva-mont-blanc-pier","region":"swi-geneva","name":"레만 호수 몽블랑 선착장","en":"CGN Genève-Mont-Blanc Pier","concepts":["관광"],"tags":["명소","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"제네바 몽블랑 부두의 승선 플랫폼. 레만 호수 전체나 다른 선착장과 달라요."},
+  {"id":"fra-bordeaux-grand-theatre","region":"fra-bordeaux","name":"보르도 대극장","en":"Grand Théâtre de Bordeaux","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"fra-bordeaux-quinconces","region":"fra-bordeaux","name":"캥콩스 광장","en":"Place des Quinconces","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"캥콩스 광장 대표점. 지롱드 기념비나 별도 입구를 뜻하지 않아요."},
+  {"id":"fra-bordeaux-musee-beaux-arts","region":"fra-bordeaux","name":"보르도 미술관","en":"Musée des Beaux-Arts de Bordeaux","concepts":["관광"],"tags":["박물관","역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"보르도 미술관 남관 건물. 별도 기획전시관과 달라요."},
   {"id":"jor-petra-theatre","region":"jor-petra","name":"페트라 원형극장","en":"Petra Theatre","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"mor-fes-outa-el-hammam","region":"mor-fes","name":"우타 엘 함맘 광장(셰프샤우엔)","en":"Place Outa el Hammam","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"페스 시내가 아니라 이 권역에 함께 포함된 셰프샤우엔의 광장."},
   {"id":"oma-muscat-mutrah-fort","region":"oma-muscat","name":"무트라 요새","en":"Mutrah Fort","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
