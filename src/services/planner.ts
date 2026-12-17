@@ -100,6 +100,23 @@ const km = (a: number, b: number, c: number, d: number) => {
   const x = Math.sin(((c - a) * t) / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin(((d - b) * t) / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(x));
 };
+/** Conservative inter-sight straight-line estimate, not a verified driving route.
+ * Missing coordinates are unknown, not a zero-minute transfer. */
+export function estimatedSightTransfer(a: PlaceV1, b: PlaceV1): number | null {
+  if (a.lat == null || a.lon == null || b.lat == null || b.lon == null) return null;
+  if (![a.lat, a.lon, b.lat, b.lon].every(Number.isFinite)) return null;
+  return Math.ceil((10 + km(a.lat, a.lon, b.lat, b.lon) * 1.6) / 5) * 5;
+}
+function fitsSightDay(p: PlaceV1, anchors: PlaceV1[], q: RegionQuery): boolean {
+  const family = q.children.length > 0 || companionsOf(q).includes("부모님") || (q.members?.length ?? (q.adults + q.children.length)) >= 5;
+  // Initial safety ceilings: estimated inter-sight minutes, not actual road times.
+  const limit = family || q.perDay === 1 ? 45 : q.perDay === 3 ? 90 : 60;
+  return anchors.every(a => {
+    if (a.id === p.id) return true;
+    const minutes = estimatedSightTransfer(a, p);
+    return minutes == null || minutes <= limit;
+  });
+}
 /** 거점(권역 중심) → 장소 편도 분. 좌표가 없으면 거리 감점 단계로 추정 */
 export function travelMin(p: PlaceV1): number {
   const startId = SIGHT_ROUTES[p.id]?.[0];
@@ -421,21 +438,19 @@ export function landmarkOverview(regionId: string, board: Board) {
 }
 
 function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
-  const limit = Math.max(0, Math.min(3, days.length - 1));
-  if (!limit) return;
+  // Landmark priority is constrained by available slots, not a fixed quota of three.
+  if (days.length < 2) return;
   const last = days.length - 1;
   const members = membersOf(q);
   const dailyOrder = [...days.keys()];
-  let count = 0;
-  let fullDay = days.some((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? ""));
+  const fullDays = new Set(days.flatMap((d, i) => d.cells["오후"].cont && byId(d.cells["오후"].v ?? "") ? [i] : []));
   for (const p of landmarkCandidates(regionId)) {
-    if (count >= limit) break;
     if (admissionFor(p, members) === "blocked") continue;
-    if (used.has(p.id)) { count++; continue; }
+    if (used.has(p.id)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
-    if (all && fullDay) continue;
+    if (all && fullDays.size >= 2) continue;
     const hint = PLACE_ATTRS[p.id]?.[0];
     const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? ["야간"] :
       hint === "오전" ? ["오전"] : hint === "오후" ? ["오후"] : ["오전", "오후"];
@@ -451,15 +466,20 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
       const cap = dayVisitCapacity(q.perDay, i, days.length);
       if (occupied >= cap) continue;
-      if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
+      if (fullDays.has(i)) continue;
+      const anchors = VISIT_SLOTS.flatMap(k => {
+        const anchor = byId(c[k].v ?? "");
+        return anchor ? [anchor] : [];
+      });
+      if (!fitsSightDay(p, anchors, q)) continue;
+      if (all && (i === 0 || i === last || fullDays.has(i - 1) || fullDays.has(i + 1) || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
       const slot = slots.find((k) => free(c[k]) && !c[k].v &&
         (k !== "오후" || d.condition === "보통") &&
         (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont)));
       if (!slot) continue;
       c[slot] = { v: p.id, lock: false };
-      if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDay = true; }
+      if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays.add(i); }
       cover(p);
-      count++;
       break;
     }
   }
@@ -521,6 +541,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) &&
+        fitsSightDay(x.p, anchors, q) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
