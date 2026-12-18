@@ -714,6 +714,20 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "uni-boston-trinity-church": ["uni-boston","트리니티 교회",42.349892,-71.075356,"Q901259","장소","2569621046"],
   "per-cusco-tambomachay": ["per-cusco","탐보마차이",-13.4788143,-71.9672268,"https://www.openstreetmap.org/way/83145489","대표점","v12"],
   "bra-rio-forte-de-copacabana": ["bra-rio","코파카바나 요새",-22.9864343,-43.186505,"https://www.openstreetmap.org/way/970021004","대표점","v22"],
+  // December 18: source and identity checked against the current catalogue.
+  "can-banff-342": ["can-banff","레이크 루이스",51.411489,-116.228991,"https://www.openstreetmap.org/relation/18238904","대표점","v2"],
+  "can-victoria-1": ["can-victoria","부차트 가든",48.565345,-123.469562,"https://www.openstreetmap.org/relation/2026349","대표점","v12"],
+  "can-victoria-4": ["can-victoria","로열 BC 박물관",48.419724,-123.367868,"https://www.openstreetmap.org/way/105518293","장소","v11"],
+  "uni-yellowstone-4": ["uni-yellowstone","매머드 온천",44.97062,-110.70564,"https://www.wikidata.org/wiki/Q1013311","대표점"],
+  "uni-yellowstone-5": ["uni-yellowstone","라마 밸리",44.872231,-110.174547,"https://www.wikidata.org/wiki/Q11752674","대표점"],
+  "arg-buenosaires-11": ["arg-buenosaires","오벨리스크",-34.603709,-58.38163,"https://www.openstreetmap.org/way/1332861812","장소","v1"],
+  "arg-buenosaires-2": ["arg-buenosaires","테아트로 콜론",-34.601086,-58.383187,"https://www.openstreetmap.org/way/23633911","장소","v40"],
+  "arg-buenosaires-3": ["arg-buenosaires","레콜레타 묘지",-34.587658,-58.393595,"https://www.openstreetmap.org/way/183842128","대표점","v22"],
+  "arg-buenosaires-national-congress": ["arg-buenosaires","아르헨티나 국회의사당",-34.609797,-58.39271,"https://www.openstreetmap.org/relation/2468981","장소","v23"],
+  "cub-havana-3": ["cub-havana","카피톨리오",23.135272,-82.359706,"https://www.openstreetmap.org/relation/12639209","장소","v15"],
+  "cub-havana-cathedral": ["cub-havana","아바나 대성당",23.141318,-82.35183,"https://www.openstreetmap.org/way/23870813","장소","v14"],
+  "cub-havana-plaza-de-armas": ["cub-havana","아르마스 광장",23.140209,-82.349565,"https://www.openstreetmap.org/way/291229411","대표점","v10"],
+  "cub-havana-plaza-vieja": ["cub-havana","비에하 광장",23.136075,-82.350025,"https://www.openstreetmap.org/way/34966687","대표점","v25"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -726,7 +740,9 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   // Legacy Santorini points lead to modern villages rather than the named sights.
   const supersededKamariPin = p.id === "gre-fira-546" && p.lat === 36.37411 && p.lon === 25.48203;
   const supersededAkrotiriPin = p.id === "gre-fira-547" && p.lat === 36.3581 && p.lon === 25.3967;
-  const superseded = supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
+  // The legacy Lake Louise pin is in the village, not the lake.
+  const supersededLakeLouisePin = p.id === "can-banff-342" && p.lat === 51.42528 && p.lon === -116.18056;
+  const superseded = supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
   if (!superseded && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
@@ -775,4 +791,8 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"aus-perth-kalbarri-skywalk","region":"aus-perth","name":"칼바리 스카이워크","en":"Kalbarri Skywalk","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"칼바리 국립공원의 협곡 전망 시설. 자연의 창과 별개예요."},
   {"id":"aus-hobart-devils-kitchen","region":"aus-hobart","name":"데빌스 키친","en":"Devils Kitchen, Tasman National Park","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"태즈먼 국립공원의 해안 지형. 타스만 아치와 별개예요."},
   {"id":"nor-garapan-pau-pau-beach","region":"nor-garapan","name":"파우파우 비치","en":"Pau Pau Beach","concepts":["관광"],"tags":["해변·섬","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"사이판 북서 해변의 대표점. 입구가 아니에요."},
+  {"id":"arg-buenosaires-national-congress","region":"arg-buenosaires","name":"아르헨티나 국회의사당","en":"Palace of the Argentine National Congress","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"cub-havana-cathedral","region":"cub-havana","name":"아바나 대성당","en":"Cathedral of Havana","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"cub-havana-plaza-de-armas","region":"cub-havana","name":"아르마스 광장","en":"Plaza de Armas","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"cub-havana-plaza-vieja","region":"cub-havana","name":"비에하 광장","en":"Plaza Vieja","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
 ];

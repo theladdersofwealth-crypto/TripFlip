@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 42);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 46);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -349,4 +349,20 @@ test("December 17 review fills Bordeaux blanks and corrects only the exact Santo
   assert.deepEqual([byId("nor-bergen-1")?.lat, byId("nor-bergen-1")?.lon], [60.3975, 5.323333]);
   assert.deepEqual([byId("swi-geneva-506")?.lat, byId("swi-geneva-506")?.lon], [46.45, 6.55]);
   assert.ok((byId("swi-geneva-mont-blanc-pier")?.lon ?? 0) < 6.15);
+});
+
+test("December 18 reviewed pins preserve identity and only replace the exact legacy Lake Louise village pin", () => {
+  for (const id of ["can-banff-342","can-victoria-1","can-victoria-4","uni-yellowstone-4","uni-yellowstone-5","arg-buenosaires-11","arg-buenosaires-2","arg-buenosaires-3","arg-buenosaires-national-congress","cub-havana-3","cub-havana-cathedral","cub-havana-plaza-de-armas","cub-havana-plaza-vieja"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+  }
+  const base = WORLD_PLACES.find(place => place.id === "can-banff-342");
+  assert.ok(base);
+  assert.deepEqual([base.lat, base.lon], [51.42528, -116.18056]);
+  const newer = {...base, lat: 51.412, lon: -116.228};
+  assert.equal(applyCheckedPlaceCoordinates(newer), newer);
+  assert.ok(byId("cub-havana-5"));
+  assert.ok(byId("can-victoria-tc1"));
 });
