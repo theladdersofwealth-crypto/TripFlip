@@ -232,7 +232,7 @@ export default function ResultsPage() {
       </div>
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
         <h2 className="bold">예산 확인 필요 · {pendingBudget.length}곳</h2>
-        <p className="small muted">경비 자료가 부족하거나, 객실 정원 미확인(1실/2실에 따라 결과가 갈림)·항공 월 최저 참고가(하한)처럼 근거가 약해 예산 안에 드는지 확정하지 않았어요. 카드에서 사유를 확인하고 여행지를 둘러볼 수 있어요.</p>
+        <p className="small muted">출발월 직항 기준가 등 경비 자료가 부족하거나, 객실 정원 미확인(1실/2실에 따라 결과가 갈림)·항공 월 최저 참고가(하한)처럼 근거가 약해 예산 안에 드는지 확정하지 않았어요. 카드에서 사유를 확인하고 여행지를 둘러볼 수 있어요.</p>
         <RankCards ranked={pendingBudget} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={members.length} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} pendingPrice />
       </section>}
       {!member && ranked.length > 0 && (
