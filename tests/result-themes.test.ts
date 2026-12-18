@@ -40,6 +40,8 @@ test("일정이 두 테마를 사용하고, 테마 교체 시 수동 고정과 �
     Array.from({ length: 12 }, (_, i) => ({
       id: `${id}-${concept}-${i}`, name: `${concept} ${i}`, en: `${concept} ${i}`, region: id,
       concepts: [concept], tags: [], grade: "A" as const, travel: "20분", penalty: 0,
+      // 자동 배정은 좌표가 확인된 후보만 쓴다.
+      lat: 35.68 + i * 0.001, lon: 139.76,
     })));
   const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const storage = new Map<string, string>();

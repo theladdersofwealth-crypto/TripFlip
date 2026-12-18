@@ -104,11 +104,34 @@ export function conceptWeight(concepts: Concept[], q: RegionQuery): number {
   return concepts.includes(q.main) ? 1 : concepts.some((c) => q.subs.includes(c)) ? 0.5 : 0;
 }
 
-/** 객실 수 미정일 때만 전원 2인/객실을 비용 산정 가정으로 사용한다. 숙소 정원 판정이 아니다. */
-export function roomEstimate(q: RegionQuery): { rooms: number; estimated: boolean } {
+/** 만 2세 미만 영아(나이를 모르면 예전 저장값의 영아 구분)인지 */
+export function isInfantMember(m: TravelMember): boolean {
+  return m.age != null ? m.age < 2 : m.relationship === "child" && m.childBand === "영아";
+}
+
+export interface RoomEstimate {
+  /** 예산·예약 링크에 쓰는 객실 수 */
+  rooms: number;
+  /** 사용자가 고르지 않아 가정한 값인지 */
+  estimated: boolean;
+  /** 객실 수 미정일 때 비교할 시나리오(오름차순). 지정했으면 그 값 하나 */
+  scenarios: number[];
+}
+
+/**
+ * 객실 수. 사용자가 고르면 그 값을 그대로 쓴다(예산·Booking·Agoda·Klook 공통).
+ * 미정이면 비용 가정 시나리오만 만든다: 성인 2명당 1실(기본) ~ 만 2세 이상 전원 2명당 1실.
+ * 영아를 객실 인원에 넣어 실 수를 늘리지 않는다. 어느 쪽도 숙소 정원 보장이 아니다.
+ */
+export function roomEstimate(q: RegionQuery): RoomEstimate {
   if (q.roomCount != null && Number.isInteger(q.roomCount) && q.roomCount > 0 && q.roomCount <= 20)
-    return { rooms: q.roomCount, estimated: false };
-  return { rooms: Math.max(1, Math.ceil(membersOf(q).length / 2)), estimated: true };
+    return { rooms: q.roomCount, estimated: false, scenarios: [q.roomCount] };
+  const members = membersOf(q);
+  const adults = members.filter((m) => !childBandOf(m)).length;
+  const seated = members.filter((m) => !isInfantMember(m)).length;
+  const low = Math.max(1, Math.ceil(adults / 2));
+  const high = Math.max(low, Math.ceil(seated / 2));
+  return { rooms: low, estimated: true, scenarios: high > low ? [low, high] : [low] };
 }
 
 /** 항공편 미확정 단계의 기본 관광 칸. 도착 오전·귀국 오후/저녁은 이동용으로 둔다. */
@@ -127,7 +150,10 @@ export function plannedVisitCount(q: RegionQuery): number {
 
 export function partyFlags(q: RegionQuery): string[] {
   const out = ["항공편 확정 전 도착·귀국일 관광 시간은 기본 가정이에요"];
-  if (roomEstimate(q).estimated) out.push("객실 수는 전원 2인/객실 기준 비용 가정이며, 아동 정책·실제 정원은 미확인이에요");
+  const room = roomEstimate(q);
+  if (room.estimated) out.push(room.scenarios.length > 1
+    ? `객실 수 미정: ${room.scenarios[0]}실 기준으로 계산했고 ${room.scenarios.at(-1)}실이 필요할 수도 있어요. 숙소 정원·아동 정책은 미확인이에요`
+    : `객실 수 미정: ${room.rooms}실 기준 비용 가정이며, 숙소 정원·아동 정책은 미확인이에요`);
   else out.push("선택한 객실 수의 실제 숙박 가능 인원은 예약처에서 확인해야 해요");
   if (membersOf(q).some((m) => m.relationship === "child" && m.age === null)) out.push("자녀 실제 나이 미확인: 항공·숙소의 아동 요금은 확인이 필요해요");
   return out;

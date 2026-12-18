@@ -17,6 +17,8 @@ export interface LiveSummary {
   counts: { flightSnapshots: number; hotelBatches: number };
   /** 도착 도시코드 → { "YYYY-MM": [원, 표본수] } */
   flights: Record<string, Record<string, [number, number, "trim10"?]>>;
+  /** 선택: 도착 코드 → { "출발일/귀국일": [원, 표본수] }. 출발일·체류일이 같은 직항 왕복 표본 */
+  flightDates?: Record<string, Record<string, [number, number]>>;
   /** 권역(시범 5곳 NT·HK·OS·DN·PQ, 나머지는 권역 id) → [[USD, 표본수]] 숙소별 평균, 싼 순. 품질 기준 통과 숙소만 */
   hotels: Record<string, [number, number, string?][]>;
   v?: number;
@@ -36,7 +38,8 @@ function isSummary(v: unknown): v is LiveSummary {
   return isRecord(v) && v.v === 2 && isRecord(v.flights) && isRecord(v.hotels)
     && Object.values(v.flights).every(isRecord)
     && Object.values(v.hotels).every((rows) => Array.isArray(rows) && rows.every(Array.isArray))
-    && (v.relaxed == null || Array.isArray(v.relaxed));
+    && (v.relaxed == null || Array.isArray(v.relaxed))
+    && (v.flightDates == null || (isRecord(v.flightDates) && Object.values(v.flightDates).every(isRecord)));
 }
 export function setLiveSummary(s: LiveSummary | null) {
   live = isSummary(s) ? s : null;
@@ -70,36 +73,67 @@ export function flightCodes(regionKey: string): { airport: string; city: string 
   return ap ? { airport: ap.toUpperCase(), city: CITY[ap] ?? ap.toUpperCase() } : null;
 }
 
-/** 경비에 넣은 항공 값이 무엇인지: 출발월 최저가 평균(month) 또는 수집된 달들의 중간값(median) */
-export interface LiveFlightInfo { krw: number; basis: "month" | "median"; month: string | null; samples: number; method?: "trim10" }
+/**
+ * 경비에 넣은 항공 값이 무엇인지
+ * - date: 출발일·귀국일(체류일)이 같은 직항 왕복 표본
+ * - month: 출발월 최저가(월 최저 참고가). 실제 날짜 요금의 하한 참고값이라 확정 예산 탈락 판정에 쓰지 않는다
+ * - median: 다른 달 최저가의 중간값(예산 미반영)
+ */
+export interface LiveFlightInfo { krw: number; basis: "date" | "month" | "median"; month: string | null; samples: number; method?: "trim10"; dates?: string }
 type FlightMonths = Record<string, Record<string, readonly (number | string | undefined)[]>>;
+type FlightDates = Record<string, Record<string, readonly (number | undefined)[]>>;
+const validSample = (v: unknown): v is readonly [number, number, ...unknown[]] =>
+  Array.isArray(v) && typeof v[0] === "number" && Number.isFinite(v[0]) && v[0] > 0 && typeof v[1] === "number" && Number.isInteger(v[1]) && v[1] > 0;
+function dateInfo(dates: FlightDates | undefined, regionKey: string, startDate?: string, endDate?: string): LiveFlightInfo | null {
+  const codes = flightCodes(regionKey);
+  if (!codes || !dates || !startDate || !endDate) return null;
+  const key = `${startDate}/${endDate}`;
+  // 공항 코드 표본을 도시 코드 표본보다 우선한다.
+  const hit = [dates[codes.airport]?.[key], dates[codes.city]?.[key]].find(validSample);
+  return hit ? { krw: Number(hit[0]), basis: "date", month: startDate.slice(0, 7), samples: Number(hit[1]), dates: key } : null;
+}
 function nonstopInfo(data: FlightMonths, regionKey: string, startDate?: string): LiveFlightInfo | null {
   const codes = flightCodes(regionKey);
   if (!codes) return null;
-  const months = Object.fromEntries(Object.entries({ ...data[codes.airport], ...data[codes.city] }).filter(([, v]) =>
-    Array.isArray(v) && typeof v[0] === "number" && Number.isFinite(v[0]) && v[0] > 0 && typeof v[1] === "number" && Number.isInteger(v[1]) && v[1] > 0));
+  const months = Object.fromEntries(Object.entries({ ...data[codes.airport], ...data[codes.city] }).filter(([, v]) => validSample(v)));
   const m = startDate?.slice(0, 7);
   if (m && months[m]) return { krw: Number(months[m][0]), basis: "month", month: m, samples: Number(months[m][1]), ...(months[m][2] === "trim10" ? { method: "trim10" as const } : {}) };
   const vals = Object.values(months).map((v) => Number(v[0]));
   return vals.length ? { krw: Math.round(median(vals) / 1000) * 1000, basis: "median", month: null, samples: Object.values(months).reduce((s, v) => s + Number(v[1]), 0) } : null;
 }
-export function liveFlightInfo(regionKey: string, startDate?: string): LiveFlightInfo | null {
+export function liveFlightInfo(regionKey: string, startDate?: string, endDate?: string): LiveFlightInfo | null {
   // 기존 캐시에는 경유가 섞였을 수 있으므로 숙소만 계속 읽는다.
-  return live?.flightMode === "nonstop" ? nonstopInfo(live.flights, regionKey, startDate) : null;
+  if (live?.flightMode !== "nonstop") return null;
+  return dateInfo(live.flightDates, regionKey, startDate, endDate) ?? nonstopInfo(live.flights, regionKey, startDate);
 }
 export function liveFlightKrw(regionKey: string, startDate?: string): number | null {
   return liveFlightInfo(regionKey, startDate)?.krw ?? null;
 }
-export function staticFlightInfo(regionKey: string, startDate?: string): LiveFlightInfo | null {
-  return nonstopInfo(directFlightReference.flights, regionKey, startDate);
+const staticReference = directFlightReference as { flights: FlightMonths; dates?: FlightDates };
+export function staticFlightInfo(regionKey: string, startDate?: string, endDate?: string): LiveFlightInfo | null {
+  return dateInfo(staticReference.dates, regionKey, startDate, endDate) ?? nonstopInfo(staticReference.flights, regionKey, startDate);
 }
-/** 같은 출발월이면 정적 자료도 다른 달의 최근 값보다 우선한다. */
-export function bestFlightReference(regionKey: string, startDate: string) {
-  const recent = liveFlightInfo(regionKey, startDate);
-  const stored = staticFlightInfo(regionKey, startDate);
-  if (recent?.basis === "month") return { info: recent, source: "live" as const };
-  if (stored?.basis === "month") return { info: stored, source: "static" as const };
+/** 날짜 일치 표본 > 같은 출발월(최근 수집 > 정적) > 다른 달 순으로 고른다. */
+export function bestFlightReference(regionKey: string, startDate: string, endDate?: string) {
+  const recent = liveFlightInfo(regionKey, startDate, endDate);
+  const stored = staticFlightInfo(regionKey, startDate, endDate);
+  for (const basis of ["date", "month"] as const) {
+    if (recent?.basis === basis) return { info: recent, source: "live" as const };
+    if (stored?.basis === basis) return { info: stored, source: "static" as const };
+  }
   return recent ? { info: recent, source: "live" as const } : { info: stored, source: "static" as const };
+}
+
+/** 결과에 남기는 항공 표본 수준 */
+export interface FlightSampleLevel {
+  level: "date" | "month" | "other-month" | "none";
+  samples: number;
+  /** 월 최저가는 실제 날짜 요금의 하한 참고값이다 */
+  lowerBound: boolean;
+}
+export function flightSampleLevel(info: LiveFlightInfo | null): FlightSampleLevel {
+  if (!info) return { level: "none", samples: 0, lowerBound: false };
+  return { level: info.basis === "median" ? "other-month" : info.basis, samples: info.samples, lowerBound: info.basis === "month" };
 }
 export const STATIC_FLIGHT_COLLECTED_AT = directFlightReference.collectedAt;
 

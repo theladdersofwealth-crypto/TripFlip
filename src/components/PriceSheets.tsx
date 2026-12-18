@@ -39,7 +39,7 @@ export function hotelKo(name: string): string {
 
 export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV1; q: RegionQuery; flightKrw: number | null; onClose: () => void }) {
   const key = PILOT_TWIN_OF[region.id] ?? region.id;
-  const { info, source } = bestFlightReference(key, q.startDate);
+  const { info, source } = bestFlightReference(key, q.startDate, q.endDate);
   const month = Number(q.startDate.slice(5, 7));
   const [state, setState] = useState<"loading" | "fail" | { collectedAt: string; cheapest: FlightSample | null; near: FlightSample[] }>("loading");
   useEffect(() => {
@@ -50,6 +50,7 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
   const updated = source === "live" ? liveSummary()?.updatedAt : info ? STATIC_FLIGHT_COLLECTED_AT : null;
   const basis = !info ? `${month}월 직항 왕복 자료를 확인하지 못했어요. 경유 가격은 대신 넣지 않아요.`
     : info.basis === "median" ? `${month}월 직항 자료가 없어, 다른 달의 직항 왕복 최저가 중간값을 참고로 넣었어요.`
+    : info.basis === "date" ? `출발일·귀국일이 같은 직항 왕복 표본 ${info.samples}개의 평균 최저가예요.`
     : source === "live" ? `${month}월 직항 왕복 최저가 ${info.samples}개 표본의 ${info.method === "trim10" ? "상하위 10% 절사평균" : "평균"}이에요.`
     : `${month}월에 출발하는 직항 왕복의 최근 수집본 최저가예요.`;
   const dates = shortSpan(q.startDate, q.endDate);
@@ -64,10 +65,10 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
         </div>
       </>}>
       <div className="sheet-box">
-        <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : "출발월 직항 기준"}</span>
+        <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : info?.basis === "date" ? `내 날짜 직항 기준 · 표본 ${info.samples}개` : info ? `월 최저 참고가(하한) · 표본 ${info.samples}개 · 예산 초과 확정에 쓰지 않음` : "출발월 직항 기준"}</span>
         <b>{flightKrw == null ? "직항 가격 미확인" : `1인 직항 왕복 약 ${man(flightKrw)}`}</b>
         <span className="xs">{basis}</span>
-        {info && <span className="xs muted">특정 날짜·항공사·시간을 골라 계산한 값이 아니라 &lsquo;그 달 최저가&rsquo; 기준이라, 원하는 시간대·항공사를 고르면 더 비쌀 수 있어요.{updated ? ` (${new Date(updated).getMonth() + 1}/${new Date(updated).getDate()} 수집)` : ""}</span>}
+        {info && info.basis !== "date" && <span className="xs muted">특정 날짜·항공사·시간을 골라 계산한 값이 아니라 &lsquo;그 달 최저가&rsquo; 기준이라, 원하는 시간대·항공사를 고르면 더 비쌀 수 있어요.{updated ? ` (${new Date(updated).getMonth() + 1}/${new Date(updated).getDate()} 수집)` : ""}</span>}
       </div>
       <div className="stack" style={{ gap: 8 }}>
         <b className="small">최근 검색된 {month}월 직항 왕복</b>

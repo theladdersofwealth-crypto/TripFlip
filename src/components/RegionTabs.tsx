@@ -1,6 +1,7 @@
 "use client";
 // 권역 상세 탭(형님 11/24: 나트랑앱처럼). 예약·관광지·음식점 탭 내용. 일정 탭은 /r/[id] client.tsx 그대로.
 import { useState } from "react";
+import { budgetCheckNote, roomScenarioNote } from "@/lib/budgetNotes";
 import Link from "next/link";
 import { EsimoaBookingCard } from "@/components/EsimoaBookingCard";
 import { Stay22HotelMap } from "@/components/Stay22HotelMap";
@@ -60,7 +61,9 @@ export function BookTab({
         <b className="small">1인 예상 경비 {s.totalKrw == null ? (s.partialPerTravelerKrw != null ? `숙소·식비 약 ${man(s.partialPerTravelerKrw)}` : "미확인") : `약 ${man(s.totalKrw)}`}</b>
         {s.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {man(s.partyTotalKrw)}{s.infantExcludedCount > 0 ? ` (영아 ${s.infantExcludedCount}명 유아 운임 별도)` : ""}</span>}
       </div>
-      <span className="book-autofill-pill">✓ {dates} · {s.nights}박 · {travelers}명 · {s.rooms}객실 자동 적용</span>
+      <span className="book-autofill-pill">✓ {dates} · {s.nights}박 · {travelers}명 · {s.rooms}객실 {s.roomEstimated ? "가정" : "직접 선택"} 적용</span>
+      {roomScenarioNote(s) && <span className="xs muted">{roomScenarioNote(s)}</span>}
+      {budgetCheckNote(s) && <span className="xs muted">{budgetCheckNote(s)}</span>}
     </div>
     <section className="book-card">
       <div className="between">

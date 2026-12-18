@@ -10,7 +10,8 @@ import type { Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 
 const query: RegionQuery = { startDate: "2027-05-07", endDate: "2027-05-09", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 3, price: "상관없음", stay: "실속형" };
-const place = (id: string): PlaceV1 => ({ id, region: "planner-test", name: id, en: id, concepts: ["관광"], tags: ["사진촬영"], grade: "S", travel: "2시간 이하", penalty: 0 });
+// 자동 배정은 좌표가 확인된 후보만 쓰므로 시험 장소에도 서로 가까운 좌표를 준다.
+const place = (id: string): PlaceV1 => ({ id, region: "planner-test", name: id, en: id, concepts: ["관광"], tags: ["사진촬영"], grade: "S", travel: "2시간 이하", penalty: 0, lat: 35.68, lon: 139.76 });
 const pref = { wake: "07:30", breakfast: "08:00", breakfastMin: 45, transport: "택시·그랩" as const };
 
 test("packed는 식사와 별개로 2/3/1곳, normal·relaxed도 이동일을 반영한다", () => {

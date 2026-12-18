@@ -9,15 +9,16 @@ import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HO
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
 import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
-import { bestFlightReference, currentKrwPerUsd, liveHotelPrices, liveSummary } from "@/lib/livePrices";
+import { bestFlightReference, currentKrwPerUsd, flightSampleLevel, liveHotelPrices, liveSummary, type FlightSampleLevel } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { applyCheckedPlaceCoordinates } from "@/data/checkedPlaceCoordinates";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
-import { conceptWeight, coreInterests, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
+import { conceptWeight, coreInterests, isInfantMember, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
 import type { TravelMember } from "@/lib/travelParty";
 import { recommendationSummary, type RecommendationSummary } from "@/lib/recommendationSummary";
 import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
+import { effectivePenalty } from "@/lib/geo";
 
 // 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
 export const PILOT_TWIN_OF: Record<string, string> = { OS: "jap-osaka", NT: "vie-nhatrang", HK: "hon-hongkong", DN: "vie-danang", PQ: "vie-phuquoc" };
@@ -151,7 +152,9 @@ export interface RegionResult {
   stay: {
     usd: number | null;
     flightKrw: number | null;
-    flightBasis: "month" | "median" | null;
+    flightBasis: "date" | "month" | "median" | null;
+    /** 항공 표본 수준(날짜 일치/월 일치/다른 달)과 표본 수. 월 최저가는 하한 참고값 */
+    flightSample: FlightSampleLevel;
     partialPerTravelerKrw: number | null;
     totalKrw: number | null; // 1인 예상 경비 (기존 화면 호환)
     partyTotalKrw: number | null;
@@ -159,12 +162,22 @@ export interface RegionResult {
     estimated: boolean;
     rooms: number;
     roomEstimated: boolean;
+    /** 객실 수 시나리오별 일행 합계. 객실 수 미정이면 성인 기준~만 2세 이상 전원 기준, 지정했으면 그 값 하나. 정원 보장 아님 */
+    roomScenarios: { rooms: number; partyTotalKrw: number | null }[];
     nights: number;
     hotelNightUsd: number | null;
     foodPerDayUsd: number | null;
     /** 만 2세 미만 영아 수 (좌석 항공권·성인 식비 추정에서 제외하고 별도 확인 안내) */
     infantExcludedCount: number;
-    budgetStatus: "unset" | "within" | "over" | "unknown";
+    /**
+     * within/over: 예산 판정. unknown: 총액 미확인.
+     * check: 근거가 약해 확정하지 않음(객실 정원 미확인으로 시나리오별 결과가 갈리거나, 항공이 월 최저 참고가(하한)).
+     */
+    budgetStatus: "unset" | "within" | "over" | "unknown" | "check";
+    /** check 사유 */
+    budgetChecks: ("room-capacity" | "flight-lower-bound")[];
+    /** 가장 적은 객실 시나리오·하한 항공가로도 예산을 넘는지(유연 예산 감점용) */
+    overAtLowest: boolean;
     /** 항공·숙소·환율이 최근 수집값(live)인지, 앱 정적 자료(static)인지 */
     priceSource: { flight: "live" | "static"; hotel: "live" | "static"; updatedAt: string | null; fx?: "live" | "static"; fxObservedAt?: string | null };
   };
@@ -216,18 +229,20 @@ function hotelPrice(key: string, rawTier: StayTier): number | null {
 export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionResult["stay"] {
   const q = normalizeParty(input);
   const key = PILOT_TWIN_OF[region.id] ?? region.id;
-  const { rooms, estimated: roomEstimated } = roomEstimate(q);
+  const { rooms, estimated: roomEstimated, scenarios } = roomEstimate(q);
   const members = membersOf(q);
   const people = Math.max(1, members.length);
   // 만 2세 미만 영아는 성인 100% 좌석 운임·성인 식비로 곱하면 가족 예산이 과대 산출되므로 추정에서 제외하고 별도 확인 안내한다.
-  const infantExcludedCount = members.filter((m) => (m.age != null ? m.age < 2 : m.relationship === "child" && m.childBand === "영아")).length;
+  // 임의 비율(예: 영아 10%)을 대신 넣지 않는다.
+  const infantExcludedCount = members.filter(isInfantMember).length;
   const farePeople = Math.max(1, people - infantExcludedCount);
   const days = tripDays(q.startDate, q.endDate);
   const nights = Math.max(0, days - 1);
   const hotelNightUsd = hotelPrice(key, q.stay);
   const level = regionalPriceLevel(region);
   const foodPerDayUsd = level == null ? null : Math.round(FOOD_USD_US * level * 10) / 10;
-  const { info: flight, source } = bestFlightReference(key, q.startDate);
+  const { info: flight, source } = bestFlightReference(key, q.startDate, q.endDate);
+  const flightSample = flightSampleLevel(flight);
   const fx = currentKrwPerUsd();
   const flightKrw = flight?.krw ?? null;
   const priceSource = {
@@ -238,16 +253,39 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
     fxObservedAt: fx.observedAt,
   };
   const usd = hotelNightUsd != null && foodPerDayUsd != null ? hotelNightUsd * rooms / farePeople + foodPerDayUsd : null;
-  const subtotal = hotelNightUsd != null && foodPerDayUsd != null && days >= 2
-    ? (hotelNightUsd * rooms * nights + foodPerDayUsd * farePeople * days) * fx.rate : null;
+  const subtotalFor = (n: number) => hotelNightUsd != null && foodPerDayUsd != null && days >= 2
+    ? (hotelNightUsd * n * nights + foodPerDayUsd * farePeople * days) * fx.rate : null;
+  // 날짜 일치 표본 또는 같은 달 최저가만 총액에 넣는다. 다른 달 중간값은 총액에서 뺀다.
+  const flightUsable = flight?.basis === "date" || flight?.basis === "month";
+  const totalFor = (n: number) => {
+    const sub = subtotalFor(n);
+    return sub != null && flightUsable ? Math.round(flight!.krw * farePeople + sub) : null;
+  };
+  const subtotal = subtotalFor(rooms);
   const partialPerTravelerKrw = subtotal == null ? null : Math.round(subtotal / farePeople);
-  const partyTotalKrw = subtotal != null && flight?.basis === "month"
-    ? Math.round(flight.krw * farePeople + subtotal) : null;
+  const partyTotalKrw = totalFor(rooms);
+  const roomScenarios = scenarios.map((n) => ({ rooms: n, partyTotalKrw: totalFor(n) }));
   const totalKrw = partyTotalKrw == null ? null : Math.round(partyTotalKrw / farePeople);
   const budget = q.totalBudgetKrw != null && Number.isFinite(q.totalBudgetKrw) && q.totalBudgetKrw > 0 ? q.totalBudgetKrw : null;
-  const budgetStatus = budget == null ? "unset" : partyTotalKrw == null ? "unknown" : partyTotalKrw <= budget ? "within" : "over";
+  const lowest = roomScenarios[0]?.partyTotalKrw ?? null;
+  const highest = roomScenarios.at(-1)?.partyTotalKrw ?? null;
+  const budgetChecks: RegionResult["stay"]["budgetChecks"] = [];
+  let budgetStatus: RegionResult["stay"]["budgetStatus"];
+  if (budget == null) budgetStatus = "unset";
+  else if (lowest == null) budgetStatus = "unknown";
+  else if (lowest > budget) {
+    // 월 최저 참고가(하한)로 계산한 총액은 확정 예산 탈락 근거로 쓰지 않는다.
+    // 단, 항공을 빼고 숙박·식비만으로도 예산을 넘으면 항공 표본과 무관하게 초과다.
+    const groundOnly = subtotalFor(scenarios[0]);
+    if (flightSample.lowerBound && !(groundOnly != null && groundOnly > budget)) { budgetStatus = "check"; budgetChecks.push("flight-lower-bound"); }
+    else budgetStatus = "over";
+  } else if (highest != null && highest > budget) {
+    // 객실 수 미정: 정원이 확인되지 않아 1실/2실 결과가 갈리면 탈락이 아니라 확인 필요로 둔다.
+    budgetStatus = "check"; budgetChecks.push("room-capacity");
+  } else budgetStatus = "within";
+  const overAtLowest = budget != null && lowest != null && lowest > budget;
   // 과거 가격대와 식비 가정의 합계. 수집값이 있어도 해당 날짜의 예약 견적은 아니다.
-  return { usd, flightKrw, flightBasis: flight?.basis ?? null, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, nights, hotelNightUsd, foodPerDayUsd, infantExcludedCount, budgetStatus, priceSource };
+  return { usd, flightKrw, flightBasis: flight?.basis ?? null, flightSample, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, roomScenarios, nights, hotelNightUsd, foodPerDayUsd, infantExcludedCount, budgetStatus, budgetChecks, overAtLowest, priceSource };
 }
 
 /** 현지 물가는 권역별 총소비를 반영한 지역 물가 지수로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
@@ -395,7 +433,8 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       if (minors && p.note?.includes("키 제한") && q.children.some((c) => c.height === null)) flags.add("키 제한 확인 필요");
       if (q.pet) flags.add("반려동물 출입 미확인");
       // 동행 적합은 전체 중 일부에만 반영한다. AI의 0점으로 이용 불가를 만들지 않는다.
-      scored.push({ place: p, weight, score: (GRADE_SCORE[p.grade] - p.penalty) * weight * (0.5 + fit.factor * 0.5) });
+      // 거리 감점은 좌표가 있으면 좌표 거리로 다시 계산한다(effectivePenalty).
+      scored.push({ place: p, weight, score: (GRADE_SCORE[p.grade] - effectivePenalty(p)) * weight * (0.5 + fit.factor * 0.5) });
     }
 
     const climate = WORLD_WEATHER[PILOT_TWIN_OF[region.id] ?? region.id];
@@ -445,11 +484,17 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       ? (mainDensity >= 0.45 ? 0.55 : mainDensity >= 0.25 ? 0.2 : -0.35)
       : 0;
     let score = themeMean * (0.6 + 0.4 * coverage) + wj.adj + identityAdj;
-    if (base.stay.budgetStatus === "over" && q.budgetMode !== "cap" && q.totalBudgetKrw && base.stay.partyTotalKrw) {
-      score -= Math.min(1, base.stay.partyTotalKrw / q.totalBudgetKrw - 1);
+    const lowestTotal = base.stay.roomScenarios[0]?.partyTotalKrw;
+    if (base.stay.overAtLowest && q.budgetMode !== "cap" && q.totalBudgetKrw && lowestTotal) {
+      score -= Math.min(1, lowestTotal / q.totalBudgetKrw - 1);
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
     }
     if (base.stay.budgetStatus === "unknown") base.flags.push("예상 총경비 미확인: 예산 안에 드는지 판단할 수 없어요");
+    if (base.stay.budgetChecks.includes("room-capacity")) {
+      const [lo, hi] = [base.stay.roomScenarios[0], base.stay.roomScenarios.at(-1)!];
+      base.flags.push(`예산 확인 필요: 객실 ${lo.rooms}실이면 예산 안, ${hi.rooms}실이면 초과예요. 숙소 정원이 확인되지 않아 탈락시키지 않았어요`);
+    }
+    if (base.stay.budgetChecks.includes("flight-lower-bound")) base.flags.push("예산 확인 필요: 항공이 출발월 최저 참고가(하한)라 날짜별 요금으로 예산 초과를 확정하지 않았어요");
     if (base.stay.infantExcludedCount > 0) base.flags.push(`만 2세 미만 영아 ${base.stay.infantExcludedCount}명의 유아 항공 운임·이유식은 항공사·현지 기준에 따라 별도 확인이 필요해요`);
     base.flags.push("경비는 항공·숙박·식비 추정 합계이며 현지 교통·입장료·보험은 별도예요");
     // 비행 부담: 여행 기간 중 왕복 비행에 쓰는 시간 비율만큼 낮춘다 (형님 11/24, 짧은 일정에 장거리 1위 방지)
@@ -499,7 +544,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   for (const r of results) {
     if (r.status !== "ranked") continue;
     if (!r.sightseeing.passes && !r.diningFit?.enough) r.status = "볼거리 부족";
-    else if (q.budgetMode === "cap" && r.stay.budgetStatus === "unknown") r.status = "예산 확인 필요";
+    else if (q.budgetMode === "cap" && (r.stay.budgetStatus === "unknown" || r.stay.budgetStatus === "check")) r.status = "예산 확인 필요";
   }
 
   // 전체 물가 구간·예산·볼거리 판정은 기존대로 모든 권역에서 먼저 계산한다.
@@ -539,7 +584,7 @@ const THEME_ICON: Record<Concept, string> = { 관광: "🏛️", 휴양: "🏖�
 /** 테마별 대표 명소: 그 테마가 첫 번째(주된) 성격인 곳, 등급 높은 곳, 위키 조회수 상위, 거점에서 가까운 곳 순. 테마끼리 겹치지 않게 */
 export function themeHighlights(interests: Concept[], scored: ScoredPlace[], per = 2): { theme: Concept; names: string[]; count: number }[] {
   const used = new Set<string>();
-  const fame = (p: PlaceV1, c: Concept) => GRADE_SCORE[p.grade ?? "D"] - p.penalty + (p.concepts[0] === c ? 0.5 : 0) + (p.wikiBoost ? 0.3 : 0) - 0.1 * (p.concepts.length - 1);
+  const fame = (p: PlaceV1, c: Concept) => GRADE_SCORE[p.grade ?? "D"] - effectivePenalty(p) + (p.concepts[0] === c ? 0.5 : 0) + (p.wikiBoost ? 0.3 : 0) - 0.1 * (p.concepts.length - 1);
   return interests.map((theme) => {
     const pool = scored.filter((x) => x.place.concepts.includes(theme)).map((x) => x.place);
     const picks = pool.filter((p) => !used.has(p.id)).sort((a, b) => fame(b, theme) - fame(a, theme)).slice(0, per);
@@ -561,7 +606,7 @@ function buildReasons(q: RegionQuery, region: RegionV1, top: ScoredPlace[], scor
   } else if (w.adj !== 0) out.push(`${w.month}월 ${w.judge}`);
   if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리로 추정)`);
   if (top.length < N) out.push(`일정 ${N}칸에 비해 등록된 곳이 ${top.length}곳뿐이에요`);
-  const far = top.filter((t) => t.place.penalty > 0);
+  const far = top.filter((t) => effectivePenalty(t.place) > 0);
   if (far.length) out.push(`${far.map((t) => t.place.name).join("·")}은 거점에서 멀어 감점`);
   return out;
 }

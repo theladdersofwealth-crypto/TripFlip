@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { budgetCheckNote, roomScenarioNote } from "@/lib/budgetNotes";
 import { useParams, useRouter } from "next/navigation";
 import { BackButton, NEXT_KEY } from "@/components/AppShell";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
@@ -96,7 +97,7 @@ export default function BookPage() {
     <BackButton href={`/r/${id}`} label={`${r.region.name} 일정`} />
     <h1 style={{ fontSize: 24, fontWeight: 900, marginTop: 4 }}>항공·숙소 비교</h1>
     <p className="small muted">{r.region.name} · {fmtDate(q.startDate)} ~ {fmtDate(q.endDate)} · {days - 1}박 {days}일 · {travelers}명</p>
-    <div style={{ marginTop: 10 }}><span className="book-autofill-pill">✓ {dates} · {days - 1}박 · {travelers}명 · {roomInfo.rooms}객실 자동 적용</span></div>
+    <div style={{ marginTop: 10 }}><span className="book-autofill-pill">✓ {dates} · {days - 1}박 · {travelers}명 · {roomInfo.rooms}객실 {roomInfo.estimated ? "가정" : "직접 선택"} 적용</span></div>
     <div className="stack" style={{ marginTop: 14 }}>
       <section className={`book-card ${booked.flight ? "done" : ""}`}>
         <div className="row"><Icon name="plane" size={22} /><b style={{ fontSize: 18 }}>항공</b></div>
@@ -116,9 +117,10 @@ export default function BookPage() {
         <div className="row"><Icon name="bed" size={22} /><b style={{ fontSize: 18 }}>숙소</b></div>
         <div className="grid-2">
           <label className="field"><span className="label">숙소 수준</span><select className="input" aria-label="숙소 수준" value={selectedTier} onChange={(e) => setTier(e.target.value as StayTier)}>{STAY_TIERS.map((s) => <option key={s}>{s}</option>)}</select></label>
-          <label className="field"><span className="label">검색할 객실 수</span><select className="input" aria-label="검색할 객실 수" value={selectedRooms ?? "auto"} onChange={(e) => setRooms(e.target.value === "auto" ? null : Number(e.target.value))}><option value="auto">인원 기준 가정</option>{Array.from({ length: 20 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}개</option>)}</select></label>
+          <label className="field"><span className="label">검색할 객실 수</span><select className="input" aria-label="검색할 객실 수" value={selectedRooms ?? "auto"} onChange={(e) => setRooms(e.target.value === "auto" ? null : Number(e.target.value))}><option value="auto">미정(성인 기준 가정)</option>{Array.from({ length: 20 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}개</option>)}</select></label>
         </div>
-        <p className="small muted">객실 {roomInfo.rooms}개{roomInfo.estimated ? " (인원으로 추정)" : " (직접 선택)"} · {days - 1}박</p>
+        <p className="small muted">객실 {roomInfo.rooms}개{roomInfo.estimated ? " (성인 기준 가정)" : " (직접 선택)"} · {days - 1}박 · 숙소 정원은 예약처에서 확인</p>
+        {roomScenarioNote(estimate) && <p className="xs muted">{roomScenarioNote(estimate)} · 객실 수를 고르면 예산과 Booking·Agoda·Klook 검색에 그대로 써요.</p>}
         {hotels.length > 0 && <div className="stack" style={{ gap: 8 }}>
           <span className="small bold">추천 숙소 · {selectedTier}</span>
           {hotels.map((h) => <a key={h.name} className="card-soft between" href={hotelSearchUrl(r.region, nextQuery, h.name)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored"><span><b className="small">{hotelKo(h.name)}</b>{hotelKo(h.name) !== h.name && <span className="xs faint" style={{ display: "block" }}>{h.name}</span>}<span className="xs muted" style={{ display: "block" }}>{[h.rating != null ? `★ ${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}` : "", pickPrice(h)].filter(Boolean).join(" · ")}</span></span><span className="xs bold" style={{ color: "var(--navy)" }}>아고다 예약</span><Icon name="link" size={16} /></a>)}
@@ -149,6 +151,7 @@ export default function BookPage() {
     {estimate.totalKrw == null && estimate.partialPerTravelerKrw != null && <p className="small muted">1인 숙소·식비 소계 약 {Math.round(estimate.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 미포함</p>}
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
     {estimate.budgetStatus === "over" && <p role="status" className="small" style={{ color: "var(--danger)" }}>현재 선택은 입력한 전체 예산을 넘는 것으로 추정돼요.</p>}
+    {budgetCheckNote(estimate) && <p role="status" className="small muted">{budgetCheckNote(estimate)}</p>}
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}
     {failedPlan && <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => downloadPlan(failedPlan)}>계획 파일 내려받기 (JSON)</button>}
     {saving && <p role="status" className="small" style={{ fontWeight: 700 }}>{saving}</p>}

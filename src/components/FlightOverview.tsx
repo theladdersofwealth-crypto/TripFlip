@@ -30,7 +30,7 @@ export function FlightOverview({
   region: RegionV1;
   q: RegionQuery;
   flightKrw: number | null;
-  flightBasis: "month" | "median" | null;
+  flightBasis: "date" | "month" | "median" | null;
   onOpenSheet?: () => void;
 }) {
   const key = PILOT_TWIN_OF[region.id] ?? region.id;
@@ -45,7 +45,7 @@ export function FlightOverview({
     return () => { alive = false; };
   }, [key, q.startDate, q.endDate]);
 
-  const ref = bestFlightReference(key, q.startDate).info;
+  const ref = bestFlightReference(key, q.startDate, q.endDate).info;
   const topSample = samples?.near[0] ?? samples?.cheapest ?? null;
 
   return (
@@ -58,7 +58,7 @@ export function FlightOverview({
           </span>
         </div>
         <div className="flight-route-price">
-          <span className="xs muted">{flightBasis === "median" ? "다른 달 참고가" : "1인 직항 왕복"}</span>
+          <span className="xs muted">{flightBasis === "median" ? "다른 달 참고가" : flightBasis === "month" ? "월 최저 참고가(하한)" : flightBasis === "date" ? "내 날짜 1인 직항 왕복" : "1인 직항 왕복"}</span>
           <b>{flightKrw != null ? `약 ${man(flightKrw)}` : "가격 미확인"}</b>
         </div>
       </div>
