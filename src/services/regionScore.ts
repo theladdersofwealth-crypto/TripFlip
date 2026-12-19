@@ -114,6 +114,8 @@ export interface RegionQuery {
   perDay: IntensityV1;
   price: PriceLevel;
   stay: StayTier;
+  /** 목적지 직접 선택(P1). 없으면 기존 추천 동작. 검색 전용 값이라 일정판 키(boardKey)에서는 뺀다. */
+  destination?: { mode: "direct"; regionId: string };
 }
 
 export interface ScoredPlace {
@@ -184,6 +186,10 @@ export interface RegionResult {
 }
 
 const MAX_SCORE = 5.5;
+/** 정렬 점수 → 화면 점수(0~99). 기존 화면 기준(5점 = 100)을 유지하는 단조 변환 */
+export function displayScore(score: number): number {
+  return Number.isFinite(score) ? Math.min(99, Math.max(0, (score / 5.0) * 100)) : 0;
+}
 
 // 나라 물가: 10/31 자료 + 새 권역 나라(세계은행 PLI 및 ICP 2021)
 const COUNTRY_PRICE_LEVEL: Record<string, number> = { ...WB_PRICE_LEVEL, ...EXTRA_PRICE_LEVEL };
@@ -490,6 +496,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
     }
     if (base.stay.budgetStatus === "unknown") base.flags.push("예상 총경비 미확인: 예산 안에 드는지 판단할 수 없어요");
+    else if (base.stay.partyTotalKrw == null) base.flags.push("예상 총경비 미확인: 항공·숙소·식비 중 참고가가 없는 항목이 있어요");
     if (base.stay.budgetChecks.includes("room-capacity")) {
       const [lo, hi] = [base.stay.roomScenarios[0], base.stay.roomScenarios.at(-1)!];
       base.flags.push(`예산 확인 필요: 객실 ${lo.rooms}실이면 예산 안, ${hi.rooms}실이면 초과예요. 숙소 정원이 확인되지 않아 탈락시키지 않았어요`);
@@ -502,16 +509,18 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     if (transit >= 0.1) base.flags.push(`왕복 비행 약 ${Math.round(flightHours! * 2)}시간이 일정의 ${Math.round(transit * 100)}%라 적합도를 낮췄어요`);
     score *= 1 - transit;
     // 미확인 감점(형님 11/24): 항공·날씨 미확인은 각 10%, 숙소는 완전 미확인 시 10% · 정적 추정가만 있을 때는 2% 완화(최대 30%).
+    // 항공은 총액에 넣을 수 있는 표본(날짜 일치·같은 달)이 없으면 미확인으로 본다. 다른 달 중간값만 있으면 flightKrw는 있어도 총액은 미확인이다.
     const key = PILOT_TWIN_OF[region.id] ?? region.id;
     const hotelMissing = base.stay.hotelNightUsd == null;
     const hotelEstOnly = !hotelMissing && base.stay.priceSource.hotel !== "live" && hotelEstimated(key);
+    const flightMissing = base.stay.flightBasis !== "date" && base.stay.flightBasis !== "month";
     const unknown = [
-      base.stay.flightKrw == null ? "항공" : "",
+      flightMissing ? "항공" : "",
       hotelMissing || hotelEstOnly ? "숙소" : "",
       weather.judge === "미확인" ? "날씨" : "",
     ].filter(Boolean);
     if (unknown.length) {
-      const penaltyPct = (base.stay.flightKrw == null ? 10 : 0) + (hotelMissing ? 10 : hotelEstOnly ? 2 : 0) + (weather.judge === "미확인" ? 10 : 0);
+      const penaltyPct = (flightMissing ? 10 : 0) + (hotelMissing ? 10 : hotelEstOnly ? 2 : 0) + (weather.judge === "미확인" ? 10 : 0);
       score *= Math.max(0.7, 1 - penaltyPct / 100);
       base.flags.push(`${unknown.join("·")} 자료가 없어 추정값이라 적합도를 ${penaltyPct}% 낮췄어요`);
     }
@@ -519,9 +528,9 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     if (visitCoverage < 1 && top.length) reasons.push(`계획한 방문 ${N}회 중 선택한 취향에 맞춰 추천할 수 있는 장소는 ${top.length}곳이에요`);
     if (diningReason) reasons.unshift(diningReason);
     if (diningEnough && !sightseeing.passes) reasons.push("검증 식당은 충분하지만 볼거리 자료는 부족해요");
-    // UI 표시용 매칭 점수(0~100): 참고가 부재·단기 장거리 감점으로 1위 추천이 30점대로 왜곡되지 않도록 테마 적합도 중심으로 산출한다.
-    const displayBase = Math.max(0, themeMean * (0.6 + 0.4 * coverage) + Math.max(-0.5, wj.adj * 0.5) + identityAdj);
-    const display = Math.min(99, Math.max(0, (displayBase / 5.0) * 100 * (1 - transit * 0.35)));
+    // UI 표시 점수(0~100)는 정렬 점수(score)의 단조 변환이다. 화면 점수가 높은데 순위가 낮은 역전이 생기지 않게 같은 값을 쓴다.
+    // (희망 비행시간 초과 권역은 점수와 별개로 뒤에 묶고 카드에 사유를 표시한다.)
+    const display = displayScore(score);
     const cardSummary = recommendationSummary({
       query: q,
       climate,

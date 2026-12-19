@@ -895,6 +895,30 @@ article.rank-card { cursor: pointer; }
 }
 button.home-dest-card { border: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; align-items: flex-start; }
 
+/* 목적지 직접 고르기 / 추천받기 전환과 검색 자동완성 */
+.home-mode { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 16px 0 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28); position: relative; z-index: 1; }
+.home-mode-btn { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.home-mode-btn.on { background: #fff; color: var(--navy); }
+.home-mode-btn:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.home-direct { margin-top: 14px; display: grid; gap: 10px; color: var(--ink); position: relative; z-index: 1; background: #fff; }
+.home-hero .home-direct .home-intro { color: var(--muted); margin: 0; font-size: 13.5px; }
+.dest-search { display: grid; gap: 6px; position: relative; color: var(--ink); }
+.dest-search-box input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+.dest-search-box input:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+.dest-search-pop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 32px rgba(23, 59, 45, 0.16); max-height: 320px; overflow-y: auto; }
+.dest-search-head { padding: 10px 12px; border-bottom: 1px solid var(--soft); gap: 8px; }
+.dest-search-head p { margin: 4px 0 0; }
+.dest-search-list { list-style: none; margin: 0; padding: 4px; }
+.dest-search-opt { padding: 10px; border-radius: 10px; cursor: pointer; color: var(--navy); }
+.dest-search-opt.active { background: var(--teal-50); }
+.dest-search .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.direct-card { border: 2px solid var(--navy); }
+@media (min-width: 900px) {
+  .home-hero .home-mode { grid-column: 2; grid-row: 2; justify-self: start; align-self: end; }
+  .home-hero .home-direct { grid-column: 2; grid-row: 3 / span 2; }
+  .home-hero .home-direct > * { grid-column: auto; grid-row: auto; }
+}
+
 .results-themes { display: grid; gap: 8px; margin-top: 12px; }
 .results-themes .toggle-chip { min-height: 44px; }
 

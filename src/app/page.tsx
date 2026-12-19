@@ -19,6 +19,9 @@ import { FlagBg, flagSrc } from "@/components/FlagBg";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import { ALL_REGIONS, estimateFlightHours } from "@/services/regionScore";
 import type { RegionQuery } from "@/services/regionScore";
+import { DestinationSearch } from "@/components/DestinationSearch";
+import { withDirectDestination, withRecommendMode } from "@/lib/destinationSearch";
+import { resolveRegion } from "@/lib/resolveRegion";
 
 const PRICE_STEP = QUESTIONS.indexOf("price");
 const STAY_STEP = QUESTIONS.indexOf("stay");
@@ -54,6 +57,9 @@ function HomeInner() {
   // 첫 화면은 홈. 질문 팝업은 사용자가 시작 버튼을 누르거나 추천 미리보기에서 돌아올 때만 연다.
   const [show,setShow]=useState(false);
   const [memberNick, setMemberNick] = useState<string | null>(null);
+  // 직접 고르기 / 추천받기. 전환해도 같은 조건(q: 날짜·인원·객실·예산·취향)을 그대로 쓴다.
+  const [mode, setMode] = useState<"recommend" | "direct">("recommend");
+  const [directId, setDirectId] = useState<string | null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const body=useRef<HTMLDivElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
@@ -75,6 +81,9 @@ function HomeInner() {
       if (resumeFlag) {
         const draft = makeQuestionDraft(true);
         setQ(draft.q);
+        const picked = resolveRegion(draft.q.destination?.regionId);
+        setMode(picked ? "direct" : "recommend");
+        setDirectId(picked?.id ?? null);
         setSlide(draft.slide === PRICE_STEP ? STAY_STEP : draft.slide);
         setAnswered(draft.answered);
         setPrefilled(draft.prefilled);
@@ -126,14 +135,27 @@ function HomeInner() {
   const go=()=>{
     if(error||pending||flying)return;
     const { main, sub } = resultThemes(q);
-    const nextQ = withResultThemes(q, main, sub);
+    const nextQ = withRecommendMode(withResultThemes(q, main, sub));
     saveQuery(nextQ);
     clearGuestPrompted();
     track("search",undefined,undefined,selectedAreas);
     setFlying(true);
     startTransition(()=>router.push("/results"));
   };
+  const directRegion = mode === "direct" ? resolveRegion(directId) : null;
+  // 직접 고른 도시는 예산·자료 부족이어도 막지 않는다(경고는 일정 화면에서). 날짜·인원 입력 오류만 확인한다.
+  const goDirect=()=>{
+    if(!directRegion||error||pending||flying)return;
+    const { main, sub } = resultThemes(q);
+    saveQuery(withDirectDestination(withResultThemes(q, main, sub), directRegion.id));
+    clearGuestPrompted();
+    track("search",directRegion.id);
+    setFlying(true);
+    startTransition(()=>router.push(`/r/${encodeURIComponent(directRegion.id)}`));
+  };
+  const switchMode=(next:"recommend"|"direct")=>{setMode(next);if(next==="recommend")setShow(false);};
   const openWithTheme=(c:Concept)=>{
+    setMode("recommend");
     mark("vibe");setQ(old=>old?withResultThemes(old,c,null):old);
     setSlide(0);setShow(true);
   };
@@ -144,8 +166,18 @@ function HomeInner() {
       <div className="home-hero-scrim" aria-hidden="true" />
       <p className="home-eyebrow">나에게 맞는 여행을 발견하다</p>
       <h1>어디로 떠나볼까요?</h1>
-      <p className="home-intro">언제·누구와·어떤 분위기인지 딱 3가지만 고르면 갈 만한 여행지를 순위로 추천하고 사진 일정표까지 바로 짜 드려요.</p>
-      <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> 여행지 추천 받기</button>
+      <div className="home-mode" role="group" aria-label="여행지 정하는 방법">
+        <button type="button" className={`home-mode-btn ${mode==="direct"?"on":""}`} aria-pressed={mode==="direct"} onClick={()=>switchMode("direct")}>직접 고르기</button>
+        <button type="button" className={`home-mode-btn ${mode==="recommend"?"on":""}`} aria-pressed={mode==="recommend"} onClick={()=>switchMode("recommend")}>추천받기</button>
+      </div>
+      {mode==="recommend" ? <>
+        <p className="home-intro">언제·누구와·어떤 분위기인지 딱 3가지만 고르면 갈 만한 여행지를 순위로 추천하고 사진 일정표까지 바로 짜 드려요.</p>
+        <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> 여행지 추천 받기</button>
+      </> : <div className="home-direct card-soft">
+        <p className="home-intro">가고 싶은 곳이 있다면 바로 찾아 날짜·인원만 정하고 일정표를 만들어요.</p>
+        <DestinationSearch selectedId={directId} onSelect={(e)=>{setDirectId(e.id);setShow(true);}} />
+        {directRegion && <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="calendar"/> {directRegion.name} 날짜·인원 정하기</button>}
+      </div>}
       <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 폰이 아닌 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 게스트 기록은 폰에 남지 않고 계정에만 저장돼요."}</p>
     </section>
     <nav className="home-links" aria-label="바로가기">
@@ -193,8 +225,8 @@ function HomeInner() {
             <span className="step-badge">✨ 3초 퀵 추천</span>
             <button type="button" className="icon-btn" aria-label="질문 닫기" onClick={()=>setShow(false)}>×</button>
           </div>
-          <h2 id="slide-title" ref={heading} tabIndex={-1}>딱 3가지만 골라주세요</h2>
-          <p className="xs muted">비행시간·숙소 수준·예산은 다음 화면 상단에서 실시간으로 조절할 수 있어요.</p>
+          <h2 id="slide-title" ref={heading} tabIndex={-1}>{directRegion ? `${directRegion.name} 일정 만들기` : "딱 3가지만 골라주세요"}</h2>
+          <p className="xs muted">{directRegion ? `${directRegion.country} · 직접 고른 여행지예요. 예산 초과나 자료 부족은 일정 화면에서 경고로만 알려 드려요.` : "비행시간·숙소 수준·예산은 다음 화면 상단에서 실시간으로 조절할 수 있어요."}</p>
         </header>
         <div ref={body} className="question-scroll quick-sheet-body">
           <section className="quick-sec">
@@ -226,9 +258,11 @@ function HomeInner() {
           {error && <p className="small form-error" role="alert">{error}</p>}
         </div>
         <footer className="question-actions quick-actions">
-          <button type="button" className="btn btn-lime btn-lg btn-block" disabled={!!error||pending||flying} onClick={go}><Icon name="plane"/> 맞춤 여행지 순위 바로 보기 →</button>
+          {directRegion
+            ? <button type="button" className="btn btn-lime btn-lg btn-block" disabled={!!error||pending||flying} onClick={goDirect}><Icon name="calendar"/> {directRegion.name} 일정 만들기 →</button>
+            : <button type="button" className="btn btn-lime btn-lg btn-block" disabled={!!error||pending||flying} onClick={go}><Icon name="plane"/> 맞춤 여행지 순위 바로 보기 →</button>}
         </footer>
-        {flying&&<span className="sr-only" role="status">여행지를 찾는 중…</span>}
+        {flying&&<span className="sr-only" role="status">{directRegion?"일정을 만드는 중…":"여행지를 찾는 중…"}</span>}
       </div>
     </dialog>}
   </main>;

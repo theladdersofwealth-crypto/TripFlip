@@ -4,6 +4,7 @@ import { DEFAULT_QUERY } from "@/lib/flow";
 import { travelDateError } from "@/lib/travelDates";
 import { coreInterests, normalizeParty } from "@/lib/travelParty";
 import { normalizeTravelAreas } from "@/data/travelAreas";
+import { normalizeDestination } from "@/lib/destinationSearch";
 
 // 추천 결과 공유 링크(11/25 형님): 서버 없이 링크 주소(?s=)에 검색 조건을 담는다.
 // 링크는 누구나 읽을 수 있으므로 순위 계산에 꼭 필요한 값만 담는다(11/25 점검 후 수정).
@@ -33,7 +34,10 @@ export function shareableQuery(input: RegionQuery): RegionQuery {
   const interests: Concept[] | undefined = q.interests?.length || q.members?.some((m) => m.preferences.length)
     ? coreInterests(q) : undefined;
   const preferredAreas = normalizeTravelAreas(q.preferredAreas);
+  // 직접 고른 목적지는 선택 값으로만 담는다. 예전 링크(값 없음)는 그대로 추천 결과로 읽는다.
+  const destination = normalizeDestination(q.destination);
   return {
+    ...(destination ? { destination } : {}),
     ...(preferredAreas.length ? { preferredAreas } : {}),
     startDate: q.startDate,
     endDate: q.endDate,

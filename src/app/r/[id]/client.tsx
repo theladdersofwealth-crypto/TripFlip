@@ -24,6 +24,7 @@ import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip, isTicke
 import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
+import { directPickWarnings } from "@/components/DirectPickCard";
 
 const CONDITIONS: Condition[] = ["보통", "피곤", "매우 피곤"];
 const WEATHERS: DayWeather[] = ["맑음", "비", "강풍"];
@@ -248,6 +249,14 @@ function BoardInner({ regionId }: { regionId?: string }) {
         </span>
       </div>
 
+      {!embedded && q.destination?.regionId === id && (() => {
+        const warnings = directPickWarnings(r, q.totalBudgetKrw);
+        return <details className="card-soft small" style={{ marginTop: 10 }} open={warnings.length > 0 && warnings.length <= 2}>
+          <summary><b>직접 고른 여행지</b>{warnings.length ? ` · 확인할 점 ${warnings.length}가지` : ""}</summary>
+          {warnings.length > 0 && <ul className="reason-list">{warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul>}
+          <p className="xs muted">경고는 참고용이에요. 일정은 그대로 만들 수 있어요. <Link href="/results">비슷한 다른 곳 보기</Link></p>
+        </details>;
+      })()}
       {preview && <div className="card-soft stack" style={{ marginTop: 10 }}>
         <p className="small"><b>추천 미리보기</b> · 확정하기 전에도 둘러볼 수 있어요.</p>
         <div className="row-wrap"><button type="button" className="btn btn-sm" onClick={() => confirm()}>이 조건으로 확정</button></div>
