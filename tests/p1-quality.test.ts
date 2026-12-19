@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { freshNhaTrang } from "./price-fixture";
 import { liveFlightInfo, setLiveSummary, STATIC_FLIGHT_COLLECTED_AT } from "../src/lib/livePrices";
-import { ALL_REGIONS, estimateTripCost } from "../src/services/regionScore";
+import { ALL_REGIONS, estimateTripCost, scoreRegions } from "../src/services/regionScore";
 import { autoAssignable, byId, emptyBoard } from "../src/services/planner";
+import { decodeShare, encodeShare } from "../src/lib/shareLink";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-01-07", endDate: "2027-01-10", totalBudgetKrw: 1 };
@@ -21,7 +22,7 @@ test("공항과 도시가 같은 달·날짜에 겹치면 HND를 사용하고 �
   const exact = liveFlightInfo("jap-tokyo", q.startDate, q.endDate)!;
   assert.deepEqual([exact.code, exact.krw, exact.dates], ["HND", 420000, pair]);
 });
-test("개별 관측일 만료·누락은 최신 요약 갱신과 무관하게 예산 확인 필요", t => {
+test("만료된 집계만 예산에서 제외하고 관측일 누락과 정적 참고가는 구분한다", t => {
   t.after(() => setLiveSummary(null));
   const s = freshNhaTrang();
   s.observed!["NT|30"] = "2020-01-01";
@@ -34,14 +35,22 @@ test("개별 관측일 만료·누락은 최신 요약 갱신과 무관하게 �
   const mixed = estimateTripCost(nt, q);
   assert.equal(mixed.priceSource.hotelInfo.observedAt, null);
   assert.equal(mixed.priceSource.flightInfo.observedAt, STATIC_FLIGHT_COLLECTED_AT);
-  assert.equal(mixed.budgetStatus, "check");
+  assert.equal(mixed.budgetStatus, "over");
+  assert.equal(mixed.priceSource.hotelInfo.expired, false);
+  const staleFlight = freshNhaTrang();
+  staleFlight.observed!["NHA|2027-01"] = "2020-01-01";
+  setLiveSummary(staleFlight);
+  assert.equal(estimateTripCost(nt, q).budgetStatus, "over", "유효한 숙박·식비만으로 초과");
+  const stale = estimateTripCost(nt, { ...q, totalBudgetKrw: 4_000_000 });
+  assert.deepEqual(stale.budgetChecks, ["price-age"]);
+  assert.equal(stale.budgetStatus, "check");
 });
 test("푸꾸옥의 공개 좌표를 일정에 사용하고 행정구역과 좌표 없는 장소는 선점하지 않는다", () => {
   const ids = ["pq-hontom", "pq-prison", "pq-sao"];
   for (const id of ids) assert.ok(autoAssignable(byId(id)!), id);
   const p = byId("pq-sao")!;
-  assert.ok(!autoAssignable({ ...p, name: "푸꾸옥" }));
-  assert.ok(!autoAssignable({ ...p, en: "Example Province" }));
+  assert.ok(!autoAssignable({ ...p, tags: ["행정구역"] }));
+  assert.ok(!autoAssignable({ ...p, tags: ["지역명"] }));
   assert.ok(!autoAssignable({ ...p, lat: undefined }));
   assert.ok(emptyBoard("PQ", q).days.some(d => Object.values(d.cells).some(c => ids.includes(c.v ?? ""))));
 });
@@ -85,4 +94,39 @@ test("유모차 미확인·확인 고가만 후순위이며 등급은 유지", (
   const e = evaluate(high, family, state);
   assert.ok(e.total < evaluate(high, q, state).total && !e.blockedBy);
   assert.equal(high.grade, null);
+  assert.equal(e.label, "고가 · 직접 선택 가능");
+});
+
+test("집계 없이도 400만원 상한 추천과 100만원 초과·유연 감점을 유지한다", () => {
+  setLiveSummary(null);
+  const base = { ...DEFAULT_QUERY, adults: 2, startDate: "2027-01-10", endDate: "2027-01-14" };
+  const cap = scoreRegions({ ...base, totalBudgetKrw: 4_000_000, budgetMode: "cap" });
+  assert.equal(cap.filter(r => r.status === "ranked").length, 20);
+  assert.ok(cap.every(r => !r.stay.budgetChecks.includes("price-age")));
+  assert.ok(cap.some(r => r.stay.priceSource.hotelInfo.estimated && !r.stay.priceSource.hotelInfo.expired));
+  const low = { ...base, totalBudgetKrw: 1_000_000 };
+  assert.equal(scoreRegions({ ...low, budgetMode: "cap" }).filter(r => r.status === "예산 밖").length, 11);
+  const flexible = scoreRegions({ ...low, budgetMode: "flexible" });
+  assert.equal(flexible.filter(r => r.stay.overAtLowest).length, 21);
+  assert.ok(flexible.some(r => r.flags.some(flag => flag.includes("희망 예산을 넘어"))));
+});
+
+test("권역과 이름이 겹치거나 County로 끝나는 좌표 확인 명소 19곳을 보존한다", () => {
+  for (const id of [
+    "chi-guilin-111", "tha-chiangrai-172", "tur-pamukkale-304", "bos-mostar-423", "swi-zermatt-500",
+    "cze-eskkrumlov-509", "lao-vangvieng-515", "gre-fira-543", "nor-garapan-1080", "lao-vientiane-1271",
+    "cro-dubrovnik-1282", "tha-kosamui-x17", "sri-sigiriya-1", "new-tekapo-2", "aus-hallstatt-1",
+    "ita-como-1", "aus-uluru-1", "gre-meteora-1", "nam-sossusvlei-1",
+  ]) assert.ok(autoAssignable(byId(id)!), id);
+});
+
+test("공유·구형 연령대만 있을 때는 만 5세 미만 동행 확인 후에만 가족 시간표를 쓴다", () => {
+  const shared = decodeShare(encodeShare(family))!;
+  assert.equal(shared.children[0].actualAge, undefined);
+  const legacy = { ...q, children: [{ band: "영아" as const, height: null }] };
+  for (const input of [legacy, shared]) {
+    assert.deepEqual(buildTimetable(day, DEFAULT_PREFS, input), buildTimetable(day, DEFAULT_PREFS));
+    assert.ok(buildTimetable(day, DEFAULT_PREFS, input, true).some(row => row.title.includes("낮잠")));
+  }
+  assert.deepEqual(buildTimetable(day, DEFAULT_PREFS, q, true), buildTimetable(day, DEFAULT_PREFS));
 });

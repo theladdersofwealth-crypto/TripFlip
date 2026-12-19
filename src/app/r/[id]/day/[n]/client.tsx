@@ -6,7 +6,7 @@ import { BackButton } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { DEFAULT_PREFS, TRANSPORTS, loadBoard, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
 import type { DayPrefs, Transport } from "@/lib/flow";
-import { hasYoungChild } from "@/lib/travelParty";
+import { hasYoungChild, needsYoungChildConfirmation } from "@/lib/travelParty";
 import { DEFAULT_FAMILY_TIMES, buildTimetable, fmtDate } from "@/services/itineraryV1";
 import { boardKey, emptyBoard, toDayPlan } from "@/services/planner";
 import { scoreRegions } from "@/services/regionScore";
@@ -25,6 +25,8 @@ function DayInner() {
   const sp = useSearchParams();
   const plan = sp.get("plan");
   const q = useFlowQuery(plan);
+  // 확인은 현재 화면에서만 사용한다. 공유 조건이나 다른 여행의 저장 설정에 나이를 쓰지 않는다.
+  const [confirmed, setConfirmed] = useState(false);
   const [prefs, setPrefs] = useState<DayPrefs>(DEFAULT_PREFS);
   useEffect(() => setPrefs(loadPrefs(id, plan)), [id, plan]);
   const update = (p: Partial<DayPrefs>) => {
@@ -44,7 +46,8 @@ function DayInner() {
   const dayNo = Number(n);
   const day = days[dayNo - 1];
   if (!r || !day) return <p className="muted">일정을 찾을 수 없어요.</p>;
-  const rows = buildTimetable(day, prefs, q);
+  const canConfirm = needsYoungChildConfirmation(q);
+  const rows = buildTimetable(day, prefs, q, confirmed);
   const suffix = plan ? `?plan=${plan}` : "";
 
   return (
@@ -59,7 +62,11 @@ function DayInner() {
       </div>
 
       <div className="card-soft stack" style={{ marginTop: 12, gap: 10 }}>
-        {hasYoungChild(q) && <details>
+        {canConfirm && <label className="check-row">
+          <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
+          자녀 나이가 없어 이 화면에서만 확인해요. 만 5세 미만 자녀와 함께해요.
+        </label>}
+        {(hasYoungChild(q) || (canConfirm && confirmed)) && <details>
           <summary>만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정</summary>
           <p className="small">모든 여행일에 적용해요. 식사는 한 시간씩, 외출은 숙소 왕복으로 계산해요.</p>
           <div className="grid-2">

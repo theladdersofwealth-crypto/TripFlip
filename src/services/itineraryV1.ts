@@ -7,7 +7,7 @@ import { ALL_PLACES, tripDays } from "@/services/regionScore";
 import type { DayPrefs, Transport } from "@/lib/flow";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { openDuring } from "@/data/seasonal";
-import { dayVisitCapacity, hasYoungChild } from "@/lib/travelParty";
+import { dayVisitCapacity, hasYoungChild, needsYoungChildConfirmation } from "@/lib/travelParty";
 import { addCalendarDays } from "@/lib/travelDates";
 import { effectivePenalty } from "@/lib/geo";
 import { DEPARTURE_RETURN_BY_MIN, DAY_END_MIN, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
@@ -137,7 +137,7 @@ export function rainFit(p: PlaceV1): "○" | "△" | "×" {
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const toTime = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuery): TimeRow[] {
+export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuery, confirmedYoungChild = false): TimeRow[] {
   const rows: TimeRow[] = [];
   const wake = toMin(prefs.wake);
   let t = wake + 30;
@@ -151,7 +151,7 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     rows.push({ time: toTime(t), end: toTime(Math.max(t, 13 * 60)), kind: "move", title: "도착·체크인 시간 확보", sub: "항공편 미확정: 오전 이동·오후 관광을 가정한 초안" });
     t = Math.max(t, 13 * 60);
   }
-  if (query && hasYoungChild(query)) return familyTimetable(day, prefs, rows, t);
+  if (query && (hasYoungChild(query) || (confirmedYoungChild && needsYoungChildConfirmation(query)))) return familyTimetable(day, prefs, rows, t);
   let lunch = false;
   let dinner = false;
   let dessert = false;

@@ -164,6 +164,11 @@ export function hasYoungChild(q: RegionQuery) {
   return membersOf(q).some(m => m.age != null && m.age >= 0 && m.age < 5);
 }
 
+/** 공유 링크·구형 저장본의 연령대만으로 만 5세 미만이라고 단정하지 않는다. */
+export function needsYoungChildConfirmation(q: RegionQuery) {
+  return !hasYoungChild(q) && membersOf(q).some(m => m.age == null && (childBandOf(m) === "영아" || childBandOf(m) === "유아"));
+}
+
 /** 취향·동행 점수는 추정이며 이용 제한의 근거로 쓰지 않는다. */
 export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags: string[] } {
   const members = membersOf(q);

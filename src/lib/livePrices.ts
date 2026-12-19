@@ -254,10 +254,11 @@ export interface PriceEvidence {
   expired: boolean;
 }
 function evidence(source: string, observedAt: string | null, level: string, estimated: boolean, recent: boolean): PriceEvidence {
-  // 수집기의 SUMMARY_DAYS와 동일한 유효 기간. 과거 요약에서 개별 관측일을 알 수 없으면 확인 필요.
-  const age = Date.now() - Date.parse(observedAt ?? "");
-  const days = recent ? live?.windowDays : 14;
-  const expired = !(days && age >= 0 && age < days * 864e5);
+  // 유효 기간은 수집기 집계에만 적용한다. 구형 요약 자체가 오래된 경우도 제외하되,
+  // 갱신일을 개별 관측일로 표시하지 않는다. 정적 자료와 추정치는 기존 예산 참고값이다.
+  const days = live?.windowDays;
+  const age = Date.now() - Date.parse(observedAt ?? live?.updatedAt ?? "");
+  const expired = recent && days != null && days > 0 && age >= days * 864e5;
   return { source, observedAt, level, estimated, taxIncluded: null, expired };
 }
 export function flightEvidence(info: LiveFlightInfo | null, source: "live" | "static") {
@@ -280,5 +281,5 @@ export function hotelEvidence(regionKey: string, recent: boolean, count: number,
 export function priceEvidenceText(p: PriceEvidence) {
   return [p.source, p.level, p.observedAt ? "관측 " + p.observedAt : "관측일 미확인", p.level === "표본 없음" ? "가격 미확인" : p.estimated ? "추정" : "수집 참고가",
     p.taxIncluded == null ? "세금 포함 미확인" : p.taxIncluded ? "세금 포함" : "세금 별도",
-    p.expired && p.observedAt ? "기간 만료" : ""].filter(Boolean).join(" · ");
+    p.expired ? "기간 만료" : ""].filter(Boolean).join(" · ");
 }

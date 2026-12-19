@@ -16,7 +16,7 @@ import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { WORLD_WEATHER } from "@/data/worldWeather";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
-import { ALL_REGIONS, ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admissionFor, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
+import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admissionFor, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
@@ -80,17 +80,14 @@ export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p
   (hasCheckedPoint(p) && !SIGHT_ROUTES[p.id] ? isDayTripPlace(p) : p.penalty > 0);
 /** 근교 코스(좌표상 권역 반경 밖) */
 export const isNearbyCourse = (p: PlaceV1) => isDayTripPlace(p);
+function administrativeArea(p: PlaceV1) {
+  // 도시와 같은 이름의 명소와 선박명(USS Stark County)이 있어 이름만으로 제외하지 않는다.
+  return p.tags.some(tag => tag === "행정구역" || tag === "지역명");
+}
 /**
  * 자동 배정 가능한 후보: 좌표가 확인되고, 하루 안 거점 왕복이 가능한 곳.
  * 좌표 미확인·왕복 불가 후보는 수동 선택 목록에만 남긴다.
  */
-const regionNames = new Map(ALL_REGIONS.map(r => [r.id, [r.name, r.searchName?.toLowerCase()]]));
-function administrativeArea(p: PlaceV1) {
-  const names = regionNames.get(p.region);
-  return names?.includes(p.name.trim()) || names?.includes(p.en.trim().toLowerCase()) ||
-    /\b(province|prefecture|municipality|administrative district|county)$/i.test(p.en.trim()) ||
-    /행정구역$|특별행정구$|자치구$|광역시$|특별시$/.test(p.name.trim());
-}
 export const autoAssignable = (p: PlaceV1) => !administrativeArea(p) && hasCheckedPoint(p) && roundTripFeasible(p);
 
 /** 예전 4칸 저장본도 읽는다. 추가된 칸은 비어 있는 상태로 시작한다. */
@@ -160,7 +157,7 @@ function evaluateDining(p: PlaceV1, q: RegionQuery, day: Partial<BoardDay>, slot
   const price = young ? familyDiningPrice(p) : null;
   const notes = young ? [price === "고" ? "고가 · 어린 자녀 동행 후순위" : price ? "가격대 " + price : "가격대 미확인"] : [];
   // 별도 가중치 없이 고가 식당의 동선 가산을 제외한다. 직접 선택은 허용한다.
-  return { total: price === "고" ? 0 : Math.round(total), label: distance.km == null ? "위치 확인 필요" : "동선 후보", parts: [...notes, "영업시간·가격 확인 필요", ...(q.children.length ? ["아기의자·키즈메뉴 미확인"] : []), ...(q.pet ? ["반려동물 출입 미확인"] : [])] };
+  return { total: price === "고" ? 0 : Math.round(total), label: price === "고" ? "고가 · 직접 선택 가능" : distance.km == null ? "위치 확인 필요" : "동선 후보", parts: [...notes, "영업시간·가격 확인 필요", ...(q.children.length ? ["아기의자·키즈메뉴 미확인"] : []), ...(q.pet ? ["반려동물 출입 미확인"] : [])] };
 }
 export function scoreLabel(t: number) {
   return t >= 85 ? "매우 적합" : t >= 75 ? "적합" : t >= 60 ? "가능" : t >= 45 ? "비추천" : "현재조건 부적합";

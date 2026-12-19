@@ -273,24 +273,24 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const lowest = roomScenarios[0]?.partyTotalKrw ?? null;
   const highest = roomScenarios.at(-1)?.partyTotalKrw ?? null;
   const budgetChecks: RegionResult["stay"]["budgetChecks"] = [];
+  const groundOnly = subtotalFor(scenarios[0]);
+  const groundOver = groundOnly != null && budget != null && groundOnly > budget;
+  const expired = priceSource.flightInfo.expired || priceSource.hotelInfo.expired;
   let budgetStatus: RegionResult["stay"]["budgetStatus"];
   if (budget == null) budgetStatus = "unset";
   else if (lowest == null) budgetStatus = "unknown";
-  else if (lowest > budget) {
-    // 월 최저 참고가(하한)로 계산한 총액은 확정 예산 탈락 근거로 쓰지 않는다.
-    // 단, 항공을 빼고 숙박·식비만으로도 예산을 넘으면 항공 표본과 무관하게 초과다.
-    const groundOnly = subtotalFor(scenarios[0]);
-    if (flightSample.lowerBound && !(groundOnly != null && groundOnly > budget)) { budgetStatus = "check"; budgetChecks.push("flight-lower-bound"); }
+  // 유효한 숙박·식비만으로 초과하면 항공이 만료돼도 초과 판정은 유지한다.
+  else if (groundOver && !priceSource.hotelInfo.expired) budgetStatus = "over";
+  else if (expired) {
+    budgetStatus = "check";
+    budgetChecks.push("price-age");
+  } else if (lowest > budget) {
+    if (flightSample.lowerBound) { budgetStatus = "check"; budgetChecks.push("flight-lower-bound"); }
     else budgetStatus = "over";
   } else if (highest != null && highest > budget) {
     // 객실 수 미정: 정원이 확인되지 않아 1실/2실 결과가 갈리면 탈락이 아니라 확인 필요로 둔다.
     budgetStatus = "check"; budgetChecks.push("room-capacity");
   } else budgetStatus = "within";
-  const expired = priceSource.flightInfo.expired || priceSource.hotelInfo.expired;
-  if (expired && budget != null && lowest != null) {
-    budgetStatus = "check";
-    budgetChecks.push("price-age");
-  }
   const overAtLowest = !expired && budget != null && lowest != null && lowest > budget;
   // 과거 가격대와 식비 가정의 합계. 수집값이 있어도 해당 날짜의 예약 견적은 아니다.
   return { usd, flightKrw, flightBasis: flight?.basis ?? null, flightSample, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, roomScenarios, nights, hotelNightUsd, foodPerDayUsd, infantExcludedCount, budgetStatus, budgetChecks, overAtLowest, priceSource };
@@ -498,7 +498,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
     }
     if (base.stay.budgetStatus === "unknown") base.flags.push("예상 총경비 미확인: 예산 안에 드는지 판단할 수 없어요");
-    if (base.stay.budgetChecks.includes("price-age")) base.flags.push("예산 확인 필요: 가격 관측일 미확인 또는 기간 만료");
+    if (base.stay.budgetChecks.includes("price-age")) base.flags.push("예산 확인 필요: 수집 가격의 유효 기간이 지났어요");
     if (base.stay.budgetChecks.includes("room-capacity")) {
       const [lo, hi] = [base.stay.roomScenarios[0], base.stay.roomScenarios.at(-1)!];
       base.flags.push(`예산 확인 필요: 객실 ${lo.rooms}실이면 예산 안, ${hi.rooms}실이면 초과예요. 숙소 정원이 확인되지 않아 탈락시키지 않았어요`);
