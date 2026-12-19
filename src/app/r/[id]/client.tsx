@@ -15,7 +15,8 @@ import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin } from "@/services/planner";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse } from "@/services/planner";
+import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
 import { scoreRegions, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
@@ -118,6 +119,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
 
   const landmarks = tab === "일정" ? landmarkOverview(id, board) : [];
   const schedule = scheduleQuery(q, board.order);
+  // 시간표와 같은 교통수단으로 구간 이동시간을 보여준다.
+  const dayTransport = loadPrefs(id, plan).transport;
   const mainTheme = schedule.interests?.[0] ?? schedule.main;
   const subTheme = (schedule.interests ?? schedule.subs).find((theme) => theme !== mainTheme);
   const update = (b: Board) => {
@@ -351,7 +354,12 @@ function BoardInner({ regionId }: { regionId?: string }) {
                   const p = c.v && !isSpecial(c.v) ? byId(c.v) : undefined;
                   const nextSlot = daySlots[si + 1];
                   const nextCell = nextSlot ? d.cells[nextSlot] : undefined;
-                  const nextP = nextCell?.v && !isSpecial(nextCell.v) && !nextCell.cont ? byId(nextCell.v) : undefined;
+                  // 시간표와 같은 기준: 관광지 사이 구간만, 직전 관광지(없으면 거점)에서 다음 관광지까지 legMinutes.
+                  const visitSlot = (slot?: string) => slot === "오전" || slot === "오후" || slot === "야간";
+                  const nextP = visitSlot(nextSlot) && nextCell?.v && !isSpecial(nextCell.v) && !nextCell.cont ? byId(nextCell.v) : undefined;
+                  const prevVisit = nextP ? daySlots.slice(0, si + 1).reverse().find((slot) => visitSlot(slot) && d.cells[slot].v && !isSpecial(d.cells[slot].v)) : undefined;
+                  const prevStop: Stop = (prevVisit && byId(d.cells[prevVisit].v!)) || "base";
+                  const nextLeg = nextP ? legMinutes(prevStop, nextP, dayTransport, id) : undefined;
                   const isLast = si === daySlots.length - 1;
                   const label = !c.v && (k === "야간" || k === "디저트") ? "추천 후보 보강 필요 · 직접 선택 가능" : cellLabel(c.v);
                   return (
@@ -388,7 +396,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
                         )}
                         {!isLast && nextP && (
                           <div className="tl-move-row">
-                            <span className="tl-move-pill">이동 약 {travelMin(nextP)}분</span>
+                            <span className="tl-move-pill">이동 약 {nextLeg!.minutes}분{nextLeg!.estimated ? " · 좌표 미확인 추정" : ""}</span>
                           </div>
                         )}
                       </div>
@@ -510,7 +518,7 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
         {list.length === 0 && <div className="choice-empty"><b>{meal ? "이 종류의 후보가 아직 부족해요" : "조건에 맞는 후보가 없어요"}</b><p className="small muted">{meal ? "전체를 선택해 다른 식당을 보거나, 나중에 정할 수 있어요." : "검색어를 줄이거나 휴식 시간으로 남겨보세요."}</p></div>}
         {list.slice(0, shown).map(({ p, e, allDay, distance }) => {
           const selected = cur.v === p.id;
-          const location = meal ? distance?.km == null ? "위치 확인 필요" : `${distance.from} 기준 직선 약 ${distance.km < 1 ? Math.round(distance.km * 1000) + "m" : distance.km.toFixed(1) + "km"}` : `이동 약 ${travelMin(p)}분 · ${allDay ? "종일" : p.tags.slice(0, 2).join("·")}`;
+          const location = meal ? distance?.km == null ? "위치 확인 필요" : `${distance.from} 기준 직선 약 ${distance.km < 1 ? Math.round(distance.km * 1000) + "m" : distance.km.toFixed(1) + "km"}` : `${hasCheckedPoint(p) ? `거점에서 이동 약 ${travelMin(p)}분` : "좌표 미확인 · 이동시간 추정"} · ${isNearbyCourse(p) ? "근교 코스 · 종일" : allDay ? "종일" : p.tags.slice(0, 2).join("·")}`;
           return <ChoiceItem key={p.id} p={p} className={`choice-card ${selected ? "selected" : ""}`}>{(img) => <>
             <button type="button" className="choice-main" disabled={!!e.blockedBy} onClick={() => onPick(p.id, true)}><PlaceThumb p={p} img={img} size={60} /><span className="choice-copy"><b>{p.name}</b>{meal && p.dining?.mapRecord && <span><DiningStatusBadge place={p} /></span>}{p.wikiBoost && <span className="xs" style={{ color: "var(--teal, #0f8b8d)", fontWeight: 700 }}>🔥 위키 조회수 상위</span>}<span className="small muted">{meal ? p.dining?.cuisine ?? (slot === "디저트" ? "카페·디저트" : "식당") : e.label}</span><span className="xs muted">{location}</span></span><span className="choice-select">{selected ? "선택됨" : "선택"}</span></button>
             <details className="choice-detail"><summary>정보·출처</summary><div className="xs muted">

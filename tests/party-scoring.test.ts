@@ -57,10 +57,11 @@ test("추천에 필요한 장소 수는 첫날과 마지막 날의 실제 관광
   assert.equal(plannedVisitCount(query({ startDate: "bad" })), 0);
 });
 
-test("객실 수는 전원을 포함한 가정이며 사용자 선택을 존중한다", () => {
+test("객실 수 미정이면 성인 기준~만 2세 이상 전원 기준 시나리오를 만들고, 사용자 선택을 존중한다", () => {
   const q = query({ adults: 4, children: [{ band: "영아", height: null }, { band: "초등", height: null }] });
-  assert.deepEqual(roomEstimate(q), { rooms: 3, estimated: true });
-  assert.deepEqual(roomEstimate({ ...q, roomCount: 1 }), { rooms: 1, estimated: false }, "가족실 1개 요청을 인원만으로 거절하지 않는다");
+  // 영아를 객실 인원에 넣어 실 수를 늘리지 않는다: 성인 4명 → 2실, 만 2세 이상 5명 → 3실.
+  assert.deepEqual(roomEstimate(q), { rooms: 2, estimated: true, scenarios: [2, 3] });
+  assert.deepEqual(roomEstimate({ ...q, roomCount: 1 }), { rooms: 1, estimated: false, scenarios: [1] }, "가족실 1개 요청을 인원만으로 거절하지 않는다");
 });
 
 test("3박 4일 경비에 숙박 3박과 식비 4일을 구분하고 전체 인원을 반영한다", () => {

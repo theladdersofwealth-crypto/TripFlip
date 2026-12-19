@@ -1,5 +1,6 @@
 "use client";
 import { regionBookingHref } from "@/lib/regionRoutes";
+import { budgetCheckNote } from "@/lib/budgetNotes";
 import Link from "next/link";
 import { NEXT_KEY } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
@@ -133,8 +134,9 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
                 {r.stay.partyTotalKrw != null && travelers > 1 && <span className="xs muted rank-brief-sub">{travelers}인 합계 약 {Math.round(r.stay.partyTotalKrw / 10000).toLocaleString()}만원{r.stay.infantExcludedCount > 0 ? ` (영아 ${r.stay.infantExcludedCount}명 유아 운임 별도)` : ""}</span>}
                 {r.stay.totalKrw == null && r.stay.partialPerTravelerKrw != null && <span className="xs muted rank-brief-sub">항공권 별도 · 예약 탭에서 실시간 확인</span>}
               </div>
-              <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
+              <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetCheckNote(r.stay) ?? budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
             </div>}
+            {pendingPrice && budgetCheckNote(r.stay) && <span className="xs muted">{budgetCheckNote(r.stay)}</span>}
             {warnings.length > 0 && <span className="xs warn">⚠ {warnings.join(" · ")}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}

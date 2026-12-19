@@ -22,11 +22,11 @@ import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizePar
 import { perTravelerKrw } from "@/lib/travelBudget";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
+import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, travelMin } from "@/services/travelTime";
+import { km as kmBetween, regionCenter } from "@/lib/geo";
 
-// One itinerary stop, three real places. The route itself has no single map coordinate.
-const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  "tai-taipei-yehliu-shifen-jinguashi-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"],
-};
+export { SIGHT_ROUTES, travelMin };
+
 const TAIPEI_ROUTE: PlaceV1 = {
   id: "tai-taipei-yehliu-shifen-jinguashi-jiufen", region: "tai-taipei",
   name: "예스진지 택시투어: 예류 → 스펀 → 진과스 → 지우펀", en: "Yehliu Shifen Jinguashi Jiufen private car day tour",
@@ -70,7 +70,19 @@ export function scheduleQuery(q: RegionQuery, order?: ScheduleOrder): RegionQuer
 
 const isDessert = (p: PlaceV1) => p.tags.includes("카페·디저트");
 export const isFood = (p: PlaceV1) => isDessert(p) || p.tags.includes("로컬푸드") || /레스토랑|식당|씨푸드|Restaurant|Seafood/i.test(p.name + p.en);
-export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p.penalty > 0 || p.tags.includes("테마파크");
+/**
+ * 하루 전체 일정 판정. 좌표가 있으면 원본 거리 감점 대신 좌표 거리(권역 반경 밖 = 근교 코스)로 다시 판정한다.
+ * 근교 코스 반경은 travelTime.REGION_CORE_RADIUS_KM(가정값)이다.
+ */
+export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p.tags.includes("테마파크") ||
+  (hasCheckedPoint(p) && !SIGHT_ROUTES[p.id] ? isDayTripPlace(p) : p.penalty > 0);
+/** 근교 코스(좌표상 권역 반경 밖) */
+export const isNearbyCourse = (p: PlaceV1) => isDayTripPlace(p);
+/**
+ * 자동 배정 가능한 후보: 좌표가 확인되고, 하루 안 거점 왕복이 가능한 곳.
+ * 좌표 미확인·왕복 불가 후보는 수동 선택 목록에만 남긴다.
+ */
+export const autoAssignable = (p: PlaceV1) => hasCheckedPoint(p) && roundTripFeasible(p);
 
 /** 예전 4칸 저장본도 읽는다. 추가된 칸은 비어 있는 상태로 시작한다. */
 export function completeBoard(board: Board): Board {
@@ -94,22 +106,8 @@ const fitsCuisine = (p: PlaceV1, style: MealStyle) => {
 };
 
 // ---------- 거리·피로·동행 적합 ----------
-const center = (regionId: string) => verifiedRegionCenter(PILOT_TWIN_OF[regionId] ?? regionId) ?? WORLD_REGIONS.find((r) => r.id === (PILOT_TWIN_OF[regionId] ?? regionId));
-const km = (a: number, b: number, c: number, d: number) => {
-  const t = Math.PI / 180;
-  const x = Math.sin(((c - a) * t) / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin(((d - b) * t) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(x));
-};
-/** 거점(권역 중심) → 장소 편도 분. 좌표가 없으면 거리 감점 단계로 추정 */
-export function travelMin(p: PlaceV1): number {
-  const startId = SIGHT_ROUTES[p.id]?.[0];
-  const first = startId ? byId(startId) : undefined;
-  if (first) return travelMin(first);
-  const c = center(p.region);
-  const { lat, lon } = p as PlaceV1 & { lat?: number; lon?: number };
-  if (c && lat != null && lon != null) return Math.round((10 + km(c.lat, c.lon, lat, lon) * 1.6) / 5) * 5;
-  return p.penalty >= 1 ? 150 : p.penalty > 0 ? 90 : 25;
-}
+const center = (regionId: string) => regionCenter(regionId);
+const km = (a: number, b: number, c: number, d: number) => kmBetween({ lat: a, lon: b }, { lat: c, lon: d });
 /** 피로 1~5. 데이터 없으면 체류시간·태그로 추정 */
 export function fatigue(p: PlaceV1): number {
   const f = PLACE_FIT[p.id]?.[0];
@@ -355,6 +353,11 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day);
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
       if (slot === "야간") e.parts.push("야간 운영시간 확인 필요");
+      if (!meal) {
+        if (!hasCheckedPoint(p)) e.parts.push("좌표 미확인 · 자동 배정 제외(직접 선택 가능)");
+        else if (!roundTripFeasible(p)) e.parts.push("직선거리상 하루 왕복이 어려워 자동 배정 제외");
+        else if (isDayTripPlace(p)) e.parts.push(`근교 코스 · 권역 중심에서 직선 약 ${Math.round(dayTripDistanceKm(p) ?? 0)}km`);
+      }
       const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context, seasonJudge);
       return { p, e, priority, allDay: isAllDay(p), distance: meal ? diningDistance(p, day, slot) : undefined };
     })
@@ -420,6 +423,31 @@ export function landmarkOverview(regionId: string, board: Board) {
   });
 }
 
+/** 그날 이미 배정된 관광지(오전·오후·야간 순) */
+function dayVisits(d: BoardDay): PlaceV1[] {
+  return VISIT_SLOTS.flatMap((k) => {
+    const c = d.cells[k];
+    const p = c?.v && !c.cont && !SPECIAL.has(c.v) ? byId(c.v) : undefined;
+    return p ? [p] : [];
+  });
+}
+/**
+ * 후보를 그날 마지막 관광으로 더해도 거점 왕복 동선이 하루 시간 창에 들어가는지.
+ * 일정판은 개인 설정(교통수단·기상 시각)을 모르므로 택시·기본 시각으로 보수적으로 계산하고,
+ * 시간표는 같은 이동 함수(legMinutes)에 실제 설정을 넣어 다시 계산한다.
+ * 출국일은 공항 출발 전 거점 복귀(DEPARTURE_RETURN_BY_MIN)까지 포함한다.
+ */
+function dayRouteFits(d: BoardDay, dayIndex: number, totalDays: number, p: PlaceV1, fullDay = false): boolean {
+  const last = dayIndex === totalDays - 1;
+  const start = dayIndex === 0 ? ARRIVAL_READY_MIN : DEFAULT_DAY_START_MIN;
+  const end = last ? DEPARTURE_RETURN_BY_MIN : DAY_END_MIN;
+  const meals = (last ? 1 : 2) * 60; // 점심·저녁 각 60분(출국일은 점심만)
+  const visits = [...dayVisits(d).filter((x) => x.id !== p.id), p];
+  return start + meals + routeMinutes(visits, { fullDay }) <= end;
+}
+/** 기본 설정(07:30 기상, 08:00 조식 45분, 30분 준비) 기준 첫 출발 시각 */
+const DEFAULT_DAY_START_MIN = 9 * 60 + 15;
+
 function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
   const limit = Math.max(0, Math.min(3, days.length - 1));
   if (!limit) return;
@@ -432,6 +460,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     if (count >= limit) break;
     if (admissionFor(p, members) === "blocked") continue;
     if (used.has(p.id)) { count++; continue; }
+    if (!autoAssignable(p)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
@@ -456,6 +485,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
         (k !== "오후" || d.condition === "보통") &&
         (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont)));
       if (!slot) continue;
+      if (!dayRouteFits(d, i, days.length, p, all)) continue;
       c[slot] = { v: p.id, lock: false };
       if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDay = true; }
       cover(p);
@@ -520,7 +550,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
 
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
-      .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) &&
+      .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) &&
+        dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
@@ -631,7 +662,7 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
     // 기존 종일 일정이 두 칸을 차지했더라도 시간대가 맞는 일반 명소로만 보완한다.
     for (const k of wrong) {
       if (k === "오후" && q.perDay === 1 && i > 0 || day.condition === "매우 피곤") continue;
-      const pick = candidates(regionId, k, q, day).find((x) => !x.allDay && !x.e.blockedBy && !used.has(x.p.id));
+      const pick = candidates(regionId, k, q, day).find((x) => !x.allDay && !x.e.blockedBy && !used.has(x.p.id) && autoAssignable(x.p) && dayRouteFits(day, i, fixed.days.length, x.p));
       if (pick) {
         day.cells[k] = { v: pick.p.id, lock: false };
         used.add(pick.p.id);
