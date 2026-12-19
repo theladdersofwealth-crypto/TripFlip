@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { quickRecommend } from "./helpers";
 
 const cacheKey = "tripflip:live-prices:v1";
 const fresh = {
@@ -21,6 +22,7 @@ for (const scenario of ["버튼", "화면 재진입", "마지막 가격 유지",
       return route.fulfill({ headers, json: fresh });
     });
     await page.addInitScript(({ cacheKey, fresh, cached }) => {
+      sessionStorage.setItem("tripflip:guest-tab-active", "1");
       sessionStorage.setItem("tripflip.flow.question-preview", JSON.stringify({
         q: { startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
           children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2,
@@ -49,9 +51,7 @@ for (const scenario of ["버튼", "화면 재진입", "마지막 가격 유지",
     await page.evaluate(() => { Object.assign(window, { summaryTestDocument: true }); });
     if (scenario === "화면 재진입") {
       await page.getByRole("link", { name: "TripFlip 홈" }).click();
-      await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
-      await page.getByRole("button", { name: "트립플립 추천", exact: true }).click();
-      await expect(page).toHaveURL(/\/results\?preview=1$/);
+      await quickRecommend(page);
     } else await retry.click();
     expect(await page.evaluate(() => Object.hasOwn(window, "summaryTestDocument"))).toBe(true);
     await expect.poll(storedFare).toBe(350000);

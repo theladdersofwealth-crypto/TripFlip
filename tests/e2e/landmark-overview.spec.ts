@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준다", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("tripflip.flow.query", JSON.stringify({
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-05-10", endDate: "2027-05-13", adults: 2, children: [], elders: false,
       pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8,
     }));
