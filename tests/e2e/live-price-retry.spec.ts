@@ -2,10 +2,13 @@ import { expect, test } from "@playwright/test";
 import { quickRecommend } from "./helpers";
 
 const cacheKey = "tripflip:live-prices:v1";
+const observedAt = new Date().toISOString();
 const fresh = {
-  v: 2, updatedAt: "2026-11-29T00:40:00Z", windowDays: 14, days: { flight: 1, hotel: 0 },
-  counts: { flightSnapshots: 1, hotelBatches: 0 }, flightMode: "nonstop",
-  flights: { NHA: { "2027-05": [350000, 3] } }, hotels: {},
+  v: 2, updatedAt: observedAt, windowDays: 14, days: { flight: 1, hotel: 1 },
+  counts: { flightSnapshots: 1, hotelBatches: 1 }, flightMode: "nonstop",
+  flights: { NHA: { "2027-05": [350000, 3] } },
+  hotels: { NT: [30,40,50,60,70].map(usd => [usd, 1, String(usd)]) },
+  observed: Object.fromEntries(["NHA|2027-05", ...[30,40,50,60,70].map(usd => "NT|" + usd)].map(k => [k, observedAt])),
 };
 
 for (const scenario of ["버튼", "화면 재진입", "마지막 가격 유지", "출발월 표본 없음"]) {

@@ -161,6 +161,11 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await noHorizontalOverflow(page);
   await expect(page.locator(".rank-card .rank-brief").first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("results-brief.png") });
+  const prices = page.locator(".rank-card details").filter({ hasText: "가격 출처·관측일" }).first();
+  await prices.locator("summary").click();
+  await expect(prices).toContainText("항공 · Travelpayouts");
+  await expect(prices).toContainText("숙소 ·");
+  await expect(prices).toContainText("세금 포함 미확인");
   const recommendedDetail = page.locator(".rank-card").first().getByRole("link", { name: DETAIL });
   const recommendedHref = await recommendedDetail.getAttribute("href");
   expect(recommendedHref).toMatch(/^\/r\/[^?]+$/);
@@ -236,7 +241,13 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("기상 시간", { exact: true }).selectOption("08:30");
   await expect(page.getByLabel("조식 시간", { exact: true })).toBeDisabled();
   await expect(page.locator(".tt")).not.toContainText("조식");
+  await page.getByText("만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정", { exact: true }).click();
+  await page.getByLabel("점심 시간", { exact: true }).fill("11:45");
+  await page.getByLabel("낮잠 종료", { exact: true }).fill("14:45");
+  await expect(page.locator(".tt")).toContainText("11:45");
+  await expect(page.locator(".tt")).toContainText("14:45");
   await page.getByRole("link", { name: "나트랑 일정", exact: true }).click();
+  await expect(page).toHaveURL(/\/r\/NT$/);
   await page.getByRole("button", { name: /^항공 · 실시간 숙소 보기/ }).click();
   await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("link", { name: /^예약 상태 체크하고/ }).click();
@@ -315,6 +326,8 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.locator(".day-card").nth(1).getByRole("link", { name: "시간표", exact: true }).click();
   await expect(page.getByLabel("조식을 먹어요", { exact: true })).not.toBeChecked();
   await expect(page.getByLabel("기상 시간", { exact: true })).toHaveValue("08:30");
+  await expect(page.getByLabel("점심 시간", { exact: true })).toHaveValue("11:45");
+  await expect(page.getByLabel("낮잠 종료", { exact: true })).toHaveValue("14:45");
   await noHorizontalOverflow(page);
   expect(await readAccountPlans()).toEqual(originalPlans);
   expect(await page.evaluate(() => localStorage.getItem("tripflip.flow.plans"))).toBeNull();

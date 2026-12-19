@@ -1,5 +1,6 @@
 // P0 치명 결함 회귀 고정: 이동시간 단일 함수, 객실 가정, 항공 표본 수준.
 import { test } from "node:test";
+import { freshNhaTrang } from "./price-fixture";
 import assert from "node:assert/strict";
 import { ALL_REGIONS, estimateTripCost, scoreRegions, type RegionQuery } from "../src/services/regionScore";
 import { byId, emptyBoard, isAllDay, isSpecial, toDayPlan, type Board } from "../src/services/planner";
@@ -8,7 +9,7 @@ import { DEPARTURE_RETURN_BY_MIN, REGION_CORE_RADIUS_KM, hasCheckedPoint, legMin
 import { distanceFromCenterKm } from "../src/lib/geo";
 import { normalizeParty, roomEstimate, type TravelMember } from "../src/lib/travelParty";
 import { bookingComUrl, hotelSearchUrl, klookStayUrl } from "../src/services/booking";
-import { setLiveSummary, type LiveSummary } from "../src/lib/livePrices";
+import { setLiveSummary } from "../src/lib/livePrices";
 // @ts-expect-error 수집 Worker의 순수 JS 모듈
 import { buildSummary, mergeFlightAgg } from "../workers/collector/src/summary.js";
 import { DEFAULT_PREFS } from "../src/lib/flow";
@@ -137,10 +138,7 @@ test("이전 저장 형식의 roomCount는 그대로 존중한다", () => {
 test("항공: 출발일·체류일 일치 표본을 우선하고, 없으면 월 최저 참고가(하한)로 표시해 예산 탈락에서 뺀다", () => {
   const nt = ALL_REGIONS.find((r) => r.id === "NT")!;
   const q: RegionQuery = { ...base, startDate: "2027-01-07", endDate: "2027-01-10", adults: 2 };
-  const summary = (flightDates?: LiveSummary["flightDates"]): LiveSummary => ({
-    v: 2, flightMode: "nonstop", updatedAt: "2026-12-19T00:00:00Z", windowDays: 14, days: { flight: 1, hotel: 0 }, counts: { flightSnapshots: 1, hotelBatches: 0 },
-    flights: { NHA: { "2027-01": [300000, 1] } }, hotels: {}, ...(flightDates ? { flightDates } : {}),
-  });
+  const summary = freshNhaTrang;
   try {
     setLiveSummary(summary({ NHA: { "2027-01-07/2027-01-10": [520000, 3], "2027-01-07/2027-01-12": [410000, 2] } }));
     const exact = estimateTripCost(nt, q);

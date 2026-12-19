@@ -173,7 +173,7 @@ function HomeInner() {
             <span className="home-dest-name">{r.name}</span>
             <span className="home-dest-sub">{r.country}{h!=null?` · 인천에서 약 ${h}시간`:""}</span>
             <span className="home-dest-foot" aria-hidden="true">
-              <span>일정·실시간 가격 보기</span>
+              <span>일정·예상 경비 보기</span>
               <span>→</span>
             </span>
           </div>

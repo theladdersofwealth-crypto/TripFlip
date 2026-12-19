@@ -106,3 +106,7 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 - Retained nine published pins: Lake Tekapo, Church of the Good Shepherd, Lake Pūkaki, Hahndorf, Seal Bay Conservation Park, Milky Way, Jellyfish Lake, German Channel, and Long Beach. A different valid representative point is not a correction.
 - Held eleven: five still-unresolved sheet rechecks (Softfoot Farm, Moore River Estuary Lookout, Lake Ashi pirate cruise, Batam mangroves, Aurora Village), Tasman Glacier (ice footprint, not an arrival/access point), KB Bridge (carriageway midpoint, not a visitor stop), and four separate-island visits (Papeete Market, Taha’a Coral Garden, Cook’s Bay and Huahine). Papeete Market already has a Bora Bora region catalogue ID, but assigning an ordinary map visit without separating Tahiti and island-transfer logistics is out of scope here.
 - Provenance is stored with the coordinate records. Map data: [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
+
+### 2026-12-19 푸꾸옥
+
+[Wikivoyage contributors, Phu Quoc, revision 5448433](https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Sunworld Cable Car, Sao Beach, Phu Quoc Prison History Museum 지도 표식의 경도·위도 순서를 바꿔 대표점으로 수록했다. 입구와 운영 여부는 미확인이다.

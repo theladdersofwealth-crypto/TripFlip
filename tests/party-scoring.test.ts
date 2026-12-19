@@ -1,3 +1,5 @@
+import { freshNhaTrang } from "./price-fixture";
+import { setLiveSummary } from "../src/lib/livePrices";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PLACES_V1, REGIONS_V1 } from "../src/data/regionsV1";
@@ -75,7 +77,9 @@ test("3박 4일 경비에 숙박 3박과 식비 4일을 구분하고 전체 인�
   assert.equal(cost.estimated, true, "과거 수집 가격도 해당 여행 날짜의 확정 견적이 아니다");
 });
 
-test("전체 예산은 유연한 희망과 상한 필터를 구분한다", () => {
+test("전체 예산은 유연한 희망과 상한 필터를 구분한다", (t) => {
+  setLiveSummary(freshNhaTrang());
+  t.after(() => setLiveSummary(null));
   const soft = scoreRegions(query({ startDate: "2027-01-07", endDate: "2027-01-10", totalBudgetKrw: 1, budgetMode: "flexible" }));
   const nt = soft.find((r) => r.region.id === "NT")!;
   assert.equal(nt.stay.budgetStatus, "over");
