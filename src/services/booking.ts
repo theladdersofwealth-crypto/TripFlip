@@ -82,6 +82,36 @@ export function flightSearchUrl(region: RegionV1, q: RegionQuery) {
   return `https://www.skyscanner.co.kr/transport/flights/icn/${region.airportCode.toLowerCase()}/${ymd(dates.startDate)}/${ymd(dates.endDate)}/?${params}`;
 }
 
+/**
+ * 항공 메인: 부킹닷컴 항공(CJ 딥링크, 주문당 2달러). 2026-12-19 Edge에서 확인한 형식만 쓴다:
+ *   flights.booking.com/flights/ICN.AIRPORT-CXR.AIRPORT/?type=ROUNDTRIP&adults=2&cabinClass=ECONOMY&children=5,8
+ *     &from=ICN.AIRPORT&to=CXR.AIRPORT&depart=2027-01-13&return=2027-01-17&sort=BEST&locale=ko
+ * (CJ로 감싼 링크도 같은 검색 결과·탑승객 4명으로 열림). 자녀 나이를 모르면 children 을 보내지 않는다.
+ */
+export const BOOKING_FLIGHTS_HOME = "https://flights.booking.com/?locale=ko";
+export function bookingFlightUrl(region: RegionV1, q: RegionQuery) {
+  const dates = bookingDates(q.startDate, q.endDate);
+  const to = region.airportCode;
+  if (!/^[a-z]{3}$/i.test(to) || !dates) return cjLink(BOOKING_FLIGHTS_HOME, CJ.booking);
+  const from = "ICN.AIRPORT", dest = `${to.toUpperCase()}.AIRPORT`;
+  const params = new URLSearchParams({ type: "ROUNDTRIP", adults: String(Math.min(9, Math.max(1, q.adults))), cabinClass: "ECONOMY" });
+  const ages = childAgesForBooking(q);
+  if (ages?.length) params.set("children", ages.join(","));
+  params.set("from", from);
+  params.set("to", dest);
+  params.set("depart", dates.startDate);
+  params.set("return", dates.endDate);
+  params.set("sort", "BEST");
+  params.set("locale", "ko");
+  return cjLink(`https://flights.booking.com/flights/${from}-${dest}/?${params}`, CJ.booking);
+}
+/** 나이를 입력하지 않은 자녀가 있어 부킹 항공에 자녀가 전달되지 않는지 */
+export const bookingFlightMissingChildAge = (q: RegionQuery) => q.children.length > 0 && childAgesForBooking(q) == null;
+
+/** 렌터카: 부킹닷컴 한국어 렌터카 첫 화면(CJ 딥링크). 픽업 장소·시간은 부킹에서 직접 고른다. */
+export const BOOKING_CARS_KO = "https://www.booking.com/cars/index.ko.html";
+export const bookingCarsUrl = () => cjLink(BOOKING_CARS_KO, CJ.booking);
+
 /** 아고다 항공 기준: 만 12세 이상 성인, 만 2~11세 아동, 만 2세 미만 유아. */
 export function agodaFlightUrl(region: RegionV1, q: RegionQuery) {
   let adults = 0, children = 0, infants = 0;

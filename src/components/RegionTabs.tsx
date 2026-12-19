@@ -17,7 +17,7 @@ import { currentKrwPerUsd } from "@/lib/livePrices";
 import { track } from "@/lib/analytics";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComAffiliate, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
+import { bookingCarsUrl, bookingComAffiliate, bookingFlightMissingChildAge, bookingFlightUrl, flightAffiliateUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -69,12 +69,9 @@ export function BookTab({
       </div>
       <FlightOverview region={r.region} q={q} flightKrw={s.flightKrw} flightBasis={s.flightBasis} onOpenSheet={() => setOpen("flight")} />
       <div className="stack" style={{ gap: 8 }}>
-        <a className="btn btn-lime btn-lg btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>아고다에서 {dates} 항공권 최저가 보기 <Icon name="link" /></a>
-        {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
-        <div className="grid-2">
-          <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>Aviasales <Icon name="link" /></a>
-          <a className="btn btn-block" href={flightSearchUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...ext}>스카이스캐너 <Icon name="link" /></a>
-        </div>
+        <a className="btn btn-lime btn-lg btn-block" href={bookingFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...(bookingComAffiliate() ? aff : ext)}>부킹닷컴에서 {dates} 항공권 보기 <Icon name="link" /></a>
+        {bookingFlightMissingChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 부킹닷컴에서 탑승객에 추가해 주세요.</p>}
+        <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} {...aff}>Aviasales <Icon name="link" /></a>
       </div>
       {onSaveDirect && <label className="check-row"><input type="checkbox" checked={booked.flight} onChange={(e) => setBooked((v) => ({ ...v, flight: e.target.checked }))} />항공권 예약 완료 (직접 확인)</label>}
     </section>
@@ -89,22 +86,20 @@ export function BookTab({
       </div>}
       <div className="stack" style={{ gap: 8 }}>
         <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다에서 {dates} 숙소 최저가 보기 <Icon name="link" /></a>
-        <div className="grid-2">
-          <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 숙소 <Icon name="link" /></a>
-          <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...(bookingComAffiliate() ? aff : ext)}>부킹 <Icon name="link" /></a>
-        </div>
+        <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 숙소 <Icon name="link" /></a>
       </div>
       <Stay22HotelMap region={r.region} q={q} defaultOpen />
       {onSaveDirect && <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>}
     </section>
-    <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 여행 eSIM">
-      <div className="row"><Icon name="sparkle" size={20} /><b>현지 투어 · 공항 픽업 · 여행 eSIM</b></div>
+    <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM">
+      <div className="row"><Icon name="sparkle" size={20} /><b>현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM</b></div>
       <div className="stack" style={{ gap: 8 }}>
         <div className="grid-2">
           <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>클룩 투어 <Icon name="link" /></a>
           <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>KKday <Icon name="link" /></a>
         </div>
         <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} {...aff}>Welcome Pickups 공항 픽업 <Icon name="link" /></a>
+        <a className="btn btn-block" href={bookingCarsUrl()} data-usage-outbound="outbound" onClick={() => track("car", id)} {...(bookingComAffiliate() ? aff : ext)}>부킹닷컴 렌터카 <Icon name="link" /></a>
         <EsimoaBookingCard country={r.region.country} regionId={id} compact />
       </div>
     </section>
