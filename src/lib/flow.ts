@@ -6,6 +6,7 @@ import { CURRENT_BOARD_REVISION, optimize, repairDaytimeNightVisits, type Board 
 import { normalizeParty } from "@/lib/travelParty";
 import { QUESTIONS, recommendationDefaults, selectedQuestions, questionIndex, defaultLabels, type Question } from "@/lib/questionFlow";
 import { addCalendarDays, calendarDays, travelDateError } from "@/lib/travelDates";
+import { normalizeDestination, withoutSearchFields } from "@/lib/destinationSearch";
 
 export type Transport = "택시·그랩" | "대중교통" | "렌터카" | "도보";
 export const TRANSPORTS: Transport[] = ["택시·그랩", "대중교통", "렌터카", "도보"];
@@ -149,13 +150,20 @@ export function purgeLegacyPhoneStorage() {
   }
 }
 
+/** 저장값의 목적지 직접 선택 값은 형식이 맞을 때만 남긴다(이전 형식에는 없음). */
+const withDestination = (q: RegionQuery): RegionQuery => {
+  const destination = normalizeDestination(q.destination);
+  const rest = withoutSearchFields(q) as RegionQuery;
+  return destination ? { ...rest, destination } : rest;
+};
+
 const queryShape = (q: RegionQuery | null | undefined): q is RegionQuery =>
   !!q && typeof q.startDate === "string" && typeof q.endDate === "string" && Array.isArray(q.children) && Array.isArray(q.subs);
 
 function committedQuery(): RegionQuery | null {
   purgeLegacyPhoneStorage();
   const raw = readFlow<RegionQuery | null>(K.query, null);
-  return queryShape(raw) && !travelDateError(raw) ? normalizeParty({ ...DEFAULT_QUERY, ...raw }) : null;
+  return queryShape(raw) && !travelDateError(raw) ? normalizeParty(withDestination({ ...DEFAULT_QUERY, ...raw })) : null;
 }
 export const loadQuery = (): RegionQuery => committedQuery() ?? normalizeParty(DEFAULT_QUERY);
 export const QUERY_EVENT = "tripflip:query-changed";
@@ -300,7 +308,7 @@ export function saveBoard(regionId: string, b: Board, planId?: string | null) {
   }
   return writeFlow(K.boards, { ...readFlow<Record<string, Board>>(K.boards, {}), [regionId]: b });
 }
-const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)).map((p) => ({ ...p, query: normalizeParty(p.query) })) : []);
+const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)).map((p) => ({ ...p, query: normalizeParty(withDestination(p.query)) })) : []);
 
 // ── 내 여행 저장소 ───────────────────────────────────────────
 // 비회원: tripflip.guest.plans (이 기기에서 비회원으로 만든 것) + 예전 공용 저장소 tripflip.flow.plans(소유자 불분명, 자동 업로드·삭제 안 함)

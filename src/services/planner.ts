@@ -24,6 +24,7 @@ import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
 import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, travelMin } from "@/services/travelTime";
 import { km as kmBetween, regionCenter } from "@/lib/geo";
+import { withoutSearchFields } from "@/lib/destinationSearch";
 
 export { SIGHT_ROUTES, travelMin };
 
@@ -366,7 +367,8 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
 
 // ---------- 일정판 만들기·재최적화 (나트랑앱 smartOptimize 이식) ----------
 export function boardKey(regionId: string, q: RegionQuery) {
-  return `v3|${regionId}|${JSON.stringify(normalizeParty(q))}`;
+  // 검색 전용 값(목적지 직접 선택)은 키에서 뺀다. 넣으면 같은 조건의 기존 저장 일정·고정 칸이 복원되지 않는다.
+  return `v3|${regionId}|${JSON.stringify(normalizeParty(withoutSearchFields(q) as RegionQuery))}`;
 }
 export function emptyBoard(regionId: string, q: RegionQuery): Board {
   const D = tripDays(q.startDate, q.endDate);
