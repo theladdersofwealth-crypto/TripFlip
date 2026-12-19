@@ -159,6 +159,16 @@ export function partyFlags(q: RegionQuery): string[] {
   return out;
 }
 
+/** 나이대만 있는 구형 계획에는 일과를 강제하지 않는다. */
+export function hasYoungChild(q: RegionQuery) {
+  return membersOf(q).some(m => m.age != null && m.age >= 0 && m.age < 5);
+}
+
+/** 공유 링크·구형 저장본의 연령대만으로 만 5세 미만이라고 단정하지 않는다. */
+export function needsYoungChildConfirmation(q: RegionQuery) {
+  return !hasYoungChild(q) && membersOf(q).some(m => m.age == null && (childBandOf(m) === "영아" || childBandOf(m) === "유아"));
+}
+
 /** 취향·동행 점수는 추정이며 이용 제한의 근거로 쓰지 않는다. */
 export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags: string[] } {
   const members = membersOf(q);
@@ -166,6 +176,7 @@ export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags
   const row = PLACE_FIT[p.id];
   const kid = PLACE_ATTRS[p.id]?.[2];
   const kidScore = kid === "상" ? 1 : kid === "중" ? 0.6 : kid === "하" ? 0.2 : null;
+  const young = members.some(m => m.age != null && m.age >= 0 && m.age < 5);
   const fits = members.map((m) => {
     const types = memberCompanions(m);
     const estimates = types.flatMap((c) => {
@@ -180,7 +191,11 @@ export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags
       fit *= 0.6;
       flags.push(`${p.name}: 보행 부담을 줄이려는 구성원에게 장시간 도보·급경사 부담이 있어요`);
     }
-    if (m.stroller) flags.push(`${p.name}: 유모차 접근 가능 여부 미확인`);
+    if (m.stroller) {
+      flags.push(`${p.name}: 유모차 접근 가능 여부 미확인${young ? " · 감점" : ""}`);
+      // 아이 동행 적합도 미확인과 같은 기준을 적용한다.
+      if (young) fit *= 0.8;
+    }
     return fit;
   });
   if (row || members.some((m) => childBandOf(m) && kidScore != null)) flags.push("동행 적합도는 AI 추정이며 실제 입장 제한을 뜻하지 않아요");

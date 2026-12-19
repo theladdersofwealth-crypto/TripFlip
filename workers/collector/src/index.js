@@ -109,14 +109,14 @@ async function rebuildSummary(env, now) {
   for (let i = 0; i < SUMMARY_DAYS; i++) {
     const d = ymd(new Date(now.getTime() - i * 864e5));
     const [a, b] = await Promise.all([getJson(env, `agg/flight-direct/${d}`), getJson(env, `agg/hotel/${d}`)]);
-    if (a) fd.push(a);
-    if (b) hd.push(b);
+    if (a) fd.push({ ...a, observedAt: d });
+    if (b) hd.push({ ...b, observedAt: d });
   }
   if (!fd.length) {
     // 첫 직항 집계 전에는 기존 합계 대신 원본 한 회차를 다시 거른다.
     const key = await env.DATA.get("flight-latest-key");
     const raw = key ? await getJson(env, key) : null;
-    if (raw && now.getTime() - Date.parse(raw.collectedAt) < SUMMARY_DAYS * 864e5) fd.push(mergeFlightAgg(null, raw));
+    if (raw && now.getTime() - Date.parse(raw.collectedAt) < SUMMARY_DAYS * 864e5) fd.push({ ...mergeFlightAgg(null, raw), observedAt: raw.collectedAt });
   }
   const ext = await getJson(env, "hotels-ext");
   const fx = await getJson(env, "fx/latest");

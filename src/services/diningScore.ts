@@ -47,3 +47,9 @@ export function scoreVerifiedDining(places: readonly PlaceV1[], days: number): D
     enough: n >= Math.max(DINING_SCORE.minimum, days),
   };
 }
+
+/** 확인한 가격대만 사용한다. 별 개수로 가격이나 출입 제한을 추정하지 않는다. */
+export function familyDiningPrice(p: PlaceV1) {
+  const record = p.dining?.mapRecord;
+  return record?.status === "confirmed" ? record.priceLevel : null;
+}

@@ -15,6 +15,7 @@ export function roomScenarioNote(s: Stay): string | null {
 /** 예산 확인 필요(check) 사유. 다른 상태면 null */
 export function budgetCheckNote(s: Stay): string | null {
   if (s.budgetStatus !== "check") return null;
+  if (s.budgetChecks.includes("price-age")) return "예산 확인 필요 · 수집 가격의 유효 기간이 지났어요";
   if (s.budgetChecks.includes("room-capacity")) {
     const lo = s.roomScenarios[0], hi = s.roomScenarios.at(-1)!;
     return `예산 확인 필요 · ${lo.rooms}실이면 예산 안, ${hi.rooms}실이면 초과 · 숙소 정원 확인 필요`;
