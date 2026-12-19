@@ -1,4 +1,5 @@
 "use client";
+import { PriceDetails } from "./PriceDetails";
 import { regionBookingHref } from "@/lib/regionRoutes";
 import { budgetCheckNote } from "@/lib/budgetNotes";
 import Link from "next/link";
@@ -32,12 +33,6 @@ function budgetLine(total: number | null, budget: number | null | undefined, tra
   const diff = Math.round(Math.abs(delta) / Math.max(1, travelers) / 10000);
   const amount = diff ? `${diff.toLocaleString()}만원` : "1만원 미만";
   return `1인 기준 ${amount} ${delta > 0 ? "여유" : "초과"}`;
-}
-
-export function priceNote(s?: { flight: string; hotel: string; updatedAt: string | null }) {
-  if (!s || !s.updatedAt || (s.flight !== "live" && s.hotel !== "live")) return "예상 경비는 10/31 수집 가격과 식비 가정으로 계산했어요.";
-  const d = new Date(s.updatedAt);
-  return `예상 경비의 ${s.flight === "live" ? "항공" : ""}${s.flight === "live" && s.hotel === "live" ? "·" : ""}${s.hotel === "live" ? "숙소" : ""} 가격은 최근 2주 수집한 최저가의 평균이에요(${d.getMonth() + 1}/${d.getDate()} 갱신). 실제 예약가는 달라요.`;
 }
 
 /** 비회원에게 실제로 공개하는 순위 수(형님 결정 11/25: 1~3위 공개, 4위부터 가입) */
@@ -136,6 +131,7 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
               </div>
               <span className={`xs ${r.stay.budgetStatus === "over" ? "warn" : r.stay.budgetStatus === "within" ? "ok" : "muted"}`}>{budgetCheckNote(r.stay) ?? budgetLine(r.stay.partyTotalKrw, budget, travelers)}</span>
             </div>}
+            <PriceDetails stay={r.stay} />
             {pendingPrice && budgetCheckNote(r.stay) && <span className="xs muted">{budgetCheckNote(r.stay)}</span>}
             {warnings.length > 0 && <span className="xs warn">⚠ {warnings.join(" · ")}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RegionV1 } from "@/data/regionsV1";
 import { HOTEL_KO } from "@/data/hotelKo";
-import { bestFlightReference, currentKrwPerUsd, liveSummary, STATIC_FLIGHT_COLLECTED_AT } from "@/lib/livePrices";
+import { bestFlightReference, currentKrwPerUsd, flightEvidence, hotelEvidence, priceEvidenceText } from "@/lib/livePrices";
 import { loadFlightSamples } from "@/lib/flightSamples";
 import type { FlightSample } from "@/lib/flightSamples";
 import type { HotelPick } from "@/services/booking";
@@ -28,7 +28,7 @@ const hm = (min: number) => `${Math.floor(min / 60)}시간${min % 60 ? ` ${min %
 /** 추천 숙소 카드의 가격 줄: 최근 평균이 있으면 그 값, 없으면 10/31 가격대 */
 export function pickPrice(h: HotelPick): string {
   const fx = currentKrwPerUsd().rate;
-  if (h.nightUsd != null) return `최근 1박 약 ${man(h.nightUsd * fx)}`;
+  if (h.nightUsd != null) return `표본 1박 약 ${man(h.nightUsd * fx)}`;
   if (h.lo != null && h.hi != null && h.lo > 0 && h.hi >= h.lo) return `1박 ${Math.round(h.lo * fx / 10000)}~${Math.round(h.hi * fx / 10000)}만원(10/31)`;
   return "";
 }
@@ -47,12 +47,12 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
     loadFlightSamples(key, q.startDate, q.endDate).then((r) => alive && setState(r ?? "fail"));
     return () => { alive = false; };
   }, [key, q.startDate, q.endDate]);
-  const updated = source === "live" ? liveSummary()?.updatedAt : info ? STATIC_FLIGHT_COLLECTED_AT : null;
+
   const basis = !info ? `${month}월 직항 왕복 자료를 확인하지 못했어요. 경유 가격은 대신 넣지 않아요.`
     : info.basis === "median" ? `${month}월 직항 자료가 없어, 다른 달의 직항 왕복 최저가 중간값을 참고로 넣었어요.`
     : info.basis === "date" ? `출발일·귀국일이 같은 직항 왕복 표본 ${info.samples}개의 평균 최저가예요.`
     : source === "live" ? `${month}월 직항 왕복 최저가 ${info.samples}개 표본의 ${info.method === "trim10" ? "상하위 10% 절사평균" : "평균"}이에요.`
-    : `${month}월에 출발하는 직항 왕복의 최근 수집본 최저가예요.`;
+    : `${month}월에 출발하는 직항 왕복의 정적 수집본 최저가예요.`;
   const dates = shortSpan(q.startDate, q.endDate);
   return (
     <CenterModal open onClose={onClose} title={`✈️ 인천 ↔ ${region.airportCode.toUpperCase()} 항공`}
@@ -65,7 +65,7 @@ export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV
         <span className="xs muted">{info?.basis === "median" ? "다른 달 참고가 · 예산 미반영" : info?.basis === "date" ? `내 날짜 직항 기준 · 표본 ${info.samples}개` : info ? `월 최저 참고가(하한) · 표본 ${info.samples}개 · 예산 초과 확정에 쓰지 않음` : "출발월 직항 기준"}</span>
         <b>{flightKrw == null ? "직항 가격 미확인" : `1인 직항 왕복 약 ${man(flightKrw)}`}</b>
         <span className="xs">{basis}</span>
-        {info && info.basis !== "date" && <span className="xs muted">특정 날짜·항공사·시간을 골라 계산한 값이 아니라 &lsquo;그 달 최저가&rsquo; 기준이라, 원하는 시간대·항공사를 고르면 더 비쌀 수 있어요.{updated ? ` (${new Date(updated).getMonth() + 1}/${new Date(updated).getDate()} 수집)` : ""}</span>}
+        <span className="xs muted">{priceEvidenceText(flightEvidence(info, source))}</span>
       </div>
       <div className="stack" style={{ gap: 8 }}>
         <b className="small">최근 검색된 {month}월 직항 왕복</b>
@@ -115,10 +115,12 @@ export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; ti
       {info && <span className="xs muted">{name}</span>}
       <dl className="info-grid">
         <dt>평점</dt><dd>{rating != null ? `★ ${rating} / 5 · 후기 ${reviews?.toLocaleString() ?? "미확인"}개 (트립어드바이저)` : "숙소 품질 기준 통과 (세부 평점 미확인)"}</dd>
-        {nightUsd != null && <><dt>최근 1박</dt><dd>약 {man(nightUsd * fx)} (최근 2주 {samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
+        {nightUsd != null && <><dt>표본 1박</dt><dd>약 {man(nightUsd * fx)} ({samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}
         {priced && <><dt>{nightUsd != null ? "10/31 가격대" : "1박 가격대"}</dt><dd>약 {man(lo! * fx)} ~ {man(hi! * fx)}</dd></>}
       </dl>
-      <span className="xs faint">가격은 Xotelo(트립어드바이저 기반) 수집값이고 세금 포함 여부는 미확인이에요. 한글 이름은 영문을 읽는 대로 옮긴 것이라 공식 한글명과 다를 수 있어요.</span>
+      {nightUsd != null && <p className="xs muted">{priceEvidenceText(hotelEvidence(PILOT_TWIN_OF[region.id] ?? region.id, true, 1, false, hotel.key ?? undefined))}</p>}
+      {priced && <p className="xs muted">{priceEvidenceText(hotelEvidence(region.id, false, 1))}</p>}
+      <span className="xs faint">Xotelo는 트립어드바이저 기반 자료예요. 한글 이름은 영문을 읽는 대로 옮긴 것이라 공식 한글명과 다를 수 있어요.</span>
     </CenterModal>
   );
 }

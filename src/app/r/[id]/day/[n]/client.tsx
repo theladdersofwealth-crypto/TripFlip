@@ -6,7 +6,8 @@ import { BackButton } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { DEFAULT_PREFS, TRANSPORTS, loadBoard, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
 import type { DayPrefs, Transport } from "@/lib/flow";
-import { buildTimetable, fmtDate } from "@/services/itineraryV1";
+import { hasYoungChild } from "@/lib/travelParty";
+import { DEFAULT_FAMILY_TIMES, buildTimetable, fmtDate } from "@/services/itineraryV1";
 import { boardKey, emptyBoard, toDayPlan } from "@/services/planner";
 import { scoreRegions } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
@@ -43,7 +44,7 @@ function DayInner() {
   const dayNo = Number(n);
   const day = days[dayNo - 1];
   if (!r || !day) return <p className="muted">일정을 찾을 수 없어요.</p>;
-  const rows = buildTimetable(day, prefs);
+  const rows = buildTimetable(day, prefs, q);
   const suffix = plan ? `?plan=${plan}` : "";
 
   return (
@@ -58,6 +59,18 @@ function DayInner() {
       </div>
 
       <div className="card-soft stack" style={{ marginTop: 12, gap: 10 }}>
+        {hasYoungChild(q) && <details>
+          <summary>만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정</summary>
+          <p className="small">모든 여행일에 적용해요. 식사는 한 시간씩, 외출은 숙소 왕복으로 계산해요.</p>
+          <div className="grid-2">
+            {(["lunch", "napStart", "napEnd", "dinner"] as const).map(key =>
+              <label key={key} className="field">
+                {{ lunch: "점심 시간", dinner: "저녁 시간", napStart: "낮잠 시작", napEnd: "낮잠 종료" }[key]}
+                <input type="time" className="input" value={prefs.familyTimes?.[key] || DEFAULT_FAMILY_TIMES[key]}
+                  onChange={e => update({ familyTimes: { ...prefs.familyTimes, [key]: e.target.value } })} />
+              </label>)}
+          </div>
+        </details>}
         <label className="check-row"><input type="checkbox" checked={prefs.breakfastEnabled !== false} onChange={(e) => update({ breakfastEnabled: e.target.checked })} /> 조식을 먹어요</label>
         <div className="grid-2">
           <label className="field">

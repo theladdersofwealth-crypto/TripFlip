@@ -9,7 +9,7 @@ import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HO
 import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
 import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
-import { bestFlightReference, currentKrwPerUsd, flightSampleLevel, liveHotelPrices, liveSummary, type FlightSampleLevel } from "@/lib/livePrices";
+import { bestFlightReference, currentKrwPerUsd, flightSampleLevel, liveHotelPrices, flightEvidence, hotelEvidence, type FlightSampleLevel } from "@/lib/livePrices";
 import { applyApprovedFacts } from "@/data/approvedCatalog";
 import { applyCheckedPlaceCoordinates } from "@/data/checkedPlaceCoordinates";
 import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
@@ -175,11 +175,11 @@ export interface RegionResult {
      */
     budgetStatus: "unset" | "within" | "over" | "unknown" | "check";
     /** check 사유 */
-    budgetChecks: ("room-capacity" | "flight-lower-bound")[];
+    budgetChecks: ("room-capacity" | "flight-lower-bound" | "price-age")[];
     /** 가장 적은 객실 시나리오·하한 항공가로도 예산을 넘는지(유연 예산 감점용) */
     overAtLowest: boolean;
     /** 항공·숙소·환율이 최근 수집값(live)인지, 앱 정적 자료(static)인지 */
-    priceSource: { flight: "live" | "static"; hotel: "live" | "static"; updatedAt: string | null; fx?: "live" | "static"; fxObservedAt?: string | null };
+    priceSource: { flight: "live" | "static"; hotel: "live" | "static"; flightInfo: ReturnType<typeof flightEvidence>; hotelInfo: ReturnType<typeof hotelEvidence>; fx?: "live" | "static"; fxObservedAt?: string | null };
   };
 }
 
@@ -212,9 +212,8 @@ function validStaticHotelPrices(key: string): number[] | null {
 }
 
 /** 예약 화면과 같은 권역 내 가격 순 3등분 구간. 시설의 실제 서비스 등급을 보증하지 않는다. */
-function hotelPrice(key: string, rawTier: StayTier): number | null {
+function hotelPrice(key: string, rawTier: StayTier, prices: number[] | null): number | null {
   const tier = normalizeStayTier(rawTier);
-  const prices = liveHotelPrices(key) ?? validStaticHotelPrices(key);
   // 실측 목록이 없는 권역은 지역 실지출 주거비용을 반영한 표준형 추정가에 3단계 배수(0.68 / 1.00 / 1.75)를 곱한다
   const base = HOTEL_ESTIMATE_USD[key] ?? (!HOTEL_ESTIMATED.has(key) ? HOTEL_MEDIAN_USD[key] : undefined);
   const byTier = () => base != null ? Math.round(base * TIER_FACTOR[tier]) : null;
@@ -238,17 +237,21 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
   const farePeople = Math.max(1, people - infantExcludedCount);
   const days = tripDays(q.startDate, q.endDate);
   const nights = Math.max(0, days - 1);
-  const hotelNightUsd = hotelPrice(key, q.stay);
+  const recentHotels = liveHotelPrices(key);
+  const prices = recentHotels ?? validStaticHotelPrices(key);
+  const hotelNightUsd = hotelPrice(key, q.stay, prices);
   const level = regionalPriceLevel(region);
   const foodPerDayUsd = level == null ? null : Math.round(FOOD_USD_US * level * 10) / 10;
   const { info: flight, source } = bestFlightReference(key, q.startDate, q.endDate);
   const flightSample = flightSampleLevel(flight);
   const fx = currentKrwPerUsd();
   const flightKrw = flight?.krw ?? null;
+  const staticCount = recentHotels ? 0 : prices?.length ?? 0;
   const priceSource = {
     flight: source,
-    hotel: liveHotelPrices(key) ? "live" as const : "static" as const,
-    updatedAt: liveSummary()?.updatedAt ?? null,
+    hotel: recentHotels ? "live" as const : "static" as const,
+    flightInfo: flightEvidence(flight, source),
+    hotelInfo: hotelEvidence(key, !!recentHotels, staticCount, !recentHotels && !staticCount && hotelNightUsd != null),
     fx: fx.source,
     fxObservedAt: fx.observedAt,
   };
@@ -283,7 +286,12 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
     // 객실 수 미정: 정원이 확인되지 않아 1실/2실 결과가 갈리면 탈락이 아니라 확인 필요로 둔다.
     budgetStatus = "check"; budgetChecks.push("room-capacity");
   } else budgetStatus = "within";
-  const overAtLowest = budget != null && lowest != null && lowest > budget;
+  const expired = priceSource.flightInfo.expired || priceSource.hotelInfo.expired;
+  if (expired && budget != null && lowest != null) {
+    budgetStatus = "check";
+    budgetChecks.push("price-age");
+  }
+  const overAtLowest = !expired && budget != null && lowest != null && lowest > budget;
   // 과거 가격대와 식비 가정의 합계. 수집값이 있어도 해당 날짜의 예약 견적은 아니다.
   return { usd, flightKrw, flightBasis: flight?.basis ?? null, flightSample, partialPerTravelerKrw, totalKrw, partyTotalKrw, tier: null, estimated: true, rooms, roomEstimated, roomScenarios, nights, hotelNightUsd, foodPerDayUsd, infantExcludedCount, budgetStatus, budgetChecks, overAtLowest, priceSource };
 }
@@ -490,6 +498,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
       base.flags.push("예상 경비가 희망 예산을 넘어 적합도를 낮췄어요");
     }
     if (base.stay.budgetStatus === "unknown") base.flags.push("예상 총경비 미확인: 예산 안에 드는지 판단할 수 없어요");
+    if (base.stay.budgetChecks.includes("price-age")) base.flags.push("예산 확인 필요: 가격 관측일 미확인 또는 기간 만료");
     if (base.stay.budgetChecks.includes("room-capacity")) {
       const [lo, hi] = [base.stay.roomScenarios[0], base.stay.roomScenarios.at(-1)!];
       base.flags.push(`예산 확인 필요: 객실 ${lo.rooms}실이면 예산 안, ${hi.rooms}실이면 초과예요. 숙소 정원이 확인되지 않아 탈락시키지 않았어요`);

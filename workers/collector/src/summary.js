@@ -49,11 +49,17 @@ export function mergeHotelAgg(agg, rows) {
   return agg;
 }
 export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLabel = "", fx = null) {
+  // UTC 일별 집계 키에서 마지막 관측일을 보존한다. 요약 생성 시각과 다르다.
+  const observed = {};
+  const mark = (key, date) => {
+    if (date && (!observed[key] || observed[key] < date)) observed[key] = date;
+  };
   const f = {};
   let snapshots = 0;
   for (const a of flightDays) {
     snapshots += a.snapshots;
     for (const [dest, ms] of Object.entries(a.dest)) for (const [month, [sum, n, values]] of Object.entries(ms)) {
+      mark(`${dest}|${month}`, a.observedAt);
       const x = ((f[dest] ??= {})[month] ??= [0, 0, []]);
       x[0] += sum; x[1] += n;
       if (Array.isArray(values) && values.length === n) x[2].push(...values);
@@ -79,6 +85,7 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
   const today = now.toISOString().slice(0, 10);
   const pairSums = {};
   for (const a of flightDays) for (const [dest, ps] of Object.entries(a.dates ?? {})) for (const [pair, [sum, n]] of Object.entries(ps)) {
+    mark(`${dest}|${pair}`, a.observedAt);
     const x = ((pairSums[dest] ??= {})[pair] ??= [0, 0]);
     x[0] += sum; x[1] += n;
   }
@@ -92,6 +99,7 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
   for (const a of hotelDays) {
     batches += a.batches;
     for (const [k, [sum, n]] of Object.entries(a.hotels)) {
+      mark(k, a.observedAt);
       const x = (h[k] ??= [0, 0]);
       x[0] += sum; x[1] += n;
     }
@@ -111,6 +119,10 @@ export function buildSummary(flightDays, hotelDays, now, relaxed = [], relaxedLa
     relaxed, // 숙소 기준을 낮춘 권역 id (앱이 알림)
     relaxedRule: relaxedLabel,
     updatedAt: now.toISOString(),
+    observed: Object.fromEntries(Object.entries(observed).filter(([key]) => {
+      const [dest, period] = key.split("|");
+      return h[key] || flights[dest]?.[period] || flightDates[dest]?.[period];
+    })),
     windowDays: SUMMARY_DAYS,
     days: { flight: flightDays.length, hotel: hotelDays.length },
     source: { flight: "Travelpayouts 인천발 직항 왕복 최저가(최근 48시간 검색 캐시), 도착도시·출발월별 수집 최저가 평균 또는 동일 범위 20표본 이상 10% 절사평균", hotel: "Xotelo 1박 최저가(USD, 체크인 14·30·60일 뒤), 숙소별 평균" },

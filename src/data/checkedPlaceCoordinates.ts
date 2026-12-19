@@ -7,6 +7,10 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-19 · Phu Quoc, Wikivoyage contributors, CC BY-SA 4.0 · map markers (lon,lat → lat,lon)
+  "pq-sao": ["PQ","사오 해변",10.056788,104.036246,"https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433","대표점","5448433"],
+  "pq-prison": ["PQ","푸꾸옥 감옥",10.04329,104.01865,"https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433","대표점","5448433"],
+  "pq-hontom": ["PQ","혼텀 케이블카·선월드",10.02708,104.007335,"https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433","대표점","5448433"],
   "tai-taipei-jinguashi-gold-museum": ["tai-taipei","진과스 황금박물관",25.108349,121.85625,"Q11081514","대표점","2513540411"],
   // 2026-12-17: public-source review.
   "fra-bordeaux-2": ["fra-bordeaux","생테밀리옹",44.8931452,-0.1560662,"https://www.openstreetmap.org/node/26696050","대표점","v33"],

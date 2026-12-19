@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
 import { pendingDiningLast } from "@/data/dining";
+import { PriceDetails } from "./PriceDetails";
 import { FlightSheet, HotelSheet, hotelKo, pickPrice } from "@/components/PriceSheets";
 import { FlightOverview } from "@/components/FlightOverview";
 import { CONCEPTS } from "@/data/regionsV1";
@@ -58,6 +59,7 @@ export function BookTab({
   return <div className="stack" style={{ marginTop: 14 }}>
     <div className="book-summary-strip">
       <div className="between" style={{ alignItems: "baseline", gap: 8 }}>
+        <PriceDetails stay={s} />
         <b className="small">1인 예상 경비 {s.totalKrw == null ? (s.partialPerTravelerKrw != null ? `숙소·식비 약 ${man(s.partialPerTravelerKrw)}` : "미확인") : `약 ${man(s.totalKrw)}`}</b>
         {s.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {man(s.partyTotalKrw)}{s.infantExcludedCount > 0 ? ` (영아 ${s.infantExcludedCount}명 유아 운임 별도)` : ""}</span>}
       </div>

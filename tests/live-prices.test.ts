@@ -23,7 +23,10 @@ test("수집 회차 합계 → 평균가 요약", () => {
   ] } }, routes: {} });
   const day = mergeFlightAgg(mergeFlightAgg(null, snap(200000)), snap(300000));
   const hotel = mergeHotelAgg(mergeHotelAgg(null, [["NT", "k1", "2026-11-24", 40], ["NT", "k2", "2026-11-24", null]]), [["NT", "k1", "2026-12-10", 60]]);
-  const s = buildSummary([day], [hotel], new Date("2026-11-10T00:00:00Z"));
+  const s = buildSummary([{ ...day, observedAt: "2026-11-08" }], [{ ...hotel, observedAt: "2026-11-09" }], new Date("2026-11-10T00:00:00Z"));
+  assert.equal(s.observed["NHA|2027-01"], "2026-11-08");
+  assert.equal(s.observed["NHA|2027-01-07/2027-01-10"], "2026-11-08");
+  assert.equal(s.observed["NT|k1"], "2026-11-09");
   assert.deepEqual(s.flights.NHA["2027-01"], [250000, 2]);
   assert.deepEqual(s.hotels.NT, [[50, 2, "k1"]]);
   assert.equal(s.v, 2);

@@ -16,7 +16,8 @@ const seedPreview = (page: Page, q: object, answered: string[]) => page.addInitS
 for (const width of [390, 1366]) test(`비회원 추천 미리보기: 전체 카드 공개, 상세 예약 링크에 조건 전달, 확정 전 검색 보존 (${width}px)`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   await page.route("https://**/*", r => r.abort());
-  await seedPreview(page, guestSeed, ["when", "who"]);
+  // 객실 미지정 시 성인 두 명 기준 1실부터 계산한다. 여기서는 지정한 2실 전달을 검증한다.
+  await seedPreview(page, { ...guestSeed, roomCount: 2 }, ["when", "who", "rooms"]);
   await page.goto("/results?preview=1");
   await expect(page.getByText("지금까지 고른 조건의 추천 미리보기", { exact: true })).toBeVisible();
   const cards = page.locator(".rank-card");
