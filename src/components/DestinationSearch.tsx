@@ -72,7 +72,12 @@ export function DestinationSearch({ selectedId, onSelect }: { selectedId?: strin
     setCountry(null);
     onSelect(o.entry);
   };
+  useEffect(() => {
+    if (open) document.getElementById(optionId(activeIdx))?.scrollIntoView?.({ block: "nearest" });
+  }, [open, activeIdx]);
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // 한글 조합 확정용 Enter·방향키는 목록 선택으로 처리하지 않는다.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((i) => Math.min(i + 1, allOptions.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
     else if (e.key === "Enter") { if (open && allOptions[activeIdx]) { e.preventDefault(); choose(allOptions[activeIdx]); } }

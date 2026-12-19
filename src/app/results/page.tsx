@@ -102,8 +102,11 @@ export default function ResultsPage() {
     const next = normalizeTravelAreas(selectedAreas.includes(area) ? selectedAreas.filter((a) => a !== area) : [...selectedAreas, area]);
     patchQuery({ preferredAreas: next.length ? next : undefined });
   };
-  const ranked = results.filter((r) => r.status === "ranked").slice(0, 10);
-  const pendingBudget = results.filter((r) => r.status === "예산 확인 필요")
+  // 직접 고른 곳은 위 카드에만 보이고 '다른 곳' 목록에서는 뺀다(중복 방지). 순위 번호는 원래 순위를 유지한다.
+  const directId = direct?.region.id ?? null;
+  const directRank = direct && direct.status === "ranked" ? results.find((r) => r.region.id === direct.region.id && r.status === "ranked" && r.rank > 0)?.rank ?? null : null;
+  const ranked = results.filter((r) => r.status === "ranked" && r.region.id !== directId).slice(0, 10);
+  const pendingBudget = results.filter((r) => r.status === "예산 확인 필요" && r.region.id !== directId)
     .sort((a, b) => (normalizeTravelAreas(q.preferredAreas).length ? 0 : Number(a.overFlight) - Number(b.overFlight)) || b.score - a.score).slice(0, 10);
   const split = wide && (ranked.length > 0 || !!direct) && !previewOnly;
   // 순위 밖 도시(?r=, 직접 고른 곳, 예산 확인 필요 후보)를 골라도 첫 결과로 되돌리지 않는다.
@@ -236,7 +239,7 @@ export default function ResultsPage() {
       {q.destination && !directRegion && <div className="card-soft small" role="status" style={{ marginTop: 10 }}>직접 고른 여행지를 찾을 수 없어 추천 목록만 보여 드려요. 다른 곳으로 바꾸지 않았어요.</div>}
       {direct && <section aria-labelledby="direct-pick-title" style={{ marginTop: 12 }}>
         <h2 id="direct-pick-title" className="bold" style={{ marginBottom: 8 }}>직접 고른 곳</h2>
-        <DirectPickCard r={direct} budget={q.totalBudgetKrw} travelers={members.length} selected={split ? picked === direct.region.id : false} onSelect={split ? () => setSel(direct.region.id) : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
+        <DirectPickCard r={direct} rank={directRank} budget={q.totalBudgetKrw} maxFlightHours={q.maxFlightHours ?? null} travelers={members.length} selected={split ? picked === direct.region.id : false} onSelect={split ? () => setSel(direct.region.id) : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         <a href="#recommend-list" className="btn btn-sm" style={{ marginTop: 8 }}>비슷한 다른 곳 보기</a>
       </section>}
       {direct && <h2 id="recommend-list" tabIndex={-1} className="bold" style={{ margin: "18px 0 8px" }}>추천 목록 · 조건이 비슷한 다른 곳</h2>}

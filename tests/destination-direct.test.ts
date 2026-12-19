@@ -138,3 +138,19 @@ test("총액에 넣을 항공 표본이 없는 권역은 항공 미확인 감점
     assert.ok(r.flags.some((f) => f.startsWith("예상 총경비 미확인")), `${r.region.name}: 총경비 미확인 표시 없음`);
   }
 });
+
+test("지역 필터 밖에서 직접 고른 곳도 비행시간 경고를 받고, 영아 제외 안내가 붙는다", async () => {
+  const { directPickWarnings } = await import("../src/lib/directPick");
+  const q = { ...DEFAULT_QUERY, startDate: "2027-05-07", endDate: "2027-05-11", preferredAreas: ["southeast-asia" as const], maxFlightHours: 1 };
+  const tokyo = scoreRegions(q, { includeOutsideAreas: true }).find((r) => r.region.id === "jap-tokyo")!;
+  assert.ok(!scoreRegions(q).some((r) => r.region.id === "jap-tokyo"), "도쿄는 추천 후보 밖");
+  assert.ok(directPickWarnings(tokyo, null, q.maxFlightHours).some((w) => w.startsWith("희망 비행시간 초과")));
+  const infant = { ...q, preferredAreas: undefined, members: [
+    { id: "a", relationship: "self" as const, age: 35, preferences: [] },
+    { id: "b", relationship: "spouse" as const, age: 34, preferences: [] },
+    { id: "c", relationship: "child" as const, age: 1, preferences: [] },
+  ] };
+  const nt = scoreRegions(infant as never, { includeOutsideAreas: true }).find((r) => r.region.id === "NT")!;
+  assert.equal(nt.stay.infantExcludedCount, 1);
+  assert.ok(directPickWarnings(nt, null, null).some((w) => w.includes("영아 1명")));
+});

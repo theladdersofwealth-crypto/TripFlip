@@ -134,6 +134,31 @@ test("목적지 필드가 없는 예전 저장 계획을 고정 칸까지 그대
   await expect(page.getByText("직접 고른 여행지", { exact: true })).toHaveCount(0);
 });
 
+test("직접 고른 저장 계획을 열면 현재 검색 결과로 가는 '비슷한 다른 곳 보기' 링크를 숨긴다", async ({ page }) => {
+  const auth = { uid: "0123456789abcdef", token: "e2e", nick: "e2e" };
+  const q: RegionQuery = { ...base, destination: { mode: "direct", regionId: "NT" } };
+  const board = emptyBoard("NT", q);
+  const plan: SavedPlan = { id: "direct-nt", regionId: "NT", regionName: "나트랑", query: q, display: 70, booked: { flight: false, hotel: false }, createdAt: "2026-12-19T00:00:00.000Z", schemaVersion: 2, board };
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1") return route.continue();
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (url.pathname === "/me") return route.fulfill({ headers, json: { ok: true, uid: auth.uid, nick: auth.nick } });
+    if (url.pathname === "/plans") return route.fulfill({ headers, json: { ok: true, uid: auth.uid, plans: [plan], saved: [], deleted: [], gone: [], rejected: [] } });
+    return route.abort();
+  });
+  await page.addInitScript(({ auth, plan, other }) => {
+    localStorage.setItem("tripflip:auth", JSON.stringify(auth));
+    localStorage.setItem(`tripflip.acct.${auth.uid}.plans`, JSON.stringify([plan]));
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify(other));
+  }, { auth, plan, other: { ...base, startDate: "2027-06-01", endDate: "2027-06-05" } });
+  await page.goto(`/r/NT?plan=${plan.id}`);
+  await page.locator("details", { hasText: "직접 고른 여행지" }).evaluate((el) => { (el as HTMLDetailsElement).open = true; });
+  await expect(page.getByText(/경고는 참고용이에요/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "비슷한 다른 곳 보기" })).toHaveCount(0);
+});
+
 test("PC 결과에서 순위 밖 도시(?r=)를 열어도 첫 결과로 되돌아가지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await localOnly(page);
@@ -160,4 +185,32 @@ test("공유 링크: 직접 고른 목적지를 담은 링크와 예전 링크 �
   await expect(page.getByText(/공유받은 추천 미리보기예요/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "직접 고른 곳" })).toHaveCount(0);
   await expect(page.locator(".rank-card").first()).toBeVisible();
+});
+
+test("테마를 고치지 않고 모드만 바꾸면 기존 공통 취향(3개)을 그대로 둔다", async ({ page }) => {
+  await localOnly(page);
+  const seeded = { ...base, interests: ["관광", "미식", "쇼핑"] };
+  await page.addInitScript((q) => {
+    localStorage.setItem("tripflip:auth", JSON.stringify({ token: "e2e", nick: "e2e" }));
+    if (!sessionStorage.getItem("tripflip.flow.query")) sessionStorage.setItem("tripflip.flow.query", JSON.stringify(q));
+  }, seeded);
+  await page.goto("/?resume=1");
+  await page.getByRole("dialog").getByRole("button", { name: "질문 닫기" }).click();
+  await pickDestination(page, "도쿄", /^도쿄/);
+  await page.getByRole("dialog", { name: "도쿄 일정 만들기" }).getByRole("button", { name: /도쿄 일정 만들기 →/ }).click();
+  await expect(page).toHaveURL(/\/r\/jap-tokyo$/);
+  expect(await readSessionQuery(page)).toMatchObject({ interests: ["관광", "미식", "쇼핑"], destination: { mode: "direct", regionId: "jap-tokyo" } });
+  // 저장 계획·미리보기가 아닌 일반 문맥에서만 '비슷한 다른 곳 보기'를 보여준다
+  await page.locator("details", { hasText: "직접 고른 여행지" }).evaluate((el) => { (el as HTMLDetailsElement).open = true; });
+  await expect(page.getByRole("link", { name: "비슷한 다른 곳 보기" })).toBeVisible();
+
+  await page.goto("/?resume=1");
+  await page.getByRole("dialog").getByRole("button", { name: "질문 닫기" }).click();
+  await page.getByRole("button", { name: "추천받기", exact: true }).click();
+  await page.getByRole("button", { name: "여행지 추천 받기", exact: true }).click();
+  await quickSheet(page).getByRole("button", { name: /맞춤 여행지 순위 바로 보기/ }).click();
+  await expect(page).toHaveURL(/\/results$/);
+  const q = await readSessionQuery(page);
+  expect(q.interests).toEqual(["관광", "미식", "쇼핑"]);
+  expect(q.destination).toBeUndefined();
 });

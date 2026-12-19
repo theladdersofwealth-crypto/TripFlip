@@ -250,11 +250,11 @@ function BoardInner({ regionId }: { regionId?: string }) {
       </div>
 
       {!embedded && q.destination?.regionId === id && (() => {
-        const warnings = directPickWarnings(r, q.totalBudgetKrw);
+        const warnings = directPickWarnings(r, q.totalBudgetKrw, q.maxFlightHours ?? null);
         return <details className="card-soft small" style={{ marginTop: 10 }} open={warnings.length > 0 && warnings.length <= 2}>
           <summary><b>직접 고른 여행지</b>{warnings.length ? ` · 확인할 점 ${warnings.length}가지` : ""}</summary>
           {warnings.length > 0 && <ul className="reason-list">{warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul>}
-          <p className="xs muted">경고는 참고용이에요. 일정은 그대로 만들 수 있어요. <Link href="/results">비슷한 다른 곳 보기</Link></p>
+          <p className="xs muted">경고는 참고용이에요. 일정은 그대로 만들 수 있어요.{!plan && !preview && <> <Link href="/results">비슷한 다른 곳 보기</Link></>}</p>
         </details>;
       })()}
       {preview && <div className="card-soft stack" style={{ marginTop: 10 }}>

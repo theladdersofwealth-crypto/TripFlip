@@ -134,8 +134,8 @@ function HomeInner() {
   };
   const go=()=>{
     if(error||pending||flying)return;
-    const { main, sub } = resultThemes(q);
-    const nextQ = withRecommendMode(withResultThemes(q, main, sub));
+    // 테마를 이번에 고치지 않았으면 기존 취향(interests)을 그대로 두고 목적지만 뺀다.
+    const nextQ = withRecommendMode(themeEdited ? withResultThemes(q, resultThemes(q).main, resultThemes(q).sub) : q);
     saveQuery(nextQ);
     clearGuestPrompted();
     track("search",undefined,undefined,selectedAreas);
@@ -143,11 +143,11 @@ function HomeInner() {
     startTransition(()=>router.push("/results"));
   };
   const directRegion = mode === "direct" ? resolveRegion(directId) : null;
+  const themeEdited = picked("vibe");
   // 직접 고른 도시는 예산·자료 부족이어도 막지 않는다(경고는 일정 화면에서). 날짜·인원 입력 오류만 확인한다.
   const goDirect=()=>{
     if(!directRegion||error||pending||flying)return;
-    const { main, sub } = resultThemes(q);
-    saveQuery(withDirectDestination(withResultThemes(q, main, sub), directRegion.id));
+    saveQuery(withDirectDestination(themeEdited ? withResultThemes(q, resultThemes(q).main, resultThemes(q).sub) : q, directRegion.id));
     clearGuestPrompted();
     track("search",directRegion.id);
     setFlying(true);
