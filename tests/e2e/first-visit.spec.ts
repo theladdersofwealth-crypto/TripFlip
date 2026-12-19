@@ -54,6 +54,24 @@ test("지난 검색이 있어도 홈에서 시트는 자동으로 안 뜨고, �
   await expect(sheet.getByText("지난 조건", { exact: true })).toHaveCount(0);
 });
 
+test("결과 화면의 '조건 수정'은 지금 조건을 채운 시트를 연다", async ({ page }) => {
+  await page.route("https://**/*", (r) => r.abort());
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.clear(); sessionStorage.clear();
+    sessionStorage.setItem("tripflip:guest-tab-active", "1");
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify({ startDate: "2027-05-10", endDate: "2027-05-14", adults: 4, children: [{ band: "초등", height: null, actualAge: 6 }, { band: "유아", height: null, actualAge: 3 }], elders: false, pet: false, main: "관광", subs: ["휴양"], perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8 }));
+  });
+  await page.goto("/results");
+  await page.getByRole("link", { name: "조건 수정", exact: true }).click();
+  const sheet = quickSheet(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("성인 4명 · 자녀 2명", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("4박 5일", { exact: true }).first()).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "메인 관광", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("테마 카드를 누르면 그 테마가 고른 상태로 시트가 열리고, 여행지 카드는 상세로 바로 간다", async ({ page }) => {
   await page.route("https://**/*", (r) => r.abort());
   await page.goto("/");

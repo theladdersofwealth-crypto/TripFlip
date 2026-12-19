@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { CompanionChooser } from "@/components/CompanionChooser";
@@ -39,6 +39,10 @@ const HOW = [
   { t: "일정·예약", d: "항공·숙소 확인", icon: "plane" },
 ];
 export default function Home() {
+  return <Suspense fallback={null}><HomeInner /></Suspense>;
+}
+function HomeInner() {
+  const resumeParam = useSearchParams().get("resume") === "1";
   const router = useRouter();
   const [q, setQ] = useState<RegionQuery | null>(null);
   const ready = q !== null;
@@ -81,8 +85,9 @@ export default function Home() {
       setAnswered([]);
       setPrefilled([]);
     };
-    const resume = new URLSearchParams(location.search).get("resume")==="1";
-    if(resume) history.replaceState(history.state,"","/");
+    // 링크로 들어오면 이 effect가 주소 갱신보다 먼저 돌 수 있어 location 대신 라우터 값을 본다.
+    const resume = resumeParam;
+    if(resume) router.replace("/", { scroll: false });
     syncHome(resume);
     if(resume)setShow(true);
     const onAuth = () => syncHome(false);

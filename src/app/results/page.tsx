@@ -110,12 +110,12 @@ export default function ResultsPage() {
   return (
     <main className={split ? "container page pc-split" : "container page"} style={split ? undefined : { maxWidth: 560 }}>
       <div className="pc-list">
-      <BackButton href={draftPreview?"/?resume=1":"/"} label="조건 선택" />
+      <BackButton href="/?resume=1" label="조건 선택" />
       <div className="between">
         <h1 tabIndex={-1} id="results-title" style={{ fontSize: 24, fontWeight: 900 }}>추천 여행지</h1>
         <div className="row-wrap" style={{ gap: 6 }}>
           {ranked.length > 0 && !previewOnly && <ShareButton query={q} title={`${days - 1}박 ${days}일 · ${who} · ${coreInterests(q).join("·")} 여행지 추천`} />}
-          <Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
+          <Link href="/?resume=1" className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
         </div>
       </div>
       {priceStatus === "error" && <div className="card-soft small row-wrap" style={{ marginTop: 10 }}>
@@ -225,7 +225,7 @@ export default function ResultsPage() {
         </div>
       )}
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
-      {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href={draftPreview?"/?resume=1":"/"} className="btn btn-sm">조건 다시 선택하기</Link></div>}
+      {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href="/?resume=1" className="btn btn-sm">조건 다시 선택하기</Link></div>}
       <div className="stack">
         <RankCards ranked={ranked} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
         {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
