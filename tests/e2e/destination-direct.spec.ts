@@ -55,7 +55,10 @@ test("직접 고르기 ↔ 추천받기 전환에도 날짜·인원·테마가 �
   // 결과 화면: 직접 고른 카드와 추천 목록이 분리된다
   await page.goto("/results");
   await expect(page.getByRole("heading", { name: "직접 고른 곳" })).toBeVisible();
-  await expect(page.getByRole("article", { name: "직접 고른 여행지 도쿄" })).toBeVisible();
+  const directCard = page.getByRole("article", { name: "직접 고른 여행지 도쿄" });
+  await expect(directCard).toBeVisible();
+  await directCard.getByText("가격 출처·관측일", { exact: true }).click();
+  await expect(directCard.getByText(/^항공 · /)).toBeVisible();
   await expect(page.getByRole("heading", { name: /추천 목록/ })).toBeVisible();
 
   // 조건 수정 → 직접 모드로 이어서 열리고, 추천받기로 바꾸면 같은 조건으로 추천한다

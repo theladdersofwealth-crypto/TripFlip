@@ -13,6 +13,7 @@ const FRESH_MS = 60 * 60 * 1000;
 export interface LiveSummary {
   updatedAt: string;
   windowDays: number;
+  observed?: Record<string, string>;
   days: { flight: number; hotel: number };
   counts: { flightSnapshots: number; hotelBatches: number };
   /** 도착 도시코드 → { "YYYY-MM": [원, 표본수] } */
@@ -79,7 +80,7 @@ export function flightCodes(regionKey: string): { airport: string; city: string 
  * - month: 출발월 최저가(월 최저 참고가). 실제 날짜 요금의 하한 참고값이라 확정 예산 탈락 판정에 쓰지 않는다
  * - median: 다른 달 최저가의 중간값(예산 미반영)
  */
-export interface LiveFlightInfo { krw: number; basis: "date" | "month" | "median"; month: string | null; samples: number; method?: "trim10"; dates?: string }
+export interface LiveFlightInfo { code: string; observedAt?: string | null; krw: number; basis: "date" | "month" | "median"; month: string | null; samples: number; method?: "trim10"; dates?: string }
 type FlightMonths = Record<string, Record<string, readonly (number | string | undefined)[]>>;
 type FlightDates = Record<string, Record<string, readonly (number | undefined)[]>>;
 const validSample = (v: unknown): v is readonly [number, number, ...unknown[]] =>
@@ -89,29 +90,42 @@ function dateInfo(dates: FlightDates | undefined, regionKey: string, startDate?:
   if (!codes || !dates || !startDate || !endDate) return null;
   const key = `${startDate}/${endDate}`;
   // 공항 코드 표본을 도시 코드 표본보다 우선한다.
-  const hit = [dates[codes.airport]?.[key], dates[codes.city]?.[key]].find(validSample);
-  return hit ? { krw: Number(hit[0]), basis: "date", month: startDate.slice(0, 7), samples: Number(hit[1]), dates: key } : null;
+  const code = validSample(dates[codes.airport]?.[key]) ? codes.airport : codes.city;
+  const hit = dates[code]?.[key];
+  return validSample(hit) ? { code, krw: Number(hit[0]), basis: "date", month: startDate.slice(0, 7), samples: Number(hit[1]), dates: key } : null;
 }
 function nonstopInfo(data: FlightMonths, regionKey: string, startDate?: string): LiveFlightInfo | null {
   const codes = flightCodes(regionKey);
   if (!codes) return null;
-  const months = Object.fromEntries(Object.entries({ ...data[codes.airport], ...data[codes.city] }).filter(([, v]) => validSample(v)));
+  const months: Record<string, readonly (number | string | undefined)[]> = {};
+  const used: Record<string, string> = {};
+  for (const code of [codes.city, codes.airport]) {
+    for (const [month, row] of Object.entries(data[code] ?? {})) {
+      if (!validSample(row)) continue;
+      months[month] = row;
+      used[month] = code;
+    }
+  }
   const m = startDate?.slice(0, 7);
-  if (m && months[m]) return { krw: Number(months[m][0]), basis: "month", month: m, samples: Number(months[m][1]), ...(months[m][2] === "trim10" ? { method: "trim10" as const } : {}) };
+  if (m && months[m]) return { code: used[m], krw: Number(months[m][0]), basis: "month", month: m, samples: Number(months[m][1]), ...(months[m][2] === "trim10" ? { method: "trim10" as const } : {}) };
   const vals = Object.values(months).map((v) => Number(v[0]));
-  return vals.length ? { krw: Math.round(median(vals) / 1000) * 1000, basis: "median", month: null, samples: Object.values(months).reduce((s, v) => s + Number(v[1]), 0) } : null;
+  return vals.length ? { code: [...new Set(Object.values(used))].join("/"), krw: Math.round(median(vals) / 1000) * 1000, basis: "median", month: null, samples: Object.values(months).reduce((s, v) => s + Number(v[1]), 0) } : null;
 }
 export function liveFlightInfo(regionKey: string, startDate?: string, endDate?: string): LiveFlightInfo | null {
   // 기존 캐시에는 경유가 섞였을 수 있으므로 숙소만 계속 읽는다.
   if (live?.flightMode !== "nonstop") return null;
-  return dateInfo(live.flightDates, regionKey, startDate, endDate) ?? nonstopInfo(live.flights, regionKey, startDate);
+  const info = dateInfo(live.flightDates, regionKey, startDate, endDate) ?? nonstopInfo(live.flights, regionKey, startDate);
+  if (!info) return null;
+  const period = info.dates ?? info.month;
+  return { ...info, observedAt: period ? live.observed?.[`${info.code}|${period}`] ?? null : null };
 }
 export function liveFlightKrw(regionKey: string, startDate?: string): number | null {
   return liveFlightInfo(regionKey, startDate)?.krw ?? null;
 }
 const staticReference = directFlightReference as { flights: FlightMonths; dates?: FlightDates };
 export function staticFlightInfo(regionKey: string, startDate?: string, endDate?: string): LiveFlightInfo | null {
-  return dateInfo(staticReference.dates, regionKey, startDate, endDate) ?? nonstopInfo(staticReference.flights, regionKey, startDate);
+  const info = dateInfo(staticReference.dates, regionKey, startDate, endDate) ?? nonstopInfo(staticReference.flights, regionKey, startDate);
+  return info ? { ...info, observedAt: STATIC_FLIGHT_COLLECTED_AT } : null;
 }
 /** 날짜 일치 표본 > 같은 출발월(최근 수집 > 정적) > 다른 달 순으로 고른다. */
 export function bestFlightReference(regionKey: string, startDate: string, endDate?: string) {
@@ -229,4 +243,43 @@ export function useLivePrices(): number {
 
 export function retryLivePrices() {
   if (state.status === "error") void loadSummary();
+}
+
+export interface PriceEvidence {
+  source: string;
+  observedAt: string | null;
+  level: string;
+  estimated: boolean;
+  taxIncluded: boolean | null;
+  expired: boolean;
+}
+function evidence(source: string, observedAt: string | null, level: string, estimated: boolean, recent: boolean): PriceEvidence {
+  // 유효 기간은 수집기 집계에만 적용한다. 구형 요약 자체가 오래된 경우도 제외하되,
+  // 갱신일을 개별 관측일로 표시하지 않는다. 정적 자료와 추정치는 기존 예산 참고값이다.
+  const days = live?.windowDays;
+  const age = Date.now() - Date.parse(observedAt ?? live?.updatedAt ?? "");
+  const expired = recent && days != null && days > 0 && age >= days * 864e5;
+  return { source, observedAt, level, estimated, taxIncluded: null, expired };
+}
+export function flightEvidence(info: LiveFlightInfo | null, source: "live" | "static") {
+  const recent = source === "live";
+  const period = info?.dates ?? info?.month;
+  const observedAt = info?.observedAt ?? null;
+  const level = info ? `${info.code} · ${period ?? "다른 달 중간값"} · ${info.basis === "month" ? "월 최저 참고가 · " : ""}표본 ${info.samples}건` : "표본 없음";
+  return { ...evidence("Travelpayouts " + (recent ? "집계" : "정적"), observedAt, level, info?.basis !== "date", recent), code: info?.code ?? null, period };
+}
+export function hotelEvidence(regionKey: string, recent: boolean, count: number, estimated = false, hotelKey?: string) {
+  if (estimated) return evidence("지역 숙박비 추정", null, "실측 표본 없음", true, false);
+  if (!recent) return evidence("Xotelo 정적", count ? "2026-10-31" : null, count ? `1박 가격대 · ${count}곳` : "표본 없음", false, false);
+  const id = PILOT_CODE[regionKey] ?? regionKey;
+  const rows = (live?.hotels[id] ?? []).filter(([usd,,key]) => usd > 0 && (!hotelKey || key === hotelKey));
+  const dates = rows.map(([,,key]) => live?.observed?.[`${id}|${key}`]);
+  // 숙소별 최신 표본 중 가장 이른 날을 유효성 기준으로 쓴다.
+  const date = dates.length && dates.every(Boolean) ? dates.sort()[0] ?? null : null;
+  return evidence(rows.length > 1 ? "Xotelo 집계(숙소별 최신 관측일 중 가장 이른 날)" : "Xotelo 집계", date, `1박 평균 · ${rows.length}곳 · ${rows.reduce((n,row) => n + row[1], 0)}건`, false, true);
+}
+export function priceEvidenceText(p: PriceEvidence) {
+  return [p.source, p.level, p.observedAt ? "관측 " + p.observedAt : "관측일 미확인", p.level === "표본 없음" ? "가격 미확인" : p.estimated ? "추정" : "수집 참고가",
+    p.taxIncluded == null ? "세금 포함 미확인" : p.taxIncluded ? "세금 포함" : "세금 별도",
+    p.expired ? "기간 만료" : ""].filter(Boolean).join(" · ");
 }

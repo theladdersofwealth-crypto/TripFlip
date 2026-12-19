@@ -1,6 +1,8 @@
 // 나트랑 가족 플래너 구조를 전 권역에 옮긴 일정판.
 // 일자별 오전·점심·오후·저녁 칸, 칸마다 후보 점수순, 고정·재최적화.
 // 점수는 실측이 아니라 등급·동행 적합·이동·날씨·컨디션으로 낸 추정값이다.
+import { familyDiningPrice } from "@/services/diningScore";
+import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS, GRADE_SCORE } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/dining";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
@@ -79,11 +81,15 @@ export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p
   (hasCheckedPoint(p) && !SIGHT_ROUTES[p.id] ? isDayTripPlace(p) : p.penalty > 0);
 /** 근교 코스(좌표상 권역 반경 밖) */
 export const isNearbyCourse = (p: PlaceV1) => isDayTripPlace(p);
+function administrativeArea(p: PlaceV1) {
+  // 도시와 같은 이름의 명소와 선박명(USS Stark County)이 있어 이름만으로 제외하지 않는다.
+  return p.tags.some(tag => tag === "행정구역" || tag === "지역명");
+}
 /**
  * 자동 배정 가능한 후보: 좌표가 확인되고, 하루 안 거점 왕복이 가능한 곳.
  * 좌표 미확인·왕복 불가 후보는 수동 선택 목록에만 남긴다.
  */
-export const autoAssignable = (p: PlaceV1) => hasCheckedPoint(p) && roundTripFeasible(p);
+export const autoAssignable = (p: PlaceV1) => !administrativeArea(p) && hasCheckedPoint(p) && roundTripFeasible(p);
 
 /** 예전 4칸 저장본도 읽는다. 추가된 칸은 비어 있는 상태로 시작한다. */
 export function completeBoard(board: Board): Board {
@@ -146,9 +152,13 @@ export function diningDistance(p: PlaceV1, day: Partial<BoardDay>, slot?: SlotKe
 
 function evaluateDining(p: PlaceV1, q: RegionQuery, day: Partial<BoardDay>, slot?: SlotKey): Eval {
   const distance = diningDistance(p, day, slot);
-  // 식당 품질·가족 편의시설 점수는 만들지 않는다. 내부 배치는 거리와 명시한 음식 종류만 사용한다.
+  // 식당 품질·가족 편의시설 점수는 만들지 않는다. 동선 점수와 확인된 가격대는 구분한다.
   const total = distance.km == null ? 25 : Math.max(10, Math.min(95, 85 - distance.km * 5 + (day.mealStyle && day.mealStyle !== "any" && fitsCuisine(p, day.mealStyle) ? 10 : 0)));
-  return { total: Math.round(total), label: distance.km == null ? "위치 확인 필요" : "동선 후보", parts: ["영업시간·가격 확인 필요", ...(q.children.length ? ["아기의자·키즈메뉴 미확인"] : []), ...(q.pet ? ["반려동물 출입 미확인"] : [])] };
+  const young = hasYoungChild(q);
+  const price = young ? familyDiningPrice(p) : null;
+  const notes = young ? [price === "고" ? "고가 · 어린 자녀 동행 후순위" : price ? "가격대 " + price : "가격대 미확인"] : [];
+  // 별도 가중치 없이 고가 식당의 동선 가산을 제외한다. 직접 선택은 허용한다.
+  return { total: price === "고" ? 0 : Math.round(total), label: price === "고" ? "고가 · 직접 선택 가능" : distance.km == null ? "위치 확인 필요" : "동선 후보", parts: [...notes, "영업시간·가격 확인 필요", ...(q.children.length ? ["아기의자·키즈메뉴 미확인"] : []), ...(q.pet ? ["반려동물 출입 미확인"] : [])] };
 }
 export function scoreLabel(t: number) {
   return t >= 85 ? "매우 적합" : t >= 75 ? "적합" : t >= 60 ? "가능" : t >= 45 ? "비추천" : "현재조건 부적합";
@@ -157,6 +167,7 @@ export function evaluate(p: PlaceV1, q: RegionQuery, day: Pick<BoardDay, "condit
   if (isFood(p)) return evaluateDining(p, q, day);
   const fit = personalFit(p, q);
   const parts: string[] = [...fit.flags];
+  if (p.grade != null) parts.push("관광 등급 " + p.grade + " · AI 임시 평가");
   const exp = (p.grade == null ? 0 : GRADE_SCORE[p.grade] / 5) * 30;
   const comp = fit.factor * 25;
   const weight = conceptWeight(p.concepts, q);
@@ -393,7 +404,7 @@ export function landmarkCandidates(regionId: string): PlaceV1[] {
   const ids = curated ?? Object.keys(COURSE_FLAGS).filter((id) => COURSE_FLAGS[id] & COURSE_CORE);
   return ids.flatMap((id) => {
     const p = pool.get(id);
-    return p ? [p] : [];
+    return p && !administrativeArea(p) ? [p] : [];
   });
 }
 
@@ -420,7 +431,7 @@ export function landmarkOverview(regionId: string, board: Board) {
   }));
   return [...ids].flatMap(id => {
     const place = byId(id);
-    if (!place || place.region !== regionId || isFood(place) || place.dining) return [];
+    if (!place || place.region !== regionId || administrativeArea(place) || isFood(place) || place.dining) return [];
     return [{ id, name: LANDMARK_DISPLAY_NAMES[id] ?? place.name, day: days.get(id) ?? null }];
   });
 }
@@ -558,6 +569,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     sightOptions(di, slot, anchors).find((x) => !x.allDay);
+  const young = hasYoungChild(q);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di])
       .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !usedFood.has(x.p.id) && !used.has(x.p.id) &&
@@ -573,7 +585,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         if (a?.lat != null && b.lat != null && a.lon != null && b.lon != null) adj += km(a.lat, a.lon, b.lat, b.lon) <= 3 ? 15 : km(a.lat, a.lon, b.lat, b.lon) <= 8 ? 6 : 0;
         return { ...x, adj, cuisine };
       })
-      .sort((a, b) => b.adj - a.adj)[0];
+      .sort((a, b) => (young ? Number(familyDiningPrice(a.p) === "고") - Number(familyDiningPrice(b.p) === "고") : 0) || b.adj - a.adj)[0];
 
   for (let di = 0; di < days.length; di++) {
     const d = days[di];

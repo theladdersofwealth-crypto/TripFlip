@@ -12,6 +12,7 @@ export type Transport = "택시·그랩" | "대중교통" | "렌터카" | "도�
 export const TRANSPORTS: Transport[] = ["택시·그랩", "대중교통", "렌터카", "도보"];
 
 export interface DayPrefs {
+  familyTimes?: Partial<Record<"lunch" | "dinner" | "napStart" | "napEnd", string>>;
   wake: string; // HH:MM
   breakfast: string; // HH:MM
   breakfastMin: number;

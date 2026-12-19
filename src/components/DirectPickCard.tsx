@@ -2,6 +2,7 @@
 // 직접 고른 여행지 카드. 순위 대신 적합도·날씨·예상 경비(참고가)·경고를 보여 주고, 예산 초과·자료 부족이어도 막지 않는다.
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { PriceDetails } from "@/components/PriceDetails";
 import { roomScenarioNote } from "@/lib/budgetNotes";
 import { directPickWarnings } from "@/lib/directPick";
 export { directPickWarnings };
@@ -29,6 +30,7 @@ export function DirectPickCard({ r, rank, budget, maxFlightHours, travelers, sel
       {r.stay.partyTotalKrw != null && farePeople > 1 && <div><span>{farePeople}인 합계{r.stay.infantExcludedCount > 0 ? ` (영아 ${r.stay.infantExcludedCount}명 별도)` : ""}</span><b>약 {man(r.stay.partyTotalKrw)}</b></div>}
     </div>
     {rooms && <span className="xs muted">{rooms}</span>}
+    <PriceDetails stay={r.stay} />
     {warnings.length > 0 && <ul className="reason-list" aria-label="확인할 점">{warnings.map((w) => <li key={w} className="warn">⚠ {w}</li>)}</ul>}
     <p className="xs muted">경고는 참고용이에요. 직접 고른 곳은 막지 않고 일정을 만들어요.</p>
     {previewOnly || onSelect

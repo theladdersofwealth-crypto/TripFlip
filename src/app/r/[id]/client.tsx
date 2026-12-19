@@ -269,6 +269,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
       {landmarks.length > 0 && <section className="card-soft stack" aria-label="대표 명소" style={{ marginTop: 12, gap: 8 }}>
         <div className="between row-wrap">
           <h2 style={{ fontSize: 16, margin: 0 }}>대표 명소 {landmarks.length}곳</h2>
+          <span className="xs muted">관광 등급은 AI 임시 평가예요.</span>
           <button type="button" className="btn btn-sm" onClick={() => setTab("관광지")}>전체 관광지 보기</button>
         </div>
         {([
@@ -531,6 +532,7 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
           return <ChoiceItem key={p.id} p={p} className={`choice-card ${selected ? "selected" : ""}`}>{(img) => <>
             <button type="button" className="choice-main" disabled={!!e.blockedBy} onClick={() => onPick(p.id, true)}><PlaceThumb p={p} img={img} size={60} /><span className="choice-copy"><b>{p.name}</b>{meal && p.dining?.mapRecord && <span><DiningStatusBadge place={p} /></span>}{p.wikiBoost && <span className="xs" style={{ color: "var(--teal, #0f8b8d)", fontWeight: 700 }}>🔥 위키 조회수 상위</span>}<span className="small muted">{meal ? p.dining?.cuisine ?? (slot === "디저트" ? "카페·디저트" : "식당") : e.label}</span><span className="xs muted">{location}</span></span><span className="choice-select">{selected ? "선택됨" : "선택"}</span></button>
             <details className="choice-detail"><summary>정보·출처</summary><div className="xs muted">
+              {meal && e.parts.filter(part => /가격대|고가/.test(part)).map(part => <p key={part}>{part}</p>)}
               {meal && p.dining?.mapRecord ? <DiningMapDetails place={p} /> : <>
                 {p.dining?.address && <p>{p.dining.address}</p>}
                 <p>{meal ? "영업시간·가격·아기의자·키즈메뉴는 방문 전에 확인해 주세요." : e.parts.join(" · ") || "이동·체류시간과 적합도는 추정이에요."}</p>
