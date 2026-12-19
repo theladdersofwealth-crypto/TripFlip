@@ -108,7 +108,12 @@ export const CJ = {
   publisherId: "8119812", // 형님 CJ 퍼블리셔(계정) 번호 — 링크에는 안 들어감, 기록용
   pid: "101921886", // 홍보 사이트 tripflip.co.kr
   agoda: { domain: "www.tkqlhce.com", linkId: "17095166" } as CjProgram, // Agoda APAC(광고주 7538034) 텍스트 링크, 11/24 형님 CJ 화면
+  // Booking.com APAC(광고주 7854081) 딥링크, 12/19 형님 CJ Deep Link Generator 샘플(TripFlip 101921886)에서 확인
+  booking: { domain: "www.kqzyfj.com", linkId: "17293139" } as CjProgram,
 };
+
+/** CJ 값이 채워진 프로그램인지(제휴 표시 rel="sponsored" 여부를 정할 때 사용) */
+export const cjActive = (prog: CjProgram, pid: string = CJ.pid) => Boolean(pid && prog.domain && prog.linkId);
 
 /**
  * 아고다 항공(한국어). 링크는 숙소에서 이미 쓰는 아고다 CJ 딥링크(17095166)로 감싼다.

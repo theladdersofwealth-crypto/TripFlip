@@ -6,7 +6,7 @@ import { bookingDates, calendarDays } from "@/lib/travelDates";
 import { HOTELS } from "@/data/worldHotels";
 import type { HotelRow } from "@/data/worldHotels";
 import { AGODA_CITY } from "@/data/agodaCities";
-import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl, stay22MapUrl } from "@/services/affiliate";
+import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjActive, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl, stay22MapUrl } from "@/services/affiliate";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { liveHotelEntries } from "@/lib/livePrices";
 import { HOTEL_NAMES } from "@/data/hotelNames";
@@ -101,13 +101,16 @@ export function flightAffiliateUrl(region: RegionV1, q: RegionQuery) {
   return aviasalesSearchUrl({ from: "ICN", to: region.airportCode, startDate: q.startDate, endDate: q.endDate, adults: q.adults, childAges: childAgesForBooking(q), childCount: q.children.length });
 }
 
-/** 부킹닷컴 한국어 검색: 숙소 이름·날짜·인원·객실이 입력된 채로 열린다 */
+/** 부킹닷컴이 CJ 제휴 링크로 열리는지 */
+export const bookingComAffiliate = () => cjActive(CJ.booking);
+
+/** 부킹닷컴 한국어 검색(CJ 딥링크, 값이 없으면 일반 링크): 숙소 이름·날짜·인원·객실이 입력된 채로 열린다 */
 export function bookingComUrl(region: RegionV1, q: RegionQuery, name?: string) {
   const dates = bookingDates(q.startDate, q.endDate);
   const params = new URLSearchParams({ ss: name ?? region.searchName, group_adults: String(Math.max(1, q.adults)), group_children: String(q.children.length), no_rooms: String(roomEstimate(q).rooms), lang: "ko" });
   if (dates) { params.set("checkin", dates.startDate); params.set("checkout", dates.endDate); }
   for (const a of childAgesForBooking(q) ?? []) params.append("age", String(a));
-  return `https://www.booking.com/searchresults.ko.html?${params}`;
+  return cjLink(`https://www.booking.com/searchresults.ko.html?${params}`, CJ.booking);
 }
 
 /**

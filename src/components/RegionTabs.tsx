@@ -17,7 +17,7 @@ import { currentKrwPerUsd } from "@/lib/livePrices";
 import { track } from "@/lib/analytics";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
+import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComAffiliate, bookingComUrl, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -91,7 +91,7 @@ export function BookTab({
         <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>아고다에서 {dates} 숙소 최저가 보기 <Icon name="link" /></a>
         <div className="grid-2">
           <a className="btn btn-block" href={klookStayUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...aff}>클룩 숙소 <Icon name="link" /></a>
-          <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...ext}>부킹 <Icon name="link" /></a>
+          <a className="btn btn-block" href={bookingComUrl(r.region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} {...(bookingComAffiliate() ? aff : ext)}>부킹 <Icon name="link" /></a>
         </div>
       </div>
       <Stay22HotelMap region={r.region} q={q} defaultOpen />

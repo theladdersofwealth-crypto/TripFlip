@@ -57,7 +57,8 @@ test("짧은 일정에선 장거리 여행지가 비행 부담만큼 내려간�
 test("부킹닷컴 링크에 숙소·날짜·인원이 들어간다", async () => {
   const { bookingComUrl } = await import("../src/services/booking");
   const { REGIONS_V1 } = await import("../src/data/regionsV1");
-  const u = new URL(bookingComUrl(REGIONS_V1[0], { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never, "Regent Phu Quoc"));
+  const outer = new URL(bookingComUrl(REGIONS_V1[0], { startDate: "2026-12-10", endDate: "2026-12-14", adults: 2, children: [], elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never, "Regent Phu Quoc"));
+  const u = new URL(outer.searchParams.get("url") ?? outer.toString());
   assert.equal(u.searchParams.get("ss"), "Regent Phu Quoc");
   assert.equal(u.searchParams.get("checkin"), "2026-12-10");
   assert.equal(u.searchParams.get("checkout"), "2026-12-14");

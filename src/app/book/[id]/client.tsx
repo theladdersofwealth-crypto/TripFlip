@@ -18,7 +18,7 @@ import { estimateTripCost, scoreRegions, tripDays } from "@/services/regionScore
 import type { StayTier } from "@/services/regionScore";
 import { FlightSheet, hotelKo, pickPrice } from "@/components/PriceSheets";
 import { FlightOverview } from "@/components/FlightOverview";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComAffiliate, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import { useLivePrices } from "@/lib/livePrices";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
 import { track } from "@/lib/analytics";
@@ -127,7 +127,7 @@ export default function BookPage() {
           <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 숙소 최저가 보기 <Icon name="link" /></a>
           <div className="grid-2">
             <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 숙소 <Icon name="link" /></a>
-            <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
+            <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel={bookingComAffiliate() ? "noopener noreferrer sponsored" : "noopener noreferrer"}>부킹 <Icon name="link" /></a>
           </div>
         </div>
         <Stay22HotelMap region={r.region} q={nextQuery} defaultOpen />
