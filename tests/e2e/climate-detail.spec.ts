@@ -5,7 +5,7 @@ test("신규 여행지 상세에서 최근 5년 기후와 출처를 확인한다
   const origin = new URL(baseURL!).origin;
   await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.addInitScript(() => {
-    localStorage.setItem("tripflip.flow.query", JSON.stringify({
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-01-10", endDate: "2027-01-15", adults: 2, children: [],
       elders: false, pet: false, main: "관광", subs: [], interests: ["관광"],
       perDay: 2, price: "상관없음", stay: "표준형",

@@ -5,7 +5,7 @@ test("예약 화면에서 기기 저장이 실패해도 같은 계획을 JSON으
   await page.route("https://**/*", (route) => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem("tripflip:auth", JSON.stringify({ uid: "0123456789abcdef", token: "e2e", nick: "e2e" }));
-    localStorage.setItem("tripflip.flow.query", JSON.stringify({
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-05-13", endDate: "2027-05-17", adults: 2,
       children: [], elders: false, pet: false, main: "관광", subs: [],
       perDay: 2, price: "상관없음", stay: "표준형",
