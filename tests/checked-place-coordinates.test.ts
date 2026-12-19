@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 46);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 48);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -365,4 +365,18 @@ test("December 18 reviewed pins preserve identity and only replace the exact leg
   assert.equal(applyCheckedPlaceCoordinates(newer), newer);
   assert.ok(byId("cub-havana-5"));
   assert.ok(byId("can-victoria-tc1"));
+});
+
+
+test("December 19 Oceania review preserves identities and uses the official Hooker Valley access point", () => {
+  for (const id of ["new-tekapo-7","new-wanaka-1","new-wanaka-2","new-wanaka-3","new-wanaka-5","aus-adelaide-6","fre-borabora-3","new-wanaka-hook","aus-adelaide-victoria-square","aus-adelaide-8"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+  }
+  assert.deepEqual(CHECKED_PLACE_COORDINATES["new-tekapo-7"].slice(4), ["https://www.openstreetmap.org/way/1018710655", "입구", "v6"]);
+  assert.deepEqual([byId("new-tekapo-2")?.lat, byId("new-tekapo-2")?.lon], [-44.005, 170.4775]);
+  assert.equal(byId("fre-borabora-tc1")?.lat, undefined);
+  assert.equal(byId("new-tekapo-11")?.lat, undefined);
 });
