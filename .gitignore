@@ -11,3 +11,6 @@ __pycache__/
 
 .wrangler/
 .dev.vars
+
+# 빌드 때 생성하는 목적지 검색 색인(npm run search:index)
+/public/search/

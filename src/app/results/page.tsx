@@ -21,6 +21,8 @@ import { scoreRegions, tripDays } from "@/services/regionScore";
 import { normalizeTravelAreas, TRAVEL_AREAS, type TravelArea } from "@/data/travelAreas";
 import { retryLivePrices, useLivePriceStatus } from "@/lib/livePrices";
 import { useTripStore } from "@/store/TripStore";
+import { DirectPickCard } from "@/components/DirectPickCard";
+import { directRegionOf, resolveRegion } from "@/lib/resolveRegion";
 
 export default function ResultsPage() {
   const router = useRouter();
@@ -59,6 +61,12 @@ export default function ResultsPage() {
   const defaults = shared?.q && !shared.applied ? [] : draftPreview ? home?.snapshot?.defaults ?? [] : q ? confirmedDefaultLabels(q) : [];
   const { version: priceVersion, status: priceStatus } = useLivePriceStatus();
   const results = useMemo(() => (q ? scoreRegions(q) : []), [q, priceVersion]);
+  // 직접 고른 여행지: 추천 순위·지역 필터와 무관하게 따로 계산해 맨 위 카드로 보여 준다(순위 대체 아님).
+  const directRegion = directRegionOf(q);
+  const direct = useMemo(() => {
+    if (!q || !directRegion) return null;
+    return results.find((r) => r.region.id === directRegion.id) ?? scoreRegions(q, { includeOutsideAreas: true }).find((r) => r.region.id === directRegion.id) ?? null;
+  }, [q, directRegion, results]);
   // PC(넓은 화면): 왼쪽 추천 순위 + 오른쪽 권역 상세(예약·일정·관광지·음식점). 첫 화면 미리보기에서 고른 권역(?r=)부터 연다
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
@@ -94,11 +102,15 @@ export default function ResultsPage() {
     const next = normalizeTravelAreas(selectedAreas.includes(area) ? selectedAreas.filter((a) => a !== area) : [...selectedAreas, area]);
     patchQuery({ preferredAreas: next.length ? next : undefined });
   };
-  const ranked = results.filter((r) => r.status === "ranked").slice(0, 10);
-  const pendingBudget = results.filter((r) => r.status === "예산 확인 필요")
+  // 직접 고른 곳은 위 카드에만 보이고 '다른 곳' 목록에서는 뺀다(중복 방지). 순위 번호는 원래 순위를 유지한다.
+  const directId = direct?.region.id ?? null;
+  const directRank = direct && direct.status === "ranked" ? results.find((r) => r.region.id === direct.region.id && r.status === "ranked" && r.rank > 0)?.rank ?? null : null;
+  const ranked = results.filter((r) => r.status === "ranked" && r.region.id !== directId).slice(0, 10);
+  const pendingBudget = results.filter((r) => r.status === "예산 확인 필요" && r.region.id !== directId)
     .sort((a, b) => (normalizeTravelAreas(q.preferredAreas).length ? 0 : Number(a.overFlight) - Number(b.overFlight)) || b.score - a.score).slice(0, 10);
-  const split = wide && ranked.length > 0 && !previewOnly;
-  const picked = ranked.some((r) => r.region.id === sel) ? sel! : ranked[0]?.region.id ?? null;
+  const split = wide && (ranked.length > 0 || !!direct) && !previewOnly;
+  // 순위 밖 도시(?r=, 직접 고른 곳, 예산 확인 필요 후보)를 골라도 첫 결과로 되돌리지 않는다.
+  const picked = resolveRegion(sel)?.id ?? direct?.region.id ?? ranked[0]?.region.id ?? null;
   const open = (id: string) => {
     if (sharedPreview) { showToast("자세히 보려면 먼저 '이 조건 사용'을 눌러 주세요."); return; }
     router.push(regionBookingHref(id, draftPreview));
@@ -112,7 +124,7 @@ export default function ResultsPage() {
       <div className="pc-list">
       <BackButton href="/?resume=1" label="조건 선택" />
       <div className="between">
-        <h1 tabIndex={-1} id="results-title" style={{ fontSize: 24, fontWeight: 900 }}>추천 여행지</h1>
+        <h1 tabIndex={-1} id="results-title" style={{ fontSize: 24, fontWeight: 900 }}>{direct ? "직접 고른 여행지" : "추천 여행지"}</h1>
         <div className="row-wrap" style={{ gap: 6 }}>
           {ranked.length > 0 && !previewOnly && <ShareButton query={q} title={`${days - 1}박 ${days}일 · ${who} · ${coreInterests(q).join("·")} 여행지 추천`} />}
           <Link href="/?resume=1" className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
@@ -224,6 +236,13 @@ export default function ResultsPage() {
           {q.totalBudgetKrw != null && <span className="chip">1인 {budgetManwon(perTravelerKrw(q.totalBudgetKrw, members.length))}만원</span>}
         </div>
       )}
+      {q.destination && !directRegion && <div className="card-soft small" role="status" style={{ marginTop: 10 }}>직접 고른 여행지를 찾을 수 없어 추천 목록만 보여 드려요. 다른 곳으로 바꾸지 않았어요.</div>}
+      {direct && <section aria-labelledby="direct-pick-title" style={{ marginTop: 12 }}>
+        <h2 id="direct-pick-title" className="bold" style={{ marginBottom: 8 }}>직접 고른 곳</h2>
+        <DirectPickCard r={direct} rank={directRank} budget={q.totalBudgetKrw} maxFlightHours={q.maxFlightHours ?? null} travelers={members.length} selected={split ? picked === direct.region.id : false} onSelect={split ? () => setSel(direct.region.id) : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
+        <a href="#recommend-list" className="btn btn-sm" style={{ marginTop: 8 }}>비슷한 다른 곳 보기</a>
+      </section>}
+      {direct && <h2 id="recommend-list" tabIndex={-1} className="bold" style={{ margin: "18px 0 8px" }}>추천 목록 · 조건이 비슷한 다른 곳</h2>}
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
       {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href="/?resume=1" className="btn btn-sm">조건 다시 선택하기</Link></div>}
       <div className="stack">
@@ -233,7 +252,7 @@ export default function ResultsPage() {
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
         <h2 className="bold">예산 확인 필요 · {pendingBudget.length}곳</h2>
         <p className="small muted">출발월 직항 기준가 등 경비 자료가 부족하거나, 객실 정원 미확인(1실/2실에 따라 결과가 갈림)·항공 월 최저 참고가(하한)처럼 근거가 약해 예산 안에 드는지 확정하지 않았어요. 카드에서 사유를 확인하고 여행지를 둘러볼 수 있어요.</p>
-        <RankCards ranked={pendingBudget} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={members.length} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} pendingPrice />
+        <RankCards ranked={pendingBudget} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={members.length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} pendingPrice />
       </section>}
       {!member && ranked.length > 0 && (
         <div className="card-soft between" style={{ marginTop: 14 }}>
