@@ -269,12 +269,14 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("숙소 수준", { exact: true }).selectOption("고급형");
   await page.getByLabel("항공 선호", { exact: true }).selectOption("lowcost");
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
-  const flight = new URL(await page.getByRole("link", { name: "스카이스캐너", exact: true }).getAttribute("href") ?? "");
+  const flightCj = new URL(await page.locator('a[data-usage-outbound="flight"]').filter({ hasText: /^부킹닷컴에서/ }).getAttribute("href") ?? "");
+  expect(flightCj.hostname).toBe("www.kqzyfj.com"); // CJ 딥링크로 감싼 부킹닷컴 항공
+  const flight = new URL(flightCj.searchParams.get("url") ?? "");
   const cj = new URL(await page.locator('a[data-usage-outbound="hotel"]').filter({ hasText: /^아고다/ }).getAttribute("href") ?? "");
   expect(cj.hostname).toBe("www.tkqlhce.com"); // CJ 딥링크로 감싼 아고다
   const hotel = new URL(cj.searchParams.get("url") ?? "");
-  expect(flight.searchParams.get("adultsv2")).toBe("4");
-  expect(flight.searchParams.get("childrenv2")).toBe("1|8");
+  expect(flight.searchParams.get("adults")).toBe("4");
+  expect(flight.searchParams.get("children")).toBe("1,8");
   expect(hotel.searchParams.get("rooms")).toBe("2");
   expect(hotel.searchParams.get("adults")).toBe("4");
   expect(hotel.searchParams.get("childages")).toBe("1,8");
