@@ -436,7 +436,7 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "arm-yerevan-3": ["arm-yerevan","가르니 신전",40.111944,44.728889,"Q684072"],
   "arm-yerevan-4": ["arm-yerevan","게하르트 수도원",40.140468,44.818594,"Q499285"],
   "aus-adelaide-1": ["aus-adelaide","애들레이드 센트럴 마켓",-34.929694,138.598,"Q4681685"],
-  "aus-adelaide-8": ["aus-adelaide","맥라렌 베일 다렌버그 큐브",-35.199167,138.554167,"Q65044250"],
+  "aus-adelaide-8": ["aus-adelaide","맥라렌 베일 다렌버그 큐브",-35.1970953,138.55164,"https://www.openstreetmap.org/node/9969395917","장소","v4"],
   "aus-hobart-11": ["aus-hobart","리치먼드 다리",-42.733611,147.439439,"Q1079373"],
   "aus-hobart-6": ["aus-hobart","프레이시넷 국립공원",-42.05,148.283331,"Q930677"],
   "aus-hobart-7": ["aus-hobart","크레이들 마운틴",-41.684722,145.951389,"Q1138451"],
@@ -728,6 +728,16 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "cub-havana-cathedral": ["cub-havana","아바나 대성당",23.141318,-82.35183,"https://www.openstreetmap.org/way/23870813","장소","v14"],
   "cub-havana-plaza-de-armas": ["cub-havana","아르마스 광장",23.140209,-82.349565,"https://www.openstreetmap.org/way/291229411","대표점","v10"],
   "cub-havana-plaza-vieja": ["cub-havana","비에하 광장",23.136075,-82.350025,"https://www.openstreetmap.org/way/34966687","대표점","v25"],
+  // December 19: Oceania identity and visitor access audit.
+  "new-tekapo-7": ["new-tekapo","후커 밸리 트랙",-43.7196793,170.0930687,"https://www.openstreetmap.org/way/1018710655","입구","v6"],
+  "new-wanaka-1": ["new-wanaka","와나카 나무",-44.6983546,169.1175644,"https://www.openstreetmap.org/node/4396809376","장소","v6"],
+  "new-wanaka-2": ["new-wanaka","로이스 피크",-44.6939981,169.0487295,"https://www.openstreetmap.org/node/10263107237","대표점","v3"],
+  "new-wanaka-3": ["new-wanaka","퍼즐링 월드",-44.6974697,169.1615569,"https://www.openstreetmap.org/way/236803828","장소","v6"],
+  "new-wanaka-5": ["new-wanaka","라벤더 농장",-44.7031132,169.1864056,"https://www.openstreetmap.org/way/758469616","장소","v6"],
+  "aus-adelaide-6": ["aus-adelaide","클리랜드 야생공원",-34.9662553,138.6945231,"https://www.openstreetmap.org/way/278406057","장소","v9"],
+  "fre-borabora-3": ["fre-borabora","오테마누 산",-16.5016121,-151.7332685,"https://www.openstreetmap.org/node/1119263762","대표점","v4"],
+  "new-wanaka-hook": ["new-wanaka","훅 와나카",-44.6933191,169.1807008,"https://www.openstreetmap.org/way/1388787578","대표점","v2"],
+  "aus-adelaide-victoria-square": ["aus-adelaide","빅토리아 스퀘어",-34.9289493,138.5999227,"https://www.openstreetmap.org/way/1336429555","대표점","v4"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -795,4 +805,6 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"cub-havana-cathedral","region":"cub-havana","name":"아바나 대성당","en":"Cathedral of Havana","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"cub-havana-plaza-de-armas","region":"cub-havana","name":"아르마스 광장","en":"Plaza de Armas","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"cub-havana-plaza-vieja","region":"cub-havana","name":"비에하 광장","en":"Plaza Vieja","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"new-wanaka-hook","region":"new-wanaka","name":"훅 와나카","en":"Hook Wānaka","concepts":["관광","액티비티"],"tags":["체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"낚시 체험장 부지 대표점. 입구나 식당 건물은 아니에요."},
+  {"id":"aus-adelaide-victoria-square","region":"aus-adelaide","name":"빅토리아 스퀘어","en":"Victoria Square / Tarntanyangga","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
 ];

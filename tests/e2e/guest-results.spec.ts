@@ -1,48 +1,28 @@
 import { expect, test } from "@playwright/test";
+import { quickRecommend } from "./helpers";
 
-// 비회원: 1~3위는 실제로 보이고, 4위부터는 흐린 가짜 카드(실제 여행지 이름은 화면에 없음) + 가입 안내. 회원: 전체가 선명하게.
-test("비회원은 1~3위만 보이고 4위부터 흐리며, 로그인하면 전체가 선명하게 보인다", async ({ page }) => {
+// 12/5 로그인 벽 제거(4695de3): 비회원도 전체 추천을 선명하게 보고, 저장을 위한 로그인 안내만 하단에 보인다.
+test("비회원도 전체 추천이 선명하게 보이고, 로그인 안내는 저장용으로만 보인다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
-  await page.getByRole("button", { name: "구성원 설정", exact: true }).click();
-  await page.getByRole("button", { name: "설정 완료", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  for (const d of ["2027-05-10", "2027-05-15"]) {
-    const day = page.getByRole("button", { name: d, exact: true });
-    for (let i = 0; i < 24 && !(await day.isVisible()); i++) await page.getByRole("button", { name: "다음 달", exact: true }).click();
-    await day.click();
-  }
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(page.getByRole("group", { name: "가고 싶은 지역 선택" }).getByRole("button", { name: "상관없음", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "트립플립 추천", exact: true }).click();
-  await expect(page).toHaveURL(/\/results\?preview=1$/);
-  await expect(page.getByRole("dialog", { name: "가입 안내" })).toBeVisible();
-  await expect(page.getByText(/가입하면 4위부터 나머지 추천/)).toBeVisible();
-  // 가입 안내 항목이 실제 소셜 로그인과 같다
-  await expect(page.getByRole("dialog", { name: "가입 안내" })).toContainText("구글·카카오·네이버");
-  const open = page.locator(".rank-card:not(.guest-blur .rank-card)");
-  await expect(open).toHaveCount(3);
-  await expect(open.locator(".rank-pill")).toHaveText([/^🏆 1위 추천/, /^2위 추천/, /^3위 추천/]);
-  for (const name of await open.locator(".rank-hero-name").allTextContents()) expect(name).not.toContain("○");
-  await expect(open.locator(".rank-brief b").first()).toContainText(/1인 예상 경비 (약 [\d,]+만원|미확인)/);
-  // 4위부터: 가짜 카드만, 실제 이름은 DOM에 없다
-  const hidden = page.locator(".guest-blur .rank-card");
-  await expect(hidden.first().locator(".rank-pill")).toHaveText("4위 추천");
-  await expect(hidden.locator(".rank-hero-name")).toHaveText(Array(await hidden.count()).fill("○○○○"));
-  const openNames = await open.locator(".rank-hero-name").allTextContents();
-  await expect(page.getByText("날짜별 일정 보기")).toHaveCount(0);
-  if (process.env.SHOT_DIR) await page.waitForTimeout(1500);
+  await quickRecommend(page, { dates: ["2027-05-10", "2027-05-15"] });
+  await expect(page.getByRole("dialog", { name: "가입 안내" })).toHaveCount(0);
+  await expect(page.locator(".guest-blur")).toHaveCount(0);
+  const cards = page.locator(".rank-card");
+  await expect.poll(() => cards.count()).toBeGreaterThan(3);
+  await expect(cards.locator(".rank-pill").first()).toHaveText(/^🏆 1위 추천/);
+  await expect(cards.locator(".rank-pill").nth(3)).toHaveText(/^4위 추천/);
+  await expect(page.getByText("○○○○")).toHaveCount(0);
+  await expect(cards.first().locator(".rank-brief b")).toContainText(/1인 (예상 경비 (약 [\d,]+만원|미확인)|숙소·식비 약 [\d,]+만원)/);
+  const nudge = page.getByText("내 여행으로 저장하고 다른 기기에서도 이어보기", { exact: true });
+  await expect(nudge).toBeVisible();
+  const firstName = await cards.first().locator(".rank-hero-name").innerText();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/1-비회원.png`, fullPage: true });
 
-  // 로그인 상태가 되면 같은 결과가 선명하게
+  // 로그인 상태가 되면 같은 결과에서 로그인 안내만 사라진다
   await page.evaluate(() => {
     localStorage.setItem("tripflip:auth", JSON.stringify({ uid: "test", nick: "테스트", token: "t" }));
     window.dispatchEvent(new Event("tripflip:auth"));
   });
-  await expect(page.getByRole("dialog", { name: "가입 안내" })).toHaveCount(0);
-  await expect(page.locator(".rank-hero-name").first()).toHaveText(openNames[0]);
-  await expect(page.getByText("○○○○")).toHaveCount(0);
-  expect(await page.locator(".rank-card").count()).toBeGreaterThan(3);
-  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/2-회원.png` });
+  await expect(nudge).toHaveCount(0);
+  await expect(cards.first().locator(".rank-hero-name")).toHaveText(firstName);
 });

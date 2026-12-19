@@ -158,3 +158,43 @@ test("Stay22 실시간 숙소 지도 위젯 URL은 AID(tripflip)와 날짜·인�
   assert.equal(osUrl.searchParams.get("checkin"), "2027-02-10");
   assert.equal(osUrl.searchParams.get("checkout"), "2027-02-14");
 });
+
+test("부킹닷컴 CJ 링크: 값이 비면 일반 링크, 채워지면 click 주소로 감싼다", async () => {
+  const { cjActive } = await import("../src/services/affiliate");
+  const { bookingComAffiliate } = await import("../src/services/booking");
+  const u = "https://www.booking.com/searchresults.ko.html?ss=Nha%20Trang";
+  assert.equal(bookingComAffiliate(), cjActive(CJ.booking));
+  if (!cjActive(CJ.booking)) assert.equal(cjLink(u, CJ.booking), u);
+  else {
+    const w = new URL(cjLink(u, CJ.booking));
+    assert.equal(w.hostname, CJ.booking.domain);
+    assert.ok(w.pathname.endsWith(`-${CJ.booking.linkId}`));
+    assert.equal(w.searchParams.get("url"), u);
+  }
+});
+
+test("부킹닷컴 CJ 링크는 12/19 CJ 샘플과 같은 주소를 만든다", () => {
+  const sample = "https://www.kqzyfj.com/click-101921886-17293139?url=https%3A%2F%2Fwww.booking.com%2Fsearchresults.ko.html%3Fss%3DNha%2520Trang";
+  assert.equal(cjLink("https://www.booking.com/searchresults.ko.html?ss=Nha%20Trang", CJ.booking), sample);
+});
+
+test("부킹닷컴 항공 링크: 12/19 확인 형식으로 날짜·인원·자녀 나이를 담고 CJ로 감싼다", async () => {
+  const { bookingFlightUrl, bookingFlightMissingChildAge, bookingCarsUrl, BOOKING_CARS_KO } = await import("../src/services/booking");
+  const { REGIONS_V1 } = await import("../src/data/regionsV1");
+  const region = { ...REGIONS_V1[0], airportCode: "cxr" };
+  const base = { startDate: "2027-01-13", endDate: "2027-01-17", elders: false, pet: false, main: "휴양", subs: [], perDay: 2, price: "상관없음", stay: "표준형" };
+  const q = { ...base, adults: 2, children: [], members: [
+    { id: "a", relationship: "self", age: 40, preferences: [] }, { id: "b", relationship: "spouse", age: 38, preferences: [] },
+    { id: "c", relationship: "child", age: 5, preferences: [] }, { id: "d", relationship: "child", age: 8, preferences: [] },
+  ] } as never;
+  const outer = new URL(bookingFlightUrl(region as never, q));
+  assert.equal(outer.hostname, CJ.booking.domain);
+  const inner = new URL(outer.searchParams.get("url")!);
+  assert.equal(inner.origin + inner.pathname, "https://flights.booking.com/flights/ICN.AIRPORT-CXR.AIRPORT/");
+  assert.equal(inner.searchParams.get("type"), "ROUNDTRIP");
+  assert.equal(inner.searchParams.get("depart"), "2027-01-13");
+  assert.equal(inner.searchParams.get("return"), "2027-01-17");
+  assert.equal(inner.searchParams.get("locale"), "ko");
+  assert.equal(bookingFlightMissingChildAge({ ...base, adults: 2, children: [] } as never), false);
+  assert.equal(new URL(bookingCarsUrl()).searchParams.get("url"), BOOKING_CARS_KO);
+});

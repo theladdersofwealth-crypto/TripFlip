@@ -11,7 +11,7 @@ test("두 예약 화면에서 목적지별 이심모아 제휴 링크를 노출�
   });
   await page.addInitScript(() => {
     localStorage.setItem("tripflip:auth", JSON.stringify({ uid: "0123456789abcdef", token: "fixture", nick: "QA" }));
-    localStorage.setItem("tripflip.flow.query", JSON.stringify({
+    sessionStorage.setItem("tripflip.flow.query", JSON.stringify({
       startDate: "2027-01-13", endDate: "2027-01-19", adults: 2, children: [], elders: false, pet: false,
       main: "관광", subs: [], interests: ["관광"], perDay: 2, price: "상관없음", stay: "표준형",
     }));
@@ -19,15 +19,16 @@ test("두 예약 화면에서 목적지별 이심모아 제휴 링크를 노출�
   for (const path of ["/r/NT", "/book/NT"]) {
     await page.goto(path);
     if (path.startsWith("/r/")) await page.getByRole("tab", { name: "예약", exact: true }).click();
-    const card = page.getByRole("region", { name: "여행 eSIM", exact: true });
+    // 12/5 개편(4695de3) 이후 eSIM은 투어·픽업·렌터카와 함께 한 카드 안의 버튼으로 노출한다.
+    const card = page.getByRole("region", { name: "현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM", exact: true });
     const button = card.getByRole("link", { name: "베트남 eSIM 요금제 보기" });
     await expect(button).toHaveAttribute("href", `https://www.esimoa.com/ko/plans/vn?ref=${ESIMOA_REF}`);
     await expect(button).toHaveAttribute("target", "_blank");
     await expect(button).toHaveAttribute("rel", "noopener noreferrer sponsored");
-    await expect(button.getByText("제휴", { exact: true })).toBeVisible();
     await expect(card.getByText(/요금 확인과 결제는/)).toHaveCount(0);
-    await expect(page.getByText("청결은 기본입니다", { exact: true })).toBeVisible();
-    await expect(page.getByText(/아고다 검색 요청:|일부 예약 링크는 제휴/)).toHaveCount(0);
+    await expect(page.getByText(/아고다 검색 요청:/)).toHaveCount(0);
+    // 제휴 링크 고지는 하단 안내문 한 곳에서만 한다.
+    await expect(page.getByText(/일부 링크는 제휴 파트너와 연결/)).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.getByRole("link", { name: "예약 안내", exact: true }).click();

@@ -19,7 +19,7 @@ import { estimateTripCost, scoreRegions, tripDays } from "@/services/regionScore
 import type { StayTier } from "@/services/regionScore";
 import { FlightSheet, hotelKo, pickPrice } from "@/components/PriceSheets";
 import { FlightOverview } from "@/components/FlightOverview";
-import { agodaFlightHasUnknownChildAge, agodaFlightUrl, bookingComUrl, STAY_TIERS, flightAffiliateUrl, flightSearchUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
+import { bookingCarsUrl, bookingComAffiliate, bookingFlightMissingChildAge, bookingFlightUrl, STAY_TIERS, flightAffiliateUrl, hotelCandidates, hotelSearchUrl, klookStayUrl } from "@/services/booking";
 import { useLivePrices } from "@/lib/livePrices";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
 import { track } from "@/lib/analytics";
@@ -104,12 +104,9 @@ export default function BookPage() {
         <FlightOverview region={r.region} q={nextQuery} flightKrw={estimate.flightKrw} flightBasis={estimate.flightBasis} onOpenSheet={() => setFlightSheetOpen(true)} />
         <label className="field"><span className="label">항공 선호</span><select className="input" aria-label="항공 선호" value={flightPreference} onChange={(e) => setFlightPreference(e.target.value as typeof flightPreference)}><option value="any">상관없음</option><option value="lowcost">저가항공 우선</option><option value="fullservice">일반 항공사 우선</option></select></label>
         <div className="stack" style={{ gap: 8 }}>
-          <a className="btn btn-lime btn-lg btn-block" href={agodaFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 항공권 최저가 보기 <Icon name="link" /></a>
-          {agodaFlightHasUnknownChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 아고다에서 승객 연령 구분을 확인해 주세요.</p>}
-          <div className="grid-2">
-            <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <Icon name="link" /></a>
-            <a className="btn btn-block" href={flightSearchUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer">스카이스캐너 <Icon name="link" /></a>
-          </div>
+          <a className="btn btn-lime btn-lg btn-block" href={bookingFlightUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel={bookingComAffiliate() ? "noopener noreferrer sponsored" : "noopener noreferrer"}>부킹닷컴에서 {dates} 항공권 보기 <Icon name="link" /></a>
+          {bookingFlightMissingChildAge(q) && <p className="xs muted">나이를 입력하지 않은 자녀는 부킹닷컴에서 탑승객에 추가해 주세요.</p>}
+          <a className="btn btn-block" href={flightAffiliateUrl(r.region, q)} data-usage-outbound="flight" onClick={() => track("flight", id)} target="_blank" rel="noopener noreferrer sponsored">Aviasales <Icon name="link" /></a>
         </div>
         <label className="check-row"><input type="checkbox" checked={booked.flight} onChange={(e) => setBooked((v) => ({ ...v, flight: e.target.checked }))} />항공권 예약 완료 (직접 확인)</label>
       </section>
@@ -127,22 +124,20 @@ export default function BookPage() {
         </div>}
         <div className="stack" style={{ gap: 8 }}>
           <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 숙소 최저가 보기 <Icon name="link" /></a>
-          <div className="grid-2">
-            <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 숙소 <Icon name="link" /></a>
-            <a className="btn btn-block" href={bookingComUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer">부킹 <Icon name="link" /></a>
-          </div>
+          <a className="btn btn-block" href={klookStayUrl(r.region, nextQuery)} data-usage-outbound="hotel" onClick={() => track("hotel", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 숙소 <Icon name="link" /></a>
         </div>
         <Stay22HotelMap region={r.region} q={nextQuery} defaultOpen />
         <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>
       </section>
-      <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 여행 eSIM">
-        <div className="row"><Icon name="sparkle" size={20} /><b style={{ fontSize: 17 }}>현지 투어 · 공항 픽업 · 여행 eSIM</b></div>
+      <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM">
+        <div className="row"><Icon name="sparkle" size={20} /><b style={{ fontSize: 17 }}>현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM</b></div>
         <div className="stack" style={{ gap: 8 }}>
           <div className="grid-2">
             <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} target="_blank" rel="noopener noreferrer sponsored">클룩 투어 <Icon name="link" /></a>
             <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} target="_blank" rel="noopener noreferrer sponsored">KKday <Icon name="link" /></a>
           </div>
           <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} target="_blank" rel="noopener noreferrer sponsored">Welcome Pickups 공항 픽업 <Icon name="link" /></a>
+          <a className="btn btn-block" href={bookingCarsUrl()} data-usage-outbound="outbound" onClick={() => track("car", id)} target="_blank" rel={bookingComAffiliate() ? "noopener noreferrer sponsored" : "noopener noreferrer"}>부킹닷컴 렌터카 <Icon name="link" /></a>
           <EsimoaBookingCard country={r.region.country} regionId={id} compact />
         </div>
       </section>

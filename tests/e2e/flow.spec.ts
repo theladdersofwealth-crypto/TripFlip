@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { SavedPlan } from "../../src/lib/flow";
 import { regionBookingHref } from "../../src/lib/regionRoutes";
+import { DETAIL, openQuickSheet, readSessionQuery, submitQuickSheet } from "./helpers";
 
 async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -59,34 +60,25 @@ test.beforeEach(async ({ page }) => {
 
 test("자녀 실제 나이와 여행 날짜를 입력한다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
+  const sheet = await openQuickSheet(page);
   await expect(page.locator(".party-member")).toHaveCount(0);
-  // 첫 질문부터 추천 가능. 선택하지 않은 항목은 기본값.
-  const submit = page.getByRole("button", { name: "트립플립 추천", exact: true });
+  // 동행·날짜·테마 한 장에서 바로 추천. 고르지 않은 항목은 기본값.
+  const submit = sheet.getByRole("button", { name: /맞춤 여행지 순위 바로 보기/ });
   await expect(submit).toBeEnabled();
-  await expect(page.getByRole("heading", { name: "누구랑 가나요?" })).toBeVisible();
-  await page.getByRole("button", { name: "구성원 설정", exact: true }).click();
+  await sheet.getByRole("button", { name: "구성원 설정", exact: true }).click();
   await page.getByRole("button", { name: "+ 자녀", exact: true }).click();
+  await expect(submit).toBeDisabled();
   await page.getByLabel("3번째 구성원 나이", { exact: true }).fill("21");
   await page.getByRole("button", { name: "설정 완료", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-
-  await expect(page.getByRole("heading", { name: "언제 떠나요?" })).toBeVisible();
   // 날짜는 출발 → 귀국 두 번만 누르면 되고, 박수는 따로 묻지 않는다.
   await expect(page.getByLabel("희망 숙박 수")).toHaveCount(0);
   await pickRange(page, "2027-05-10", "2027-05-20");
-  await expect(page.getByText("기준 일정 10박 11일", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("10박 11일", { exact: true }).first()).toBeVisible();
   await noHorizontalOverflow(page);
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(page.getByRole("group", { name: "가고 싶은 지역 선택" }).getByRole("button", { name: "상관없음", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
   await expect(submit).toBeEnabled();
-  await submit.click();
-  await expect(page).toHaveURL(/\/results\?preview=1$/);
-  await page.getByRole("button", { name: "이 조건으로 확정", exact: true }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.getByText("성인 3명", { exact: true })).toBeVisible();
-  const query = await page.evaluate(() => JSON.parse(localStorage.getItem("tripflip.flow.query") ?? "{}"));
+  await submitQuickSheet(page);
+  await expect(page.getByText(/^10박 11일 · 성인 3명 · 메인 /)).toBeVisible();
+  const query = await readSessionQuery(page);
   expect(query.startDate).toBe("2027-05-10");
   expect(query.endDate).toBe("2027-05-20");
   expect(query.adults).toBe(3);
@@ -112,13 +104,15 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
       summaryRequests++;
       await route.fulfill({ json: { updatedAt: "2026-11-10T02:15:00Z", windowDays: 14, days: { flight: 3, hotel: 3 }, counts: { flightSnapshots: 9, hotelBatches: 66 }, flights: { NHA: { "2027-05": [298000, 3] } }, hotels: {} }, headers: { "access-control-allow-origin": "*" } });
     }
+    // 최근 수집 항공편 표본(e04d2e8)은 표본 없음으로 응답한다.
+    else if (url.href === "https://tripflip-collector.ohysky0127.workers.dev/flight-latest") await route.fulfill({ json: { routes: {}, world: {} }, headers: { "access-control-allow-origin": "*" } });
     else { externalRequests.push(url.href); await route.abort(); }
   });
 
   await page.goto("/");
 
-  await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
-  await page.getByRole("button", { name: "구성원 설정", exact: true }).click();
+  const sheet = await openQuickSheet(page);
+  await sheet.getByRole("button", { name: "구성원 설정", exact: true }).click();
   await page.getByLabel("2번째 구성원 관계", { exact: true }).selectOption("spouse");
   await page.getByRole("button", { name: "+ 자녀", exact: true }).click();
   await page.getByLabel("3번째 구성원 나이", { exact: true }).fill("1");
@@ -139,64 +133,45 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await memberCards.nth(4).getByLabel("긴 도보·계단이 부담스러워요", { exact: true }).check();
 
   await page.getByRole("button", { name: "설정 완료", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
   await pickRange(page, "2027-05-07", "2027-05-17");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await expect(page.getByRole("group", { name: "가고 싶은 지역 선택" }).getByRole("button", { name: "상관없음", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  const travelStyle = page.locator(".question-dialog");
-  // 첫 질문에는 메인만 두고, 서브는 추천 결과에서 고른다.
-  await expect(travelStyle.getByRole("button", { name: "메인 관광", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await travelStyle.getByRole("button", { name: "메인 휴양", exact: true }).click();
-  await expect(travelStyle.getByText("메인 · 휴양", { exact: true })).toBeVisible();
-  await expect(travelStyle.getByRole("group", { name: "서브 테마 선택" })).toHaveCount(0);
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "상관없음", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "알차게 · 3곳", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "대략 이 정도", exact: true }).click();
-  await page.getByLabel("1인당 여행 예산 만원", { exact: true }).fill("200");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByLabel("숙소 선호", { exact: true }).selectOption("실속형");
-  await page.getByRole("button", { name: /^고급 설정 · 지역 물가/ }).click();
-  await page.getByRole("button", { name: "저렴", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("3");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  const findNow = page.getByRole("button", { name: "트립플립 추천", exact: true });
-  await expect(findNow).toBeVisible();
+  // 퀵 시트에는 메인만 두고, 서브·일정 강도·숙소 수준은 추천 결과의 실시간 필터에서 고른다.
+  await expect(sheet.getByRole("button", { name: "메인 관광", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "메인 휴양", exact: true }).click();
+  await expect(sheet.getByRole("group", { name: "서브 테마 선택" })).toHaveCount(0);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("family-mobile.png"), fullPage: true });
-  await findNow.click();
+  await submitQuickSheet(page);
+  const filters = page.getByRole("region", { name: "실시간 조건 필터" });
+  await filters.getByRole("group", { name: "숙소 수준 필터" }).getByRole("button", { name: "실속형", exact: true }).click();
+  await filters.locator("summary").click();
+  await filters.getByRole("button", { name: "알차게 · 3곳", exact: true }).click();
   const subThemes = page.getByRole("group", { name: "서브 테마 선택" });
   await expect(subThemes.getByRole("button", { name: "없음", exact: true })).toHaveAttribute("aria-pressed", "true");
   await subThemes.getByRole("button", { name: "관광", exact: true }).click();
   await subThemes.getByRole("button", { name: "액티비티", exact: true }).click();
   await expect(subThemes.getByRole("button", { name: "관광", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(subThemes.getByRole("button", { name: "휴양", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "이 조건으로 확정", exact: true }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.getByText("성인 4명 · 자녀 2명", { exact: true })).toBeVisible();
-  const query = await page.evaluate(() => JSON.parse(localStorage.getItem("tripflip.flow.query") ?? "{}"));
+  await expect(page.getByText("10박 11일 · 성인 4명 · 자녀 2명 · 메인 휴양", { exact: true })).toBeVisible();
+  const query = await readSessionQuery(page);
   expect(query.members).toHaveLength(6);
   expect(query.children.map((child: { actualAge: number }) => child.actualAge)).toEqual([1, 8]);
   expect(query.interests).toEqual(["휴양", "액티비티"]);
-  expect(query.totalBudgetKrw).toBe(12_000_000);
-  expect(query.roomCount).toBe(3);
+  expect(query.stay).toBe("실속형");
+  expect(query.perDay).toBe(3);
   await noHorizontalOverflow(page);
   await expect(page.locator(".rank-card .rank-brief").first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("results-brief.png") });
-  const recommendedDetail = page.locator(".rank-card").first().getByRole("link", { name: /^자세히 보기/ });
+  const recommendedDetail = page.locator(".rank-card").first().getByRole("link", { name: DETAIL });
   const recommendedHref = await recommendedDetail.getAttribute("href");
-  expect(recommendedHref).toMatch(/^\/r\/[^?]+\?tab=/);
+  expect(recommendedHref).toMatch(/^\/r\/[^?]+$/);
   await recommendedDetail.click();
   await expect(page).toHaveURL(new URL(recommendedHref!, page.url()).href);
-  await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
+  // 상세는 일정 탭이 먼저 열린다(UX V2).
+  await expect(page.getByRole("tab", { name: "일정", exact: true })).toHaveAttribute("aria-selected", "true");
   // Use the pilot region for assertions about its specific itinerary and booking providers.
   await page.goto(regionBookingHref("NT"));
-  await expect(page).toHaveURL(/\/r\/NT\?tab=/);
-  await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/r\/NT$/);
+  await expect(page.getByRole("tab", { name: "일정", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "나트랑", exact: true })).toBeVisible();
   // 추천 이유(테마별 대표 명소)는 관광지 탭 맨 위로 옮김(11/24)
   await page.getByRole("tab", { name: "관광지", exact: true }).click();
@@ -231,7 +206,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath("tab-sights.png") });
   await page.getByRole("tab", { name: "예약", exact: true }).click();
-  await expect(page.getByText("공항 픽업", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Welcome Pickups 공항 픽업/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("tab-book.png"), fullPage: true });
   await page.getByRole("tab", { name: "음식점", exact: true }).click();
   await expect(page.locator(".place-row").first()).toBeVisible();
@@ -262,19 +237,21 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await expect(page.getByLabel("조식 시간", { exact: true })).toBeDisabled();
   await expect(page.locator(".tt")).not.toContainText("조식");
   await page.getByRole("link", { name: "나트랑 일정", exact: true }).click();
-  await page.getByRole("button", { name: /^이 지역으로 NEXT/ }).click();
+  await page.getByRole("button", { name: /^항공 · 실시간 숙소 보기/ }).click();
   await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("link", { name: /^예약 상태 체크하고/ }).click();
   await expect(page).toHaveURL(/\/book\/NT$/);
   await page.getByLabel("숙소 수준", { exact: true }).selectOption("고급형");
   await page.getByLabel("항공 선호", { exact: true }).selectOption("lowcost");
   await page.getByLabel("검색할 객실 수", { exact: true }).selectOption("2");
-  const flight = new URL(await page.getByRole("link", { name: "스카이스캐너", exact: true }).getAttribute("href") ?? "");
+  const flightCj = new URL(await page.locator('a[data-usage-outbound="flight"]').filter({ hasText: /^부킹닷컴에서/ }).getAttribute("href") ?? "");
+  expect(flightCj.hostname).toBe("www.kqzyfj.com"); // CJ 딥링크로 감싼 부킹닷컴 항공
+  const flight = new URL(flightCj.searchParams.get("url") ?? "");
   const cj = new URL(await page.locator('a[data-usage-outbound="hotel"]').filter({ hasText: /^아고다/ }).getAttribute("href") ?? "");
   expect(cj.hostname).toBe("www.tkqlhce.com"); // CJ 딥링크로 감싼 아고다
   const hotel = new URL(cj.searchParams.get("url") ?? "");
-  expect(flight.searchParams.get("adultsv2")).toBe("4");
-  expect(flight.searchParams.get("childrenv2")).toBe("1|8");
+  expect(flight.searchParams.get("adults")).toBe("4");
+  expect(flight.searchParams.get("children")).toBe("1,8");
   expect(hotel.searchParams.get("rooms")).toBe("2");
   expect(hotel.searchParams.get("adults")).toBe("4");
   expect(hotel.searchParams.get("childages")).toBe("1,8");
@@ -321,22 +298,9 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
 
   // 같은 권역으로 다른 초안을 만들어도 저장된 계획은 독립적으로 복원돼야 한다.
   await page.goto("/");
-  await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
-  // Restore whichever slide the draft last used, then move back to the date slide.
-  for(let i=0;i<11 && !(await page.getByRole("heading",{name:"언제 떠나요?"}).isVisible());i++){
-    if(await page.getByRole("button",{name:"이전",exact:true}).isVisible()) await page.getByRole("button", { name: "이전", exact: true }).click();
-    else await page.getByRole("button", { name: "다음", exact: true }).click();
-  }
+  await openQuickSheet(page);
   await pickRange(page, "2027-06-01", "2027-06-04");
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "8시간", exact: true }).click();
-  await page.getByRole("button", { name: "다음", exact: true }).click();
-  await page.getByRole("button", { name: "보통 · 2곳", exact: true }).click();
-  await page.getByRole("button", { name: "트립플립 추천", exact: true }).click();
-  await page.getByRole("button", { name: "이 조건으로 확정", exact: true }).click();
-  await expect(page).toHaveURL(/\/results$/);
+  await submitQuickSheet(page);
   await page.goto("/r/NT");
   await expect(page.locator(".day-card")).toHaveCount(4);
   await page.getByRole("button", { name: "일정 다시 추천", exact: true }).click();
@@ -356,8 +320,9 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   expect(await page.evaluate(() => localStorage.getItem("tripflip.flow.plans"))).toBeNull();
   await page.goto("/data-status");
   await expect(page.getByRole("heading", { name: "데이터 출처와 확인 상태", exact: true })).toBeVisible();
-  await expect(page.getByText("출처 검토 자료 · 권역 5곳, 장소 10곳", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "원문 확인", exact: true })).toHaveCount(10);
+  // 검토 자료는 매일 늘어나므로 개수 자체가 아니라 표시 형식과 원문 링크 존재를 확인한다.
+  await expect(page.getByText(/^출처 검토 자료 · 권역 \d+곳, 장소 \d+곳$/)).toBeVisible();
+  expect(await page.getByRole("link", { name: "원문 확인", exact: true }).count()).toBeGreaterThan(0);
   await noHorizontalOverflow(page);
   expect(runtimeErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
@@ -367,11 +332,10 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
 
 test("식당 선택은 종류·검색·8개 후보로 시작하고 출처는 펼쳐서 확인한다", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^(여행지 추천 받기|조건 이어서 고르기)$/ }).click();
-  await expect(page.getByRole("button", { name: "트립플립 추천", exact: true })).toBeVisible();
-  // 1단계 첫 질문만 보이고, 날짜·2·3단계는 아직 펼치지 않는다.
-  await expect(page.getByRole("heading", { name: "누구랑 가나요?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "다음 달", exact: true })).toHaveCount(0);
+  const quick = await openQuickSheet(page);
+  // 퀵 시트는 동행·날짜·메인 테마만 묻고, 일정 강도 같은 세부 조건은 추천 결과에서 고른다.
+  await expect(quick.getByText("1. 누구랑 가나요?", { exact: true })).toBeVisible();
+  await expect(quick.getByRole("button", { name: "다음 달", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "알차게 · 3곳", exact: true })).toHaveCount(0);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("simple-home-mobile.png"), fullPage: true });
@@ -401,7 +365,7 @@ test("추천 상단에서 고른 서브 테마가 PC 일정에 즉시 반영되�
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.addInitScript(() => {
     const key = "tripflip.flow.query";
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify({
       startDate: "2027-05-10", endDate: "2027-05-15", adults: 2, children: [],
       elders: false, pet: false, main: "관광", subs: [], interests: ["관광"],
       perDay: 2, price: "상관없음", stay: "표준형", maxFlightHours: 8,
@@ -409,9 +373,10 @@ test("추천 상단에서 고른 서브 테마가 PC 일정에 즉시 반영되�
   });
   await page.goto("/results");
   const detail = page.getByRole("complementary", { name: "선택한 권역 상세" });
-  await expect(detail.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
-  await detail.getByRole("tab", { name: "일정", exact: true }).click();
+  await expect(detail.getByRole("tab", { name: "일정", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(detail.getByText("일정 테마 · 관광", { exact: true })).toBeVisible();
+  const moreFilters = page.getByRole("region", { name: "실시간 조건 필터" }).locator("summary");
+  await moreFilters.click();
   const picker = page.getByRole("group", { name: "서브 테마 선택" });
   await picker.getByRole("button", { name: "미식", exact: true }).click();
   await detail.getByRole("tab", { name: "일정", exact: true }).click();
@@ -422,20 +387,21 @@ test("추천 상단에서 고른 서브 테마가 PC 일정에 즉시 반영되�
   await expect(picker.getByRole("button", { name: "미식", exact: true })).toHaveAttribute("aria-pressed", "false");
   await page.setViewportSize({ width: 320, height: 844 });
   await page.reload();
+  await moreFilters.click();
   await expect(picker.getByRole("button", { name: "휴양", exact: true })).toHaveAttribute("aria-pressed", "true");
   await noHorizontalOverflow(page);
-  await page.locator(".rank-card").first().getByRole("link", { name: /^자세히 보기/ }).click();
-  await expect(page.getByRole("tab", { name: "예약", exact: true })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "일정", exact: true }).click();
+  await page.locator(".rank-card").first().getByRole("link", { name: DETAIL }).click();
+  await expect(page.getByRole("tab", { name: "일정", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("일정 테마 · 관광 + 휴양", { exact: true })).toBeVisible();
   await page.goto("/results");
+  await moreFilters.click();
   await picker.getByRole("button", { name: "없음", exact: true }).click();
   await expect(picker.getByRole("button", { name: "없음", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const interests = await page.evaluate(() => JSON.parse(localStorage.getItem("tripflip.flow.query") ?? "{}").interests);
+  const interests = (await readSessionQuery(page)).interests;
   expect(interests).toEqual(["관광"]);
 });
 
-test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 링크는 바꾸지 않는다", async ({ page, baseURL }) => {
+test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 부킹닷컴 항공 링크는 객실 수와 무관하다", async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date("2026-11-27T12:22:00Z"));
   const origin = new URL(baseURL!).origin;
   await page.route("**/*", (route) => {
@@ -449,7 +415,7 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
     children: [{ band: "유아", actualAge: 4, height: null }], roomCount: 2, elders: false, pet: false,
     main: "휴양", subs: ["액티비티"], interests: ["휴양", "액티비티"], perDay: 2, price: "상관없음", stay: "표준형",
   };
-  await page.addInitScript((query) => localStorage.setItem("tripflip.flow.query", JSON.stringify(query)), itinerary);
+  await page.addInitScript((query) => sessionStorage.setItem("tripflip.flow.query", JSON.stringify(query)), itinerary);
   const targetOf = async (kind: "flight" | "hotel", name: RegExp) => {
     const link = page.locator(`a[data-usage-outbound="${kind}"]`).filter({ hasText: name });
     const href = await link.getAttribute("href");
@@ -458,18 +424,20 @@ test("아고다 숙소에 입력한 날짜·인원·객실을 넘기고 항공 �
   for (const path of ["/r/mon-gobi", "/book/mon-gobi"]) {
     await page.goto(path);
     if (path.startsWith("/r")) await page.getByRole("tab", { name: "예약", exact: true }).click();
-    await expect(page.getByText("청결은 기본입니다", { exact: true })).toBeVisible();
     const hotel = await targetOf("hotel", /^아고다/);
     for (const [key, value] of Object.entries({
       city: "725293", checkIn: itinerary.startDate, checkOut: itinerary.endDate, adults: "2", children: "1", childages: "4", rooms: "2",
     })) expect(hotel.searchParams.get(key)).toBe(value);
-    const flight = await targetOf("flight", /^아고다/);
-    expect(flight.pathname).toBe("/ko-kr/flights/results");
-    expect(flight.searchParams.get("departDate")).toBe(itinerary.startDate);
+    // 12/19 항공 메인은 CJ로 감싼 부킹닷컴 항공(ICN → 고비사막 UBN)
+    const flight = await targetOf("flight", /^부킹닷컴에서/);
+    expect(flight.pathname).toBe("/flights/ICN.AIRPORT-UBN.AIRPORT/");
+    expect(flight.searchParams.get("depart")).toBe(itinerary.startDate);
+    expect(flight.searchParams.get("return")).toBe(itinerary.endDate);
     if (path.startsWith("/book")) {
       await page.getByLabel("검색할 객실 수").selectOption("3");
       expect((await targetOf("hotel", /^아고다/)).searchParams.get("rooms")).toBe("3");
       await expect(page.getByLabel("검색할 객실 수")).toHaveValue("3");
+      expect((await targetOf("flight", /^부킹닷컴에서/)).href).toBe(flight.href);
     }
   }
 });

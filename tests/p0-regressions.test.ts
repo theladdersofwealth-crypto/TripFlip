@@ -115,7 +115,10 @@ test("지정한 객실 수가 예산과 Booking·Agoda·Klook 세 링크에 똑�
     const rooms = roomEstimate(q).rooms;
     if (roomCount != null) assert.equal(rooms, roomCount);
     assert.equal(estimateTripCost(tokyo, q).rooms, rooms);
-    assert.equal(new URL(bookingComUrl(tokyo, q)).searchParams.get("no_rooms"), String(rooms));
+    // 제휴 딥링크로 감싸져 있으면 실제 목적지 주소(url 파라미터)를 확인한다.
+    const booking = new URL(bookingComUrl(tokyo, q));
+    const bookingTarget = new URL(booking.searchParams.get("url") ?? booking.toString());
+    assert.equal(bookingTarget.searchParams.get("no_rooms"), String(rooms));
     const agoda = new URL(hotelSearchUrl(tokyo, q));
     const agodaTarget = new URL(agoda.searchParams.get("url") ?? agoda.toString());
     assert.equal(agodaTarget.searchParams.get("rooms"), String(rooms));

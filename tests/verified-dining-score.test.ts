@@ -116,10 +116,9 @@ test("미식 자료가 없는 권역은 기존 볼거리 점수로 평가하고 
   assert.equal(row.diningFit?.score, null);
   assert.equal(row.diningFit?.share, 0);
   assert.equal(row.top.length, 1);
-  // 방문 충족률(290a305에서 모든 권역에 도입)은 미식 자료와 무관한 공통 보정이라 기대식에도 포함한다.
-  // 이 시험이 막으려는 것은 "미식 자료 없음" 때문에 붙는 별도 감점이다.
-  const visitCoverage = Math.min(1, row.top.length / row.N);
-  const expected = (row.top[0].score * (0.5 + 0.5 * visitCoverage) + row.weather.adj) * (1 - Math.min(0.5, row.flightHours! * 2 / (6 * 24)));
+  // 계획한 방문 수(N) 대비 추천 가능한 장소 비율 보정(290a305)도 볼거리 점수에 그대로 적용된다.
+  const itineraryFit = row.top[0].score * (0.5 + 0.5 * Math.min(1, row.top.length / row.N));
+  const expected = (itineraryFit + row.weather.adj) * (1 - Math.min(0.5, row.flightHours! * 2 / (6 * 24)));
   // 미식 자료 유무와 별개인 직항 가격 미확인 보정은 그대로 적용한다.
   const priceFactor = row.stay.flightKrw == null ? 0.9 : 1;
   assert.ok(Math.abs(row.score - expected * priceFactor) < 1e-10);
