@@ -142,6 +142,20 @@ test("편집 중 서버 캐시가 바뀌면 이전 버전으로 충돌을 감지
   const copy = loadPlans().find(p => p.id !== old.id);
   assert.equal(copy?.prefs?.wake, "06:00");
   assert.equal(copy?.syncRevision, 0);
+  assert.equal(copy?.copyOf, old.id);
+  assert.ok(copy?.updatedAt && copy.updatedAt === copy.createdAt);
+});
+
+test("계정 저장 시각은 재전송과 버전 충돌 판정에 영향을 주지 않는다", () => {
+  const current = plan("copy", { copyOf: "original", syncRevision: 2, updatedAt: "2026-12-20T10:00:00Z" });
+  const retry = { ...current, syncRevision: 1, updatedAt: "2026-12-19T08:00:00Z" };
+  assert.equal(planWrite(current, retry).state, "retry");
+  assert.equal(planWrite(current, { ...retry, display: 90 }).state, "conflict");
+  const change = planWrite(current, { ...current, display: 90 });
+  assert.equal(change.state, "save");
+  assert.equal(change.plan.updatedAt, undefined);
+  assert.equal(change.plan.copyOf, "original");
+  assert.equal(change.plan.syncRevision, 3);
 });
 
 test("동기화 중 새 변경은 승인된 버전을 이어받고 삭제 충돌은 서버 원본을 복구한다", () => {

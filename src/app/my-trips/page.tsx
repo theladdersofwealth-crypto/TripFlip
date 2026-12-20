@@ -73,6 +73,7 @@ export default function MyTripsPage() {
 
   const uid = currentAccount()?.uid;
   const pending = uid ? loadPending(uid) : null;
+  const originals = new Set(plans.map(p => p.copyOf).filter(Boolean));
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
@@ -88,8 +89,14 @@ export default function MyTripsPage() {
               <div key={p.id} className="card stack" style={{ gap: 10 }}>
                 <Link href={`/r/${p.regionId}?plan=${p.id}`} className="between">
                   <div>
-                    <div style={{ fontSize: 19, fontWeight: 800 }}>{p.regionName}</div>
+                    <div className="row-wrap">
+                      <span style={{ fontSize: 19, fontWeight: 800 }}>{p.regionName}</span>
+                      {pending?.puts[p.id]?.conflict ? <span className="badge badge-warn">이 기기의 수정본</span>
+                        : p.copyOf ? <span className="badge badge-free">수정본</span>
+                        : originals.has(p.id) ? <span className="badge badge-muted">원본</span> : null}
+                    </div>
                     <div className="small muted">{fmtDate(p.query.startDate)} ~ {fmtDate(p.query.endDate)} · {d - 1}박 {d}일 · {p.query.adults + p.query.children.length}명</div>
+                    <PlanTime plan={p} pending={!!pending?.puts[p.id]} />
                     {!pending?.puts[p.id]?.conflict && <SyncBadge id={p.id} />}
                   </div>
                   <Icon name="next" />
@@ -116,6 +123,20 @@ export default function MyTripsPage() {
       )}
     </main>
   );
+}
+
+const dateTime = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+function PlanTime({ plan, pending }: { plan: SavedPlan; pending: boolean }) {
+  const edited = typeof plan.updatedAt === "string" && Number.isFinite(Date.parse(plan.updatedAt));
+  const stamp = edited ? plan.updatedAt : plan.createdAt;
+  if (!stamp || !Number.isFinite(Date.parse(stamp))) return null;
+  const label = edited ? (pending ? "이 기기에서 수정" : "마지막 수정") : "최초 저장";
+  return <div className="xs muted" style={{ marginTop: 4 }}>
+    {label} <time dateTime={stamp}>{dateTime.format(new Date(stamp))}</time>
+  </div>;
 }
 
 function SyncBadge({ id }: { id: string }) {

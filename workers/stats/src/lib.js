@@ -53,7 +53,12 @@ export function hiddenNickKeys(raw) {
 }
 
 // Older records predate versioning and start at revision zero.
-export function planWrite(current, incoming) {
+export function planWrite(current, { updatedAt, ...incoming }) {
+  // The SQL updated column is authoritative. Ignore client timestamps on retries.
+  if (current?.updatedAt !== undefined) {
+    current = { ...current };
+    delete current.updatedAt;
+  }
   const revision = current?.syncRevision ?? 0;
   const next = { ...incoming, syncRevision: revision + 1 };
   if (current && JSON.stringify({ ...incoming, syncRevision: revision }) === JSON.stringify(current)) {

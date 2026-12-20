@@ -22,6 +22,8 @@ export interface DayPrefs {
 
 export interface SavedPlan {
   syncRevision?: number;
+  copyOf?: string;
+  updatedAt?: string;
   id: string;
   regionId: string;
   regionName: string;
@@ -265,7 +267,7 @@ function saveEdit(id: string, field: "board" | "prefs", value: Board | DayPrefs,
   if (!base) return false;
   const changedElsewhere = !current || JSON.stringify(current[field]) !== JSON.stringify(base[field]);
   const plan = changedElsewhere ? base : current;
-  return savePlan({ ...plan, [field]: value });
+  return savePlan({ ...plan, [field]: value, updatedAt: new Date().toISOString() });
 }
 
 export function savePrefs(regionId: string, p: DayPrefs, planId?: string | null, opened?: SavedPlan) {
@@ -414,7 +416,9 @@ export function resolvePlanConflict(id: string, keepCopy: boolean): boolean {
   const local = pending.puts[id];
   if (!local?.conflict) return false;
   if (keepCopy) {
-    const copy = { ...local.plan, id: crypto.randomUUID(), syncRevision: 0, createdAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const copy = { ...local.plan, id: crypto.randomUUID(), copyOf: local.plan.copyOf ?? id,
+      syncRevision: 0, createdAt: now, updatedAt: now };
     pending.puts[copy.id] = { plan: copy, state: "waiting" };
   }
   delete pending.puts[id];
