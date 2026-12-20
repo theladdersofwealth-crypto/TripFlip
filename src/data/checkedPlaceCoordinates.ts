@@ -742,6 +742,26 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "fre-borabora-3": ["fre-borabora","오테마누 산",-16.5016121,-151.7332685,"https://www.openstreetmap.org/node/1119263762","대표점","v4"],
   "new-wanaka-hook": ["new-wanaka","훅 와나카",-44.6933191,169.1807008,"https://www.openstreetmap.org/way/1388787578","대표점","v2"],
   "aus-adelaide-victoria-square": ["aus-adelaide","빅토리아 스퀘어",-34.9289493,138.5999227,"https://www.openstreetmap.org/way/1336429555","대표점","v4"],
+  // December 20: East Asian sight identities and coordinate scopes.
+  "jap-hakone-4": ["jap-hakone","하코네 조각의 숲 미술관",35.244284,139.052083,"https://www.openstreetmap.org/node/5182750902","장소","v9"],
+  "jap-hakone-onshi-park": ["jap-hakone","온시 하코네 공원",35.196324,139.025957,"https://www.openstreetmap.org/way/438040760","대표점","v10"],
+  "jap-hakone-odawara-castle": ["jap-hakone","오다와라성",35.251055,139.153425,"https://www.openstreetmap.org/way/167050294","장소","v8"],
+  "jap-toyama-3": ["jap-toyama","구로베 댐",36.566694,137.663639,"https://www.openstreetmap.org/way/57033637","대표점","v18"],
+  "jap-toyama-tc3": ["jap-toyama","미쿠리가이케 연못",36.580565,137.597302,"https://www.openstreetmap.org/way/619643683","대표점","v7"],
+  "jap-toyama-daikanbo-station": ["jap-toyama","다이칸보역 전망대",36.569809,137.631644,"https://www.openstreetmap.org/way/197886842","대표점","v3"],
+  "jap-toyama-7": ["jap-toyama","도야마성 공원",36.6928,137.211,"https://www.openstreetmap.org/way/338862862","대표점","v10"],
+  "jap-toyama-8": ["jap-toyama","후간 운하 간스이 공원",36.709696,137.212295,"https://www.openstreetmap.org/way/338875394","대표점","v14"],
+  "tai-kenting-3": ["tai-kenting","어롼비 등대",21.902234,120.852659,"https://www.openstreetmap.org/way/310320724","장소","v10"],
+  "tai-kenting-fongchueisha": ["tai-kenting","펑췌이샤",21.948028,120.839444,"Q101457068","대표점","2313132430"],
+  "tai-kenting-1": ["tai-kenting","국립해양생물박물관",22.045753,120.699334,"https://www.openstreetmap.org/way/217847905","대표점","v23"],
+  "tai-kenting-8": ["tai-kenting","마오비터우",21.92194444,120.73777778,"Q49521379","대표점","2348725390"],
+  "chi-lijiang-3": ["chi-lijiang","남월곡(블루문 밸리)",27.129377,100.241929,"https://www.openstreetmap.org/way/1000077392","대표점","v1"],
+  "chi-lijiang-6": ["chi-lijiang","흑룡담 공원",26.886935,100.233099,"https://www.openstreetmap.org/node/551241157","장소","v5"],
+  "chi-lijiang-5": ["chi-lijiang","속하 고진",26.923474,100.20359,"https://www.openstreetmap.org/way/995077673","대표점","v7"],
+  "chi-lijiang-7": ["chi-lijiang","인상여강 쇼",27.100688,100.256452,"https://www.openstreetmap.org/way/1000080741","장소","v2"],
+  "chi-suzhou-tc1": ["chi-suzhou","한산사",31.312518,120.564285,"https://www.openstreetmap.org/way/741882129","대표점","v8"],
+  "chi-suzhou-7": ["chi-suzhou","호구 탑",31.337995,120.576355,"https://www.openstreetmap.org/way/206069300","장소","v10"],
+  "chi-suzhou-2": ["chi-suzhou","유원",31.317617,120.587959,"https://www.openstreetmap.org/way/420034522","대표점","v13"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -811,4 +831,8 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"cub-havana-plaza-vieja","region":"cub-havana","name":"비에하 광장","en":"Plaza Vieja","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
   {"id":"new-wanaka-hook","region":"new-wanaka","name":"훅 와나카","en":"Hook Wānaka","concepts":["관광","액티비티"],"tags":["체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"낚시 체험장 부지 대표점. 입구나 식당 건물은 아니에요."},
   {"id":"aus-adelaide-victoria-square","region":"aus-adelaide","name":"빅토리아 스퀘어","en":"Victoria Square / Tarntanyangga","concepts":["관광"],"tags":["명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"jap-hakone-onshi-park","region":"jap-hakone","name":"온시 하코네 공원","en":"Onshi-Hakone Park","concepts":["관광"],"tags":["자연경관","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"아시노코 호숫가 공원 대표점. 공원 입구는 아니에요."},
+  {"id":"jap-hakone-odawara-castle","region":"jap-hakone","name":"오다와라성","en":"Odawara Castle","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"하코네 인근 오다와라시의 성 천수각 위치예요."},
+  {"id":"jap-toyama-daikanbo-station","region":"jap-toyama","name":"다이칸보역 전망대","en":"Daikanbō Station Observation Deck","concepts":["관광"],"tags":["전망대","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"알펜루트 다이칸보역 건물 대표점. 전망대는 역 안에서 옥상으로 이동해요."},
+  {"id":"tai-kenting-fongchueisha","region":"tai-kenting","name":"펑췌이샤","en":"Fengchuisha","concepts":["관광"],"tags":["자연경관","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"컨딩 동쪽 해안의 사구 지형 대표점. 모래사장 진입점이 아니에요."},
 ];
