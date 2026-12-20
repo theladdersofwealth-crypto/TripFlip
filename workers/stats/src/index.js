@@ -351,7 +351,8 @@ export class Stats extends DurableObject {
       if (!cur && this.memberAnalytics) noteUsage(this.sql, s.uid, "saved", randomHex(16));
       saved.push(p.id);
     }
-    const plans = this.sql.exec(`SELECT data FROM plans WHERE uid = ? AND deleted = 0 ORDER BY updated DESC`, s.uid).toArray().map((r) => JSON.parse(r.data));
+    const plans = this.sql.exec(`SELECT data, updated FROM plans WHERE uid = ? AND deleted = 0 ORDER BY updated DESC`, s.uid)
+      .toArray().map(r => ({ ...JSON.parse(r.data), updatedAt: new Date(r.updated).toISOString() }));
     return { ok: true, uid: s.uid, plans, saved, deleted, gone, rejected, conflicts, staleDeletes };
   }
 
