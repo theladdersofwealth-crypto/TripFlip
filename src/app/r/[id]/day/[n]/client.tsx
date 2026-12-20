@@ -1,15 +1,15 @@
 "use client";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { PlaceBoundary } from "@/components/PlaceBoundary";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
-import { DEFAULT_PREFS, TRANSPORTS, loadBoard, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
+import { DEFAULT_PREFS, TRANSPORTS, editSnapshot, loadBoard, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
 import type { DayPrefs, Transport } from "@/lib/flow";
 import { hasYoungChild, needsYoungChildConfirmation } from "@/lib/travelParty";
 import { DEFAULT_FAMILY_TIMES, buildTimetable, fmtDate } from "@/services/itineraryV1";
 import { boardKey, emptyBoard, toDayPlan } from "@/services/planner";
-import { scoreRegions } from "@/services/regionScore";
+import { scoreRegion } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
 
 const times = (from: string, to: string) => {
@@ -28,15 +28,20 @@ function DayInner() {
   // 확인은 현재 화면에서만 사용한다. 공유 조건이나 다른 여행의 저장 설정에 나이를 쓰지 않는다.
   const [confirmed, setConfirmed] = useState(false);
   const [prefs, setPrefs] = useState<DayPrefs>(DEFAULT_PREFS);
-  useEffect(() => setPrefs(loadPrefs(id, plan)), [id, plan]);
+  const opened = useRef<ReturnType<typeof editSnapshot>>(undefined);
+  useEffect(() => {
+    opened.current = editSnapshot(plan);
+    setPrefs(loadPrefs(id, plan));
+  }, [id, plan]);
   const update = (p: Partial<DayPrefs>) => {
     const next = { ...prefs, ...p };
     setPrefs(next);
-    savePrefs(id, next, plan);
+    savePrefs(id, next, plan, opened.current);
+    opened.current = editSnapshot(plan);
   };
 
   const priceVersion = useLivePrices();
-  const r = useMemo(() => (q ? scoreRegions(q, { includeOutsideAreas: true }).find((x) => x.region.id === id) : undefined), [q, id, priceVersion]);
+  const r = useMemo(() => (q ? scoreRegion(q, id) : undefined), [q, id, priceVersion]);
   const days = useMemo(() => {
     if (!q) return [];
     const b = loadBoard(id, boardKey(id, q), plan) ?? emptyBoard(id, q);
@@ -56,8 +61,8 @@ function DayInner() {
       <div className="between" style={{ marginTop: 4 }}>
         <h1 style={{ fontSize: 22, fontWeight: 900 }}>{dayNo}일차 <span className="muted" style={{ fontSize: 16 }}>{fmtDate(day.date)}</span></h1>
         <div className="row">
-          {dayNo > 1 && <Link className="icon-btn" aria-label="이전 날" href={`/r/${id}/day/${dayNo - 1}${suffix}`}><Icon name="back" /></Link>}
-          {dayNo < days.length && <Link className="icon-btn" aria-label="다음 날" href={`/r/${id}/day/${dayNo + 1}${suffix}`}><Icon name="next" /></Link>}
+          {dayNo > 1 && <a className="icon-btn" aria-label="이전 날" href={`/r/${id}/day/${dayNo - 1}${suffix}`}><Icon name="back" /></a>}
+          {dayNo < days.length && <a className="icon-btn" aria-label="다음 날" href={`/r/${id}/day/${dayNo + 1}${suffix}`}><Icon name="next" /></a>}
         </div>
       </div>
 
@@ -125,7 +130,7 @@ export default function DayPage() {
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <Suspense>
-        <DayInner />
+        <PlaceBoundary><DayInner /></PlaceBoundary>
       </Suspense>
     </main>
   );

@@ -1,6 +1,6 @@
 import approved from "../../public/catalog/approved.json";
 import type { PlaceV1 } from "./regionsV1";
-import { WORLD_PLACES } from "./worldV1";
+import { WORLD_PLACES } from "@/data/worldV1";
 
 export interface CatalogField { value: unknown; status: string; sourceIds: string[]; useAsHardConstraint?: boolean }
 export interface CatalogRecord { id: string; kind: string; regionId: string; aliases: string[]; fields: Record<string, CatalogField>; sources: { id: string; kind?: string; url?: string; license?: string; checkedAt?: string; note?: string }[] }

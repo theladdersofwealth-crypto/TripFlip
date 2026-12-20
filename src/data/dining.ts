@@ -4,8 +4,7 @@ import pendingDining from "./pendingDining.json";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
-export const isPendingDining = (place: PlaceV1) => place.dining?.mapRecord?.status === "pending";
-export const pendingDiningLast = (a: PlaceV1, b: PlaceV1) => Number(isPendingDining(a)) - Number(isPendingDining(b));
+export { isPendingDining, pendingDiningLast } from "./placeRules";
 /** 공개 가이드의 상호·위치만 사용한다. 영업·품질·가족 편의시설을 추정해 채우지 않는다. */
 export const DINING_PLACES: PlaceV1[] = catalog.places.map((row) => ({
   id: row.id, region: row.region, name: row.name, en: row.name,

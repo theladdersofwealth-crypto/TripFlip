@@ -4,7 +4,7 @@ import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import type { Transport } from "@/lib/flow";
 import { REGION_CORE_RADIUS_KM, distanceFromCenterKm, km, pointOf, regionCenter, type Point } from "@/lib/geo";
-import { ALL_PLACES } from "@/services/regionScore";
+import { indexedPlace as placeById } from "@/services/regionScore";
 
 export { REGION_CORE_RADIUS_KM };
 
@@ -27,7 +27,7 @@ export const DAY_END_MIN = 22 * 60 + 30;
 export const SIGHT_ROUTES: Readonly<Record<string, readonly string[]>> = {
   "tai-taipei-yehliu-shifen-jinguashi-jiufen": ["tai-taipei-849", "tai-taipei-848", "tai-taipei-jinguashi-gold-museum", "tai-taipei-845"],
 };
-const placeById = (id: string) => ALL_PLACES.find((p) => p.id === id);
+
 
 /** 장소에 들어갈 때의 좌표 */
 export function placeStart(p: PlaceV1): Point | null {

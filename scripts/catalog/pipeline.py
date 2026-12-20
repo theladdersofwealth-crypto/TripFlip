@@ -6,6 +6,7 @@ parsed or executed by this script. Existing values are never promoted to verifie
 """
 from __future__ import annotations
 
+from contextlib import closing
 import argparse
 import copy
 import csv
@@ -381,7 +382,7 @@ def build(input_path, output_path, public_path, reviews_path=None):
     write_json(public / "approved.json", {"schemaVersion": 1, "dataVersion": version, "records": publishable})
     out.mkdir(parents=True, exist_ok=True)
     db_path = out / "catalog.sqlite"
-    with sqlite3.connect(db_path) as db:
+    with closing(sqlite3.connect(db_path)) as db, db:
         db.executescript("DROP TABLE IF EXISTS records; DROP TABLE IF EXISTS metadata; DROP TABLE IF EXISTS sources; DROP TABLE IF EXISTS issues; CREATE TABLE records(id TEXT PRIMARY KEY, kind TEXT NOT NULL, region_id TEXT NOT NULL, name TEXT NOT NULL, payload_json TEXT NOT NULL, record_hash TEXT NOT NULL, review_state TEXT NOT NULL, publishable INTEGER NOT NULL); CREATE INDEX records_region_kind ON records(region_id, kind); CREATE TABLE metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE sources(record_id TEXT NOT NULL, source_id TEXT NOT NULL, payload_json TEXT NOT NULL, PRIMARY KEY(record_id, source_id)); CREATE TABLE issues(record_id TEXT, severity TEXT, code TEXT, detail TEXT);")
         published_ids = {row["id"] for row in publishable}
         for entry in review_rows:

@@ -4,19 +4,17 @@
 import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS, GRADE_SCORE } from "@/data/regionsV1";
-import { isPendingDining, pendingDiningLast } from "@/data/dining";
+import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
 import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
-import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "@/data/extraSights";
-import { CHECKED_SUPPLEMENTAL_SIGHTS } from "@/data/checkedPlaceCoordinates";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { WORLD_WEATHER } from "@/data/worldWeather";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
-import { ALL_PLACES, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admissionFor, judgeWeather, tripDays, weatherMonth, withConcepts } from "@/services/regionScore";
+import { indexedPlace, regionPlaces, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admissionFor, judgeWeather, tripDays, weatherMonth } from "@/services/regionScore";
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
@@ -29,19 +27,6 @@ import { km as kmBetween, regionCenter } from "@/lib/geo";
 import { withoutSearchFields } from "@/lib/destinationSearch";
 
 export { SIGHT_ROUTES, travelMin };
-
-const TAIPEI_ROUTE: PlaceV1 = {
-  id: "tai-taipei-yehliu-shifen-jinguashi-jiufen", region: "tai-taipei",
-  name: "예스진지 택시투어: 예류 → 스펀 → 진과스 → 지우펀", en: "Yehliu Shifen Jinguashi Jiufen private car day tour",
-  concepts: ["관광"], tags: ["자연경관", "체험"], travel: "차량 이동이 포함된 종일 코스",
-  penalty: 0, grade: null,
-};
-
-// 국내 여행사 패키지·자유여행 리서치로 보강한 핵심 방문지를 한 번만 등록한다(추천·일정 화면이 항상 이 모듈을 거친다).
-if (EXTRA_SIGHTS.length && !ALL_PLACES.some((p) => p.id === EXTRA_SIGHTS[0].id)) {
-  Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
-  ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].map(withConcepts));
-}
 
 export type SlotKey = "오전" | "점심" | "오후" | "저녁" | "야간" | "디저트";
 export const SLOT_KEYS: SlotKey[] = ["오전", "점심", "오후", "저녁", "디저트", "야간"];
@@ -141,8 +126,9 @@ export function diningDistance(p: PlaceV1, day: Partial<BoardDay>, slot?: SlotKe
   const order = slot === "점심" ? ["오전", "오후"] as const : ["오후", "오전"] as const;
   const anchors = order.map((k) => {
     const id = day.cells?.[k]?.v;
-    const route = id ? SIGHT_ROUTES[id] : undefined;
-    return ALL_PLACES.find((place) => place.id === (route ? (slot === "점심" ? route[1] : route.at(-1)) : id));
+    if (!id) return undefined;
+    const route = SIGHT_ROUTES[id];
+    return indexedPlace(route ? (slot === "점심" ? route[1] : route.at(-1)!) : id);
   }).filter((a): a is PlaceV1 => a?.lat != null && a.lon != null);
   const anchor = anchors[0];
   if (anchor?.lat != null && anchor.lon != null) return { km: km(p.lat, p.lon, anchor.lat, anchor.lon), from: "일정" };
@@ -245,13 +231,13 @@ export function courseBonus(
 }
 
 // ---------- 후보 ----------
-export const placesOf = (regionId: string) => ALL_PLACES.filter((p) => p.region === regionId);
+export const placesOf = regionPlaces;
 // Preserve lookup of manually saved places; new Hong Kong candidates exclude Macau.
 // Display-only fallback for already saved IDs; never add these to the recommendation catalog.
 const savedDiningById = new Map<string, PlaceV1>(savedDiningLookup.map((row) => [row.id, {
   ...row, concepts: [], tags: [], travel: "", penalty: 0, grade: null,
 }]));
-export const byId = (id: string) => ALL_PLACES.find((p) => p.id === id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id) ?? savedDiningById.get(id);
+export const byId = (id: string) => indexedPlace(id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id) ?? savedDiningById.get(id);
 const VISIT_SLOTS = ["오전", "오후", "야간"] as const;
 interface SightOrderContext {
   covered?: ReadonlyMap<PlaceV1["concepts"][number], number>;

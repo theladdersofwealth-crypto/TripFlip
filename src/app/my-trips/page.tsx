@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { Empty } from "@/components/ui";
-import { loadPlans, peekTransplantPlan, planState, purgeLegacyPhoneStorage, removePlan, stageTransplantPlan } from "@/lib/flow";
+import { currentAccount, loadPending, resolvePlanConflict, loadPlans, peekTransplantPlan, planState, purgeLegacyPhoneStorage, removePlan, stageTransplantPlan } from "@/lib/flow";
 import type { SavedPlan } from "@/lib/flow";
 import { fmtDate } from "@/services/itineraryV1";
 import { tripDays } from "@/services/regionScore";
@@ -16,10 +16,12 @@ export default function MyTripsPage() {
   const [plans, setPlans] = useState<SavedPlan[] | null>(null);
   const [member, setMember] = useState<string | null>(null);
   const [guestDraft, setGuestDraft] = useState<SavedPlan | null>(null);
+  const [deleteWarning, setDeleteWarning] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => {
     purgeLegacyPhoneStorage();
-    const on = () => {
+    const on = (event?: Event) => {
+      setDeleteWarning(Boolean(event?.type === PLANS_SYNCED_EVENT && (event as CustomEvent<string[]>).detail?.length));
       const auth = loadAuth();
       setMember(auth?.nick ?? null);
       setPlans(auth ? loadPlans() : []);
@@ -69,10 +71,13 @@ export default function MyTripsPage() {
     );
   }
 
+  const uid = currentAccount()?.uid;
+  const pending = uid ? loadPending(uid) : null;
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
       <p className="xs muted">{member} 님 계정에 자동 저장돼요 · 다른 기기에서 로그인하면 그대로 보여요.</p>
+      {deleteWarning && <p role="alert">다른 기기에서 수정한 여행은 삭제하지 않았어요. 최신 일정을 확인해 주세요.</p>}
       {plans.length === 0 ? (
         <Empty icon="suitcase" title="아직 저장된 여행이 없어요" desc="추천받은 지역을 예약하고 저장하면 여기에 모여요." action={<Link href="/" className="btn btn-primary">여행지 추천받기</Link>} />
       ) : (
@@ -85,7 +90,7 @@ export default function MyTripsPage() {
                   <div>
                     <div style={{ fontSize: 19, fontWeight: 800 }}>{p.regionName}</div>
                     <div className="small muted">{fmtDate(p.query.startDate)} ~ {fmtDate(p.query.endDate)} · {d - 1}박 {d}일 · {p.query.adults + p.query.children.length}명</div>
-                    <SyncBadge id={p.id} />
+                    {!pending?.puts[p.id]?.conflict && <SyncBadge id={p.id} />}
                   </div>
                   <Icon name="next" />
                 </Link>
@@ -94,7 +99,16 @@ export default function MyTripsPage() {
                   <span className={`badge ${p.booked.hotel ? "badge-ok" : "badge-muted"}`}>숙소 {p.booked.hotel ? "예약 완료" : "미예약"}</span>
                   <span className="badge badge-muted">추천 {Math.round(p.display)}점</span>
                 </div>
-                <div className="between"><span /><button className="btn btn-sm btn-ghost" onClick={() => { removePlan(p.id); setPlans(loadPlans()); }}>삭제</button></div>
+                {pending?.puts[p.id]?.conflict ? <div className="stack" role="alert">
+                  <p>{pending.puts[p.id].error} 이 기기의 수정본을 별도 여행으로 저장할 수 있어요.</p>
+                  <button className="btn btn-primary" onClick={() => { resolvePlanConflict(p.id, true); setPlans(loadPlans()); }}>수정본을 새 여행으로 저장</button>
+                  <button className="btn btn-ghost" onClick={() => {
+                    if (window.confirm("이 기기의 수정본을 버리고 계정 상태를 적용할까요?")) {
+                      resolvePlanConflict(p.id, false);
+                      setPlans(loadPlans());
+                    }
+                  }}>이 기기의 수정본 버리기</button>
+                </div> : <div className="between"><span /><button className="btn btn-sm btn-ghost" onClick={() => { removePlan(p.id, p.syncRevision); setPlans(loadPlans()); }}>삭제</button></div>}
               </div>
             );
           })}

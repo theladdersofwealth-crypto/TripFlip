@@ -1,3 +1,5 @@
+import { planWrite } from "../workers/stats/src/lib.js";
+import { DEFAULT_PREFS, editSnapshot, resolvePlanConflict, savePrefs } from "../src/lib/flow";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_QUERY, GUEST_PLANS_KEY, loadAccountCache, loadPending, loadPlans, moveGuestPlansToAccount, planState, removePlan, resetStorageFallback, saveAccountCache, savePlan } from "../src/lib/flow";
@@ -109,4 +111,46 @@ test("로그아웃: 화면에서 바로 숨기고, 안 올라간 변경은 보�
   as(A);
   await syncPlans();
   assert.deepEqual(sentIds, ["a-unsent"]);
+});
+
+test("같은 저장의 재전송은 멱등이며 오래된 기기의 변경은 충돌로 보존한다", () => {
+  const original = plan("shared");
+  const first = planWrite(null, original);
+  assert.equal(first.state, "save");
+  assert.equal(first.plan.syncRevision, 1);
+  assert.equal(planWrite(first.plan, original).state, "retry");
+  assert.equal(planWrite(first.plan, { ...original, display: 88 }).state, "conflict");
+  const second = planWrite(first.plan, { ...first.plan, display: 88 });
+  assert.equal(second.state, "save");
+  assert.equal(second.plan.syncRevision, 2);
+});
+
+test("편집 중 서버 캐시가 바뀌면 이전 버전으로 충돌을 감지하고 복사본을 만든다", async () => {
+  as(A);
+  const old = plan("shared", { syncRevision: 1, prefs: DEFAULT_PREFS });
+  const fresh = { ...old, syncRevision: 2, prefs: { ...DEFAULT_PREFS, wake: "08:30" } };
+  saveAccountCache(A, [old]);
+  const opened = editSnapshot(old.id);
+  saveAccountCache(A, [fresh]);
+  savePrefs(old.regionId, { ...DEFAULT_PREFS, wake: "06:00" }, old.id, opened);
+  assert.equal(loadPending(A).puts.shared.plan.syncRevision, 1);
+  globalThis.fetch = async () => Response.json({ ok: true, uid: A, plans: [fresh], conflicts: ["shared"] });
+  await syncPlans();
+  assert.ok(loadPending(A).puts.shared.conflict);
+  assert.ok(resolvePlanConflict("shared", true));
+  assert.equal(loadPlans().find(p => p.id === old.id)?.prefs?.wake, "08:30");
+  const copy = loadPlans().find(p => p.id !== old.id);
+  assert.equal(copy?.prefs?.wake, "06:00");
+  assert.equal(copy?.syncRevision, 0);
+});
+
+test("동기화 중 새 변경은 승인된 버전을 이어받고 삭제 충돌은 서버 원본을 복구한다", () => {
+  const sent = { puts: { x: { state: "waiting" as const, plan: plan("x") } }, dels: {} };
+  const now = { puts: { x: { state: "waiting" as const, plan: plan("x", { display: 99 }) } }, dels: {} };
+  const next = applySyncResult(now, sent, { ok: true, saved: ["x"], plans: [plan("x", { syncRevision: 1 })] });
+  assert.equal(next.puts.x.plan.display, 99);
+  assert.equal(next.puts.x.plan.syncRevision, 1);
+  const deleting = { puts: {}, dels: { x: { state: "waiting" as const, syncRevision: 1 } } };
+  assert.deepEqual(applySyncResult(deleting, deleting, { ok: true, staleDeletes: ["x"] }).dels, {});
+  assert.ok(applySyncResult(now, sent, { ok: true, gone: ["x"] }).puts.x.conflict);
 });

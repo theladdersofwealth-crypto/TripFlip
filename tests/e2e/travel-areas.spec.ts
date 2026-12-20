@@ -5,6 +5,11 @@ for (const width of [390, 1440]) {
   test(`희망 지역 복수 선택·상관없음 해제 및 스크린샷 ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     await page.route("https://**/*", (route) => route.abort());
+    const requests: string[] = [];
+    page.on("request", req => {
+      const path = new URL(req.url()).pathname;
+      if (path.startsWith("/search/places/")) requests.push(path);
+    });
     await page.goto("/");
     const sheet = await openQuickSheet(page);
     // 희망 지역은 '선택' 접이식 영역 안에 있다(UX V2).
@@ -26,6 +31,7 @@ for (const width of [390, 1440]) {
     await chips.getByRole("button", { name: "동남아", exact: true }).click();
     await sheet.getByRole("button", { name: /맞춤 여행지 순위 바로 보기/ }).click();
     await expect(page).toHaveURL(/\/results$/);
+    await expect.poll(() => requests.slice()).toEqual(["/search/places/area-southeast-asia.json"]);
     expect((await readSessionQuery(page)).preferredAreas).toEqual(["southeast-asia"]);
   });
 }
@@ -35,4 +41,18 @@ test("희망 지역 없이 추천하면 지역 조건을 저장하지 않는다"
   await page.goto("/");
   await quickRecommend(page);
   expect((await readSessionQuery(page)).preferredAreas).toBeUndefined();
+});
+
+test("상세 화면은 해당 권역만 요청하고 실패한 경우 다시 불러온다", async ({ page }) => {
+  await page.route("https://**/*", route => route.abort());
+  const paths: string[] = [];
+  await page.route("**/search/places/**", route => {
+    paths.push(new URL(route.request().url()).pathname);
+    return paths.length === 1 ? route.fulfill({ status: 503 }) : route.continue();
+  });
+  await page.goto("/r/jap-tokyo");
+  await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+  await expect(page.getByText("장소 정보를 불러오는 중…")).toHaveCount(0);
+  await expect(page.getByText(/장소 정보를 불러오지 못했어요/)).toHaveCount(0);
+  expect(paths).toEqual(Array(2).fill("/search/places/jap-tokyo.json"));
 });

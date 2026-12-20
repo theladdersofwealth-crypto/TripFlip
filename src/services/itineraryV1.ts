@@ -3,7 +3,7 @@
 import { GRADE_SCORE } from "@/data/regionsV1";
 import type { PlaceV1 } from "@/data/regionsV1";
 import type { RegionQuery, RegionResult } from "@/services/regionScore";
-import { ALL_PLACES, tripDays } from "@/services/regionScore";
+import { regionPlaces, tripDays } from "@/services/regionScore";
 import type { DayPrefs, Transport } from "@/lib/flow";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { openDuring } from "@/data/seasonal";
@@ -57,7 +57,7 @@ export type FillMode = "spread" | "fill";
 /** 컨셉 밖이지만 같은 권역에 있는 장소 (등급 높은 순) */
 function extraPlaces(r: RegionResult, need: number, q: RegionQuery): PlaceV1[] {
   const used = new Set([...r.top.map((t) => t.place.id), ...r.excluded.map((e) => e.place.id)]);
-  return ALL_PLACES.filter((p) => p.region === r.region.id && !used.has(p.id))
+  return regionPlaces(r.region.id).filter((p) => !used.has(p.id))
     .filter((p) => p.grade != null && openDuring(p, q.startDate, q.endDate))
     .sort((a, b) => (b.grade == null ? 0 : GRADE_SCORE[b.grade]) - effectivePenalty(b) - ((a.grade == null ? 0 : GRADE_SCORE[a.grade]) - effectivePenalty(a)))
     .slice(0, need);

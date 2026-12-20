@@ -8,7 +8,7 @@
 // HIDE_NICKS(wrangler.toml)에 적은 회원과 그 회원이 로그인했던 기기는 /stats·/users 집계와 목록에서 빠진다(기록은 지우지 않음).
 import { DurableObject } from "cloudflare:workers";
 
-import { PLANS_BODY_MAX, PLAN_MAX, PLANS_PER_USER, planOk } from "./lib.js";
+import { PLANS_BODY_MAX, PLAN_MAX, PLANS_PER_USER, planOk, planWrite } from "./lib.js";
 import { hiddenNickKeys } from "./lib.js";
 import { validIdentity, resolveIdentity } from "./oauth.js";
 import { KEEP_DAYS, STEPS, kstDay, parseEvent, sha256, randomHex } from "./lib.js";
@@ -320,19 +320,31 @@ export class Stats extends DurableObject {
     const s = await this.sessionOf(b.token);
     if (!s) return { ok: false, error: "로그인이 풀렸어요.", status: 401 };
     const now = Date.now();
-    const saved = [], deleted = [], gone = [], rejected = [];
+    const saved = [], deleted = [], gone = [], rejected = [], conflicts = [], staleDeletes = [];
     for (const id of Array.isArray(b.del) ? b.del.slice(0, 200) : []) {
       if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) continue;
+      const row = this.sql.exec("SELECT data FROM plans WHERE uid = ? AND id = ? AND deleted = 0", s.uid, id).toArray()[0];
+      if (row && (JSON.parse(row.data).syncRevision ?? 0) !== (b.deleteRevisions?.[id] ?? 0)) {
+        staleDeletes.push(id);
+        continue;
+      }
       this.sql.exec(`INSERT INTO plans (uid, id, data, updated, deleted) VALUES (?, ?, '', ?, 1) ON CONFLICT (uid, id) DO UPDATE SET data = '', updated = excluded.updated, deleted = 1`, s.uid, id, now);
       deleted.push(id);
     }
     let live = this.sql.exec(`SELECT COUNT(*) AS c FROM plans WHERE uid = ? AND deleted = 0`, s.uid).toArray()[0].c;
     for (const p of Array.isArray(b.put) ? b.put.slice(0, PLANS_PER_USER) : []) {
       if (!planOk(p)) { if (p && typeof p.id === "string") rejected.push({ id: p.id, error: "형식이 맞지 않아요" }); continue; }
-      const data = JSON.stringify(p);
-      if (data.length > PLAN_MAX) { rejected.push({ id: p.id, error: "일정이 너무 커요" }); continue; }
-      const cur = this.sql.exec(`SELECT deleted FROM plans WHERE uid = ? AND id = ?`, s.uid, p.id).toArray()[0];
+      const cur = this.sql.exec(`SELECT deleted, data FROM plans WHERE uid = ? AND id = ?`, s.uid, p.id).toArray()[0];
       if (cur?.deleted) { gone.push(p.id); continue; } // 다른 기기에서 지운 여행은 되살리지 않음
+      const change = planWrite(cur ? JSON.parse(cur.data) : null, p);
+      if (change.state === "conflict") {
+        conflicts.push(p.id);
+        rejected.push({ id: p.id, error: "다른 기기에서 변경한 일정이 있어요." });
+        continue;
+      }
+      if (change.state === "retry") { saved.push(p.id); continue; }
+      const data = JSON.stringify(change.plan);
+      if (data.length > PLAN_MAX) { rejected.push({ id: p.id, error: "일정이 너무 커요" }); continue; }
       if (!cur && live >= PLANS_PER_USER) { rejected.push({ id: p.id, error: `계정당 ${PLANS_PER_USER}개까지 저장돼요` }); continue; }
       if (!cur) live++;
       this.sql.exec(`INSERT INTO plans (uid, id, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT (uid, id) DO UPDATE SET data = excluded.data, updated = excluded.updated`, s.uid, p.id, data, now);
@@ -340,7 +352,7 @@ export class Stats extends DurableObject {
       saved.push(p.id);
     }
     const plans = this.sql.exec(`SELECT data FROM plans WHERE uid = ? AND deleted = 0 ORDER BY updated DESC`, s.uid).toArray().map((r) => JSON.parse(r.data));
-    return { ok: true, uid: s.uid, plans, saved, deleted, gone, rejected };
+    return { ok: true, uid: s.uid, plans, saved, deleted, gone, rejected, conflicts, staleDeletes };
   }
 
   async users({ days, from, to }) {

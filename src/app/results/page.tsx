@@ -1,4 +1,5 @@
 "use client";
+import { usePlaceData } from "@/components/PlaceBoundary";
 import { regionBookingHref } from "@/lib/regionRoutes";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -17,8 +18,8 @@ import { resultThemes, withResultThemes } from "@/lib/resultThemes";
 import type { IntensityV1, RegionQuery, StayTier } from "@/services/regionScore";
 import { budgetManwon, perTravelerKrw, totalBudgetFromManwon } from "@/lib/travelBudget";
 import { coreInterests, membersOf } from "@/lib/travelParty";
-import { scoreRegions, tripDays } from "@/services/regionScore";
-import { normalizeTravelAreas, TRAVEL_AREAS, type TravelArea } from "@/data/travelAreas";
+import { scoreRegion, scoreRegions, tripDays } from "@/services/regionScore";
+import { normalizeTravelAreas, travelAreaOf, TRAVEL_AREAS, type TravelArea } from "@/data/travelAreas";
 import { retryLivePrices, useLivePriceStatus } from "@/lib/livePrices";
 import { useTripStore } from "@/store/TripStore";
 import { DirectPickCard } from "@/components/DirectPickCard";
@@ -60,18 +61,25 @@ export default function ResultsPage() {
   const q = shared === null || home === null ? null : (!shared.applied ? shared.q : null) ?? (draftPreview ? home.snapshot?.q : null) ?? own;
   const defaults = shared?.q && !shared.applied ? [] : draftPreview ? home?.snapshot?.defaults ?? [] : q ? confirmedDefaultLabels(q) : [];
   const { version: priceVersion, status: priceStatus } = useLivePriceStatus();
-  const results = useMemo(() => (q ? scoreRegions(q) : []), [q, priceVersion]);
-  // 직접 고른 여행지: 추천 순위·지역 필터와 무관하게 따로 계산해 맨 위 카드로 보여 준다(순위 대체 아님).
+  const areas = normalizeTravelAreas(q?.preferredAreas);
+  const scopes = areas.length ? areas.map(area => "area-" + area) : ["all"];
   const directRegion = directRegionOf(q);
+  const pickedArea = directRegion && travelAreaOf(directRegion.country);
+  if (areas.length && directRegion && (!pickedArea || !areas.includes(pickedArea))) scopes.push(directRegion.id);
+  const waiting = usePlaceData(q ? scopes.join(",") : "");
+  const ready = !waiting;
+  const results = useMemo(() => (q && ready ? scoreRegions(q) : []), [q, priceVersion, ready]);
+  // 직접 고른 여행지: 추천 순위·지역 필터와 무관하게 따로 계산해 맨 위 카드로 보여 준다(순위 대체 아님).
   const direct = useMemo(() => {
-    if (!q || !directRegion) return null;
-    return results.find((r) => r.region.id === directRegion.id) ?? scoreRegions(q, { includeOutsideAreas: true }).find((r) => r.region.id === directRegion.id) ?? null;
-  }, [q, directRegion, results]);
+    if (!ready || !q || !directRegion) return null;
+    return results.find((r) => r.region.id === directRegion.id) ?? scoreRegion(q, directRegion.id) ?? null;
+  }, [q, directRegion, results, ready]);
   // PC(넓은 화면): 왼쪽 추천 순위 + 오른쪽 권역 상세(예약·일정·관광지·음식점). 첫 화면 미리보기에서 고른 권역(?r=)부터 연다
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => { const r = new URLSearchParams(location.search).get("r"); if (r) setSel(r); }, []);
   if(home?.requested&&!home.snapshot&&!shared?.q)return <main className="container page"><p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p><Link href="/" className="btn btn-primary">조건 이어서 고르기</Link></main>;
+  if (q && waiting) return waiting;
   if (!q || member === null) return (
     <main className="container page" style={{ maxWidth: 560 }} aria-busy="true">
       <p className="small muted" role="status">추천 여행지를 불러오는 중…</p>

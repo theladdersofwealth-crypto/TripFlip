@@ -1,4 +1,5 @@
 """Meaningful regression tests for evidence, licensing, review and import gates."""
+from contextlib import closing
 import copy
 import csv
 import json
@@ -165,7 +166,7 @@ class CatalogueBuild(unittest.TestCase):
         after = self.build(reviews)
         self.assertEqual(after["published"], {"region": 1, "place": 1})
         self.assertEqual(after["dataVersion"], self.build(reviews)["dataVersion"])
-        with sqlite3.connect(self.out / "catalog.sqlite") as db:
+        with closing(sqlite3.connect(self.out / "catalog.sqlite")) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM records").fetchone()[0], 2)
             self.assertEqual(db.execute("SELECT count(*) FROM records WHERE publishable=1").fetchone()[0], 2)
         payload = catalog.load_json(self.public / "regions/test-region.json")

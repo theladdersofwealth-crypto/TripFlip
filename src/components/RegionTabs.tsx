@@ -8,7 +8,7 @@ import { Stay22HotelMap } from "@/components/Stay22HotelMap";
 import { Icon } from "@/components/Icon";
 import { PlaceThumb, ThumbCredit, usePlaceImage, useThumbRef } from "@/components/PlaceThumb";
 import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetails";
-import { pendingDiningLast } from "@/data/dining";
+import { pendingDiningLast } from "@/data/placeRules";
 import { PriceDetails } from "./PriceDetails";
 import { FlightSheet, HotelSheet, hotelKo, pickPrice } from "@/components/PriceSheets";
 import { FlightOverview } from "@/components/FlightOverview";
