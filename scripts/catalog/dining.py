@@ -6,6 +6,7 @@ Cuisine classifications are editorial estimates; hours, prices and family facili
 are deliberately not inferred. Output remains CC BY-SA 4.0 with attribution.
 """
 from __future__ import annotations
+from contextlib import closing
 import argparse
 import datetime as dt
 import hashlib
@@ -82,7 +83,7 @@ def build(source_dir, output, database=None):
     rights = json.loads((source_dir / 'license.json').read_text())["query"]["rightsinfo"]
     if 'creativecommons.org/licenses/by-sa/4.0/' not in rights['url']:
         raise ValueError('Review source licensing before publishing.')
-    acquisition = json.loads((source_dir / 'acquisition.json').read_text())
+    acquisition = json.loads((source_dir / 'acquisition.json').read_text(encoding='utf-8'))
     rows, evidence, skipped = [], [], []
     for key, (region_id, region) in PAGES.items():
         path = source_dir / (key + ".json")
@@ -125,15 +126,15 @@ def build(source_dir, output, database=None):
     payload = {"schemaVersion": 1, "license": LICENSE, "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/", "attribution": ATTRIBUTION,
         "checkedAt": max((r['checkedAt'] for r in rows), default=None), "verificationScope": "Names, addresses and any listed coordinates checked against cited guide revisions; current operation, menus, prices and family amenities unverified. Cuisine classification is an editorial estimate.",
         "sources": evidence, "places": rows}
-    output.parent.mkdir(parents=True, exist_ok=True); output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    output.parent.mkdir(parents=True, exist_ok=True); output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if database is not None:
         import sqlite3
         database.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(database) as db:
+        with closing(sqlite3.connect(database)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS dining (id TEXT PRIMARY KEY, region TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, record_json TEXT NOT NULL)')
             db.execute('DELETE FROM dining')
             db.executemany('INSERT INTO dining VALUES (?,?,?,?,?)', [(r['id'], r['region'], r['kind'], r['name'], json.dumps(r, ensure_ascii=False)) for r in rows])
-    (source_dir / 'build-report.json').write_text(json.dumps({"published": len(rows), "skipped": skipped}, ensure_ascii=False, indent=2) + "\n")
+    (source_dir / 'build-report.json').write_text(json.dumps({"published": len(rows), "skipped": skipped}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return payload
 
 if __name__ == '__main__':

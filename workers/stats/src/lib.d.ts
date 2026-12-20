@@ -15,3 +15,5 @@ export const PLANS_PER_USER: number;
 export const PLANS_BODY_MAX: number;
 export function planOk(p: unknown): boolean;
 export function hiddenNickKeys(raw: unknown): string[];
+export function planWrite<T extends { syncRevision?: number }>(current: T | null, incoming: T):
+  { state: "conflict" } | { state: "save" | "retry"; plan: T };

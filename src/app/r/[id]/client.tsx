@@ -1,4 +1,5 @@
 "use client";
+import { PlaceBoundary } from "@/components/PlaceBoundary";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -10,7 +11,7 @@ import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetai
 import { CONCEPTS } from "@/data/regionsV1";
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { GUEST_PROMPTED_KEY, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { GUEST_PROMPTED_KEY, editSnapshot, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
 import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
@@ -18,7 +19,7 @@ import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/ser
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse } from "@/services/planner";
 import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
-import { scoreRegions, tripDays } from "@/services/regionScore";
+import { scoreRegion, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
 import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip, isTicketPlace } from "@/components/RegionTabs";
 import { klookSearchUrl } from "@/services/affiliate";
@@ -53,7 +54,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
   }, [preview]);
   const q = preview ? snapshot?.q : own;
   const priceVersion = useLivePrices();
-  const r = useMemo(() => (q ? scoreRegions(q, { includeOutsideAreas: true }).find((x) => x.region.id === id) : undefined), [q, id, priceVersion]);
+  const r = useMemo(() => (q ? scoreRegion(q, id) : undefined), [q, id, priceVersion]);
+  const opened = useRef<ReturnType<typeof editSnapshot>>(undefined);
   const [board, setBoard] = useState<Board | null>(null);
   const [pick, setPick] = useState<{ di: number; slot: SlotKey } | null>(null);
   const [toast, setToast] = useState("");
@@ -84,6 +86,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
 
   useEffect(() => {
     if (!q) return;
+    opened.current = editSnapshot(plan);
     setBoard(completeBoard((preview ? null : loadBoard(id, boardKey(id, q), plan)) ?? emptyBoard(id, q)));
   }, [q, id, plan, preview]);
 
@@ -127,7 +130,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const update = (b: Board) => {
     if (preview) return;
     setBoard(b);
-    saveBoard(id, b, plan);
+    saveBoard(id, b, plan, opened.current);
+    opened.current = editSnapshot(plan);
   };
   const setDay = (di: number, patch: Partial<Board["days"][number]>) => update({ ...board, days: board.days.map((d, i) => (i === di ? { ...d, ...patch } : d)) });
   const setCell = (di: number, slot: SlotKey, v: string | null, lock = true) => {
@@ -342,7 +346,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
             <div key={d.date} id={`day-${di + 1}`} className="day-card">
               <div className="between" style={{ width: "100%" }}>
                 <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
-                {!preview && <Link href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></Link>}
+                {!preview && <a href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></a>}
               </div>
               {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
                 <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>
@@ -608,14 +612,14 @@ function ChoiceItem({ p, className, children }: { p: PlaceV1; className: string;
 
 /** PC(넓은 화면) 추천 결과의 오른쪽 상세 칸 */
 export function RegionBoard({ id }: { id: string }) {
-  return <Suspense><BoardInner key={id} regionId={id} /></Suspense>;
+  return <Suspense><PlaceBoundary region={id}><BoardInner key={id} regionId={id} /></PlaceBoundary></Suspense>;
 }
 
 export default function BoardPage() {
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <Suspense>
-        <BoardInner />
+        <PlaceBoundary><BoardInner /></PlaceBoundary>
       </Suspense>
     </main>
   );

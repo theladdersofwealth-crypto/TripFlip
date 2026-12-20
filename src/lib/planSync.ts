@@ -8,16 +8,32 @@ import type { Pending, SavedPlan } from "./flow";
 
 export const PLANS_SYNCED_EVENT = "tripflip:plans-synced";
 
-export interface SyncResult { ok: boolean; plans?: SavedPlan[]; saved?: string[]; deleted?: string[]; gone?: string[]; rejected?: { id: string; error: string }[] }
+export interface SyncResult { ok: boolean; plans?: SavedPlan[]; saved?: string[]; deleted?: string[]; gone?: string[]; conflicts?: string[]; staleDeletes?: string[]; rejected?: { id: string; error: string }[] }
 export type SyncOutcome = "done" | "offline" | "failed" | "stale" | "none";
 
 /** 서버 응답을 대기 목록에 반영(순수 함수). sent = 보낼 때의 대기 목록. 보낸 뒤 바뀐 항목은 건드리지 않는다 */
 export function applySyncResult(now: Pending, sent: Pending, r: SyncResult): Pending {
   const out: Pending = { puts: { ...now.puts }, dels: { ...now.dels } };
   const same = (id: string) => !!out.puts[id] && !!sent.puts[id] && JSON.stringify(out.puts[id].plan) === JSON.stringify(sent.puts[id].plan);
-  for (const id of [...(r.saved ?? []), ...(r.gone ?? [])]) if (same(id)) delete out.puts[id];
+  for (const id of r.saved ?? []) {
+    if (same(id)) delete out.puts[id];
+    else {
+      // An edit made during this request builds on the just-acknowledged version.
+      const revision = r.plans?.find(p => p.id === id)?.syncRevision;
+      const local = out.puts[id];
+      if (revision != null && local && sent.puts[id] && local.plan.syncRevision === sent.puts[id].plan.syncRevision) {
+        out.puts[id] = { ...local, plan: { ...local.plan, syncRevision: revision } };
+      }
+      if (revision != null && out.dels[id]) out.dels[id] = { ...out.dels[id], syncRevision: revision };
+    }
+  }
   for (const x of r.rejected ?? []) if (same(x.id)) out.puts[x.id] = { ...out.puts[x.id], state: "failed", error: x.error };
-  for (const id of r.deleted ?? []) if (out.dels[id] && sent.dels[id]) delete out.dels[id];
+  for (const id of [...(r.conflicts ?? []), ...(r.gone ?? [])]) {
+    if (!out.puts[id] || !sent.puts[id]) continue;
+    const error = r.gone?.includes(id) ? "다른 기기에서 삭제된 여행이에요." : "다른 기기에서 수정된 여행이에요.";
+    out.puts[id] = { ...out.puts[id], state: "failed", error, conflict: true };
+  }
+  for (const id of [...(r.deleted ?? []), ...(r.staleDeletes ?? [])]) if (out.dels[id] && sent.dels[id]) delete out.dels[id];
   return out;
 }
 
@@ -25,7 +41,7 @@ export function applySyncResult(now: Pending, sent: Pending, r: SyncResult): Pen
 function markSent(now: Pending, sent: Pending, state: "waiting" | "failed", error?: string): Pending {
   const out: Pending = { puts: { ...now.puts }, dels: { ...now.dels } };
   for (const id of Object.keys(sent.puts)) if (out.puts[id] && JSON.stringify(out.puts[id].plan) === JSON.stringify(sent.puts[id].plan)) out.puts[id] = { ...out.puts[id], state, error };
-  for (const id of Object.keys(sent.dels)) if (out.dels[id]) out.dels[id] = { state, error };
+  for (const id of Object.keys(sent.dels)) if (out.dels[id]) out.dels[id] = { ...out.dels[id], state, error };
   return out;
 }
 
@@ -45,11 +61,13 @@ async function runSync(): Promise<SyncOutcome> {
   const acct = currentAccount();
   if (!acct?.uid) return "none";
   const { uid, token } = acct;
-  const sent = loadPending(uid);
+  const pending = loadPending(uid);
+  const sent = { ...pending, puts: Object.fromEntries(Object.entries(pending.puts).filter(([, entry]) => !entry.conflict)) };
+  const deleteRevisions = Object.fromEntries(Object.entries(sent.dels).map(([id, entry]) => [id, entry.syncRevision ?? 0]));
   const stillSame = () => { const c = currentAccount(); return !!c && c.uid === uid && c.token === token; };
   let res: Response;
   try {
-    res = await fetch(`${STATS_URL}/plans`, { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ token, put: Object.values(sent.puts).map((x) => x.plan), del: Object.keys(sent.dels) }) });
+    res = await fetch(`${STATS_URL}/plans`, { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ token, put: Object.values(sent.puts).map((x) => x.plan), del: Object.keys(sent.dels), deleteRevisions }) });
   } catch {
     if (stillSame()) { savePending(uid, markSent(loadPending(uid), sent, "waiting")); notify(); }
     return "offline";
@@ -66,10 +84,10 @@ async function runSync(): Promise<SyncOutcome> {
   }
   saveAccountCache(uid, j.plans);
   savePending(uid, applySyncResult(loadPending(uid), sent, j));
-  notify();
+  notify(j.staleDeletes);
   return "done";
 }
 
-function notify() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(PLANS_SYNCED_EVENT));
+function notify(staleDeletes?: string[]) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PLANS_SYNCED_EVENT, { detail: staleDeletes }));
 }

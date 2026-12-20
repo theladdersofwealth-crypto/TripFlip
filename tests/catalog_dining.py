@@ -1,3 +1,4 @@
+from contextlib import closing
 import importlib.util
 import json
 import tempfile
@@ -30,9 +31,9 @@ class DiningTests(unittest.TestCase):
             database = Path(tmp) / 'dining.sqlite'
             payload = dining.build(source, Path(tmp) / 'catalog.json', database)
             import sqlite3
-            with sqlite3.connect(database) as db:
+            with closing(sqlite3.connect(database)) as db, db:
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM dining').fetchone()[0], len(payload['places']))
-        receipt = json.loads((source / 'acquisition.json').read_text())
+        receipt = json.loads((source / 'acquisition.json').read_text(encoding='utf-8'))
         dates = {r['retrievedAt'][:10] for r in receipt.values()}
         self.assertTrue(all(p['checkedAt'] in dates for p in payload['places']))
         self.assertEqual(len(payload['places']), len({p['id'] for p in payload['places']}))

@@ -10,6 +10,7 @@
     "build": "next build",
     "postbuild": "node scripts/prune-day-rsc.cjs",
     "start": "next start",
+    "pretypecheck": "npm run search:index",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:catalog": "python3 -m unittest discover -s tests -p \"catalog*.py\"",

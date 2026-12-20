@@ -1,3 +1,8 @@
+import { travelAreaOf } from "@/data/travelAreas";
+import { createHash } from "node:crypto";
+import { WORLD_REGIONS, WORLD_PLACES } from "@/data/worldV1";
+import { APPROVED_RECORDS } from "@/data/approvedCatalog";
+import { PLACE_ATTRS } from "@/data/placeAttrs";
 // 목적지 직접 선택용 정적 색인을 만든다(빌드·개발 서버 시작 전 실행).
 //   public/search/destinations.json        권역 358곳(시범 5곳과 세계 권역 중복 제거)
 //   public/search/destination-places.json  등록 장소 이름 → 권역(미지원 도시의 '근처 권역' 안내용)
@@ -40,3 +45,39 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "destinations.json"), JSON.stringify(index));
 writeFileSync(join(out, "destination-places.json"), JSON.stringify({ version: index.version, rows: places }));
 console.log(`destination index: ${index.entries.length} regions, ${places.length} places`);
+
+// Emit the same normalized places and attributes used by the scoring engine.
+const folder = join(out, "places");
+mkdirSync(folder, { recursive: true });
+const byRegion = new Map<string, typeof ALL_PLACES>();
+for (const place of ALL_PLACES) {
+  const group = byRegion.get(place.region);
+  if (group) group.push(place);
+  else byRegion.set(place.region, [place]);
+}
+const scopes = new Map<string, string[]>([["all", [...ids]]]);
+for (const region of ALL_REGIONS) {
+  scopes.set(region.id, [region.id]);
+  const area = travelAreaOf(region.country);
+  if (area) {
+    const key = "area-" + area;
+    scopes.set(key, [...(scopes.get(key) ?? []), region.id]);
+  }
+}
+const version = createHash("sha256").update(JSON.stringify([ALL_PLACES, PLACE_ATTRS, [...scopes]])).digest("hex").slice(0, 16);
+for (const [id, regionIds] of scopes) {
+  const groups = Object.fromEntries(regionIds.map(key => [key, byRegion.get(key) ?? []]));
+  const rows = Object.values(groups).flat();
+  const attrs = Object.fromEntries(rows.filter(p => PLACE_ATTRS[p.id]).map(p => [p.id, PLACE_ATTRS[p.id]]));
+  writeFileSync(join(folder, id + ".json"), JSON.stringify({ version, id, groups, attrs }));
+}
+
+// The browser needs legacy names only for exact approved aliases.
+const aliasesInUse = new Set(APPROVED_RECORDS.flatMap(r => [r.id, ...r.aliases]));
+const generated = join(root, "data/generated/client");
+mkdirSync(generated, { recursive: true });
+const legacy = WORLD_PLACES.filter(p => aliasesInUse.has(p.id));
+writeFileSync(join(generated, "world.js"),
+  "export const WORLD_REGIONS = " + JSON.stringify(WORLD_REGIONS) +
+  ";export const WORLD_PLACES = " + JSON.stringify(legacy) + ";");
+writeFileSync(join(generated, "version.json"), JSON.stringify({ version }));

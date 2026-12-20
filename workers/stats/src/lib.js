@@ -51,3 +51,14 @@ export function planOk(p) {
 export function hiddenNickKeys(raw) {
   return [...new Set(String(raw ?? "").split(",").map(nickKey).filter(Boolean))];
 }
+
+// Older records predate versioning and start at revision zero.
+export function planWrite(current, incoming) {
+  const revision = current?.syncRevision ?? 0;
+  const next = { ...incoming, syncRevision: revision + 1 };
+  if (current && JSON.stringify({ ...incoming, syncRevision: revision }) === JSON.stringify(current)) {
+    return { state: "retry", plan: current };
+  }
+  if ((incoming.syncRevision ?? 0) !== revision) return { state: "conflict" };
+  return { state: "save", plan: next };
+}

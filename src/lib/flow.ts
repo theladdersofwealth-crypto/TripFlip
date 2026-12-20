@@ -21,6 +21,7 @@ export interface DayPrefs {
 }
 
 export interface SavedPlan {
+  syncRevision?: number;
   id: string;
   regionId: string;
   regionName: string;
@@ -251,11 +252,24 @@ export function confirmedDefaultLabels(q: RegionQuery): string[] {
   return record?.base===JSON.stringify(q) && Array.isArray(record.defaults) ? record.defaults : [];
 }
 export const loadPrefs = (regionId: string, planId?: string | null) => ({ ...DEFAULT_PREFS, ...((planId ? loadPlans().find((p) => p.id === planId)?.prefs : undefined) ?? readFlow<Record<string, DayPrefs>>(K.prefs, {})[regionId]) });
-export function savePrefs(regionId: string, p: DayPrefs, planId?: string | null) {
-  if (planId) {
-    const plan = loadPlans().find((x) => x.id === planId);
-    if (plan) return savePlan({ ...plan, prefs: p });
-  }
+// Keep the version that the editor actually opened, even if background sync
+// refreshes the account cache while the user is looking at the old board.
+export function editSnapshot(planId?: string | null) {
+  if (!planId) return undefined;
+  return loadPlans().find(p => p.id === planId);
+}
+
+function saveEdit(id: string, field: "board" | "prefs", value: Board | DayPrefs, opened?: SavedPlan) {
+  const current = editSnapshot(id);
+  const base = opened?.id === id ? opened : current;
+  if (!base) return false;
+  const changedElsewhere = !current || JSON.stringify(current[field]) !== JSON.stringify(base[field]);
+  const plan = changedElsewhere ? base : current;
+  return savePlan({ ...plan, [field]: value });
+}
+
+export function savePrefs(regionId: string, p: DayPrefs, planId?: string | null, opened?: SavedPlan) {
+  if (planId) return saveEdit(planId, "prefs", p, opened);
   return writeFlow(K.prefs, { ...readFlow<Record<string, DayPrefs>>(K.prefs, {}), [regionId]: p });
 }
 /** 일정판(일자별 4칸)은 권역별로 저장. 조건이 바뀌면 key가 달라져 새로 만든다 */
@@ -302,11 +316,8 @@ export const loadBoard = (regionId: string, key: string, planId?: string | null)
     return repairDaytimeNightVisits({ ...b, key }, regionId, q);
   } catch { return null; }
 };
-export function saveBoard(regionId: string, b: Board, planId?: string | null) {
-  if (planId) {
-    const plan = loadPlans().find((x) => x.id === planId);
-    if (plan) return savePlan({ ...plan, board: b });
-  }
+export function saveBoard(regionId: string, b: Board, planId?: string | null, opened?: SavedPlan) {
+  if (planId) return saveEdit(planId, "board", b, opened);
   return writeFlow(K.boards, { ...readFlow<Record<string, Board>>(K.boards, {}), [regionId]: b });
 }
 const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plans.filter((p) => p && typeof p.id === "string" && p.query && Array.isArray(p.query.children) && Array.isArray(p.query.subs) && !travelDateError(p.query)).map((p) => ({ ...p, query: normalizeParty(withDestination(p.query)) })) : []);
@@ -319,7 +330,7 @@ const validPlans = (plans: unknown): SavedPlan[] => (Array.isArray(plans) ? plan
 // 로그아웃·계정 전환하면 그 계정 것은 바로 안 보이고, 대기 변경은 지우지 않고 같은 계정으로 다시 로그인할 때만 재시도한다.
 export const GUEST_PLANS_KEY = "tripflip.guest.plans";
 export type PendingState = "waiting" | "failed";
-export interface Pending { puts: Record<string, { plan: SavedPlan; state: PendingState; error?: string }>; dels: Record<string, { state: PendingState; error?: string }> }
+export interface Pending { puts: Record<string, { plan: SavedPlan; state: PendingState; error?: string; conflict?: boolean }>; dels: Record<string, { syncRevision?: number; state: PendingState; error?: string }> }
 export type PlanState = "synced" | PendingState | "local";
 const acctKey = (uid: string, part: "plans" | "pending") => `tripflip.acct.${uid}.${part}`;
 
@@ -382,7 +393,8 @@ export function savePlan(p: SavedPlan): boolean {
   if (acct) {
     if (!acct.uid) return false;
     const pend = loadPending(acct.uid);
-    pend.puts[p.id] = { plan: p, state: "waiting" };
+    const previous = pend.puts[p.id];
+    pend.puts[p.id] = previous?.conflict ? { ...previous, plan: p } : { plan: p, state: "waiting" };
     delete pend.dels[p.id];
     ok = savePending(acct.uid, pend);
   } else if (loadLegacyPlans().some((x) => x.id === p.id) && !loadGuestPlans().some((x) => x.id === p.id)) {
@@ -394,15 +406,32 @@ export function savePlan(p: SavedPlan): boolean {
   return ok;
 }
 
-export function removePlan(id: string): boolean {
+/** Keep both edits by assigning the local version a fresh identity. */
+export function resolvePlanConflict(id: string, keepCopy: boolean): boolean {
+  const uid = currentAccount()?.uid;
+  if (!uid) return false;
+  const pending = loadPending(uid);
+  const local = pending.puts[id];
+  if (!local?.conflict) return false;
+  if (keepCopy) {
+    const copy = { ...local.plan, id: crypto.randomUUID(), syncRevision: 0, createdAt: new Date().toISOString() };
+    pending.puts[copy.id] = { plan: copy, state: "waiting" };
+  }
+  delete pending.puts[id];
+  const ok = savePending(uid, pending);
+  changed();
+  return ok;
+}
+
+export function removePlan(id: string, revision?: number): boolean {
   const acct = currentAccount();
   let ok: boolean;
   if (acct) {
     if (!acct.uid) return false;
     const pend = loadPending(acct.uid);
-    const onlyLocal = !!pend.puts[id] && !loadAccountCache(acct.uid).some((p) => p.id === id);
+    const cached = loadAccountCache(acct.uid).find(p => p.id === id);
     delete pend.puts[id];
-    if (!onlyLocal) pend.dels[id] = { state: "waiting" };
+    pend.dels[id] = { state: "waiting", syncRevision: revision ?? cached?.syncRevision ?? 0 };
     ok = savePending(acct.uid, pend);
   } else {
     ok = write(GUEST_PLANS_KEY, loadGuestPlans().filter((x) => x.id !== id));

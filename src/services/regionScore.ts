@@ -1,8 +1,13 @@
+import * as browser from "@/data/browserPlaces";
+import { ALL_PLACES } from "@/data/placeSource";
+import { PILOT_TWIN_OF, isMealPlace, isPendingDining } from "@/data/placeRules";
+export { ALL_PLACES } from "@/data/placeSource";
+export { withConcepts } from "@/data/placeConcepts";
+export { PILOT_TWIN_OF, isMealPlace, MACAU_DAY_TRIP_PLACES } from "@/data/placeRules";
 // 권역 추천 정의서 V1 (§1-1, §1-4, §3) 점수 계산.
-import { GRADE_SCORE, PLACES_V1, REGIONS_V1 } from "@/data/regionsV1";
+import { GRADE_SCORE, REGIONS_V1 } from "@/data/regionsV1";
 import type { Concept, MonthWeather, PlaceV1, RegionV1, WeatherJudge } from "@/data/regionsV1";
-import { WORLD_PLACES, WORLD_REGIONS } from "@/data/worldV1";
-import { applyWikiBoost } from "@/data/wikiBoost";
+import { WORLD_REGIONS } from "@/data/worldV1";
 import { openDuring } from "@/data/seasonal";
 import { WORLD_WEATHER, WORLD_WEATHER_SOURCE } from "@/data/worldWeather";
 import { COUNTRY_PRICE_LEVEL as WB_PRICE_LEVEL, FOOD_USD_US, HOTEL_ESTIMATED, HOTEL_MEDIAN_USD } from "@/data/worldPrices";
@@ -10,9 +15,6 @@ import { HOTELS } from "@/data/worldHotels";
 import { EXTRA_PRICE_LEVEL, HOTEL_ESTIMATE_USD } from "@/data/hotelEstimates";
 import { REGIONAL_PRICE_LEVEL } from "@/data/regionalHousing";
 import { bestFlightReference, currentKrwPerUsd, flightSampleLevel, liveHotelPrices, flightEvidence, hotelEvidence, type FlightSampleLevel } from "@/lib/livePrices";
-import { applyApprovedFacts } from "@/data/approvedCatalog";
-import { applyCheckedPlaceCoordinates } from "@/data/checkedPlaceCoordinates";
-import { DINING_PLACES, isPendingDining, withMapDining } from "@/data/dining";
 import { DINING_SCORE, scoreVerifiedDining, type DiningEvidence } from "@/services/diningScore";
 import { conceptWeight, coreInterests, isInfantMember, membersOf, normalizeParty, partyFlags, personalFit, plannedVisitCount, roomEstimate } from "@/lib/travelParty";
 import type { TravelMember } from "@/lib/travelParty";
@@ -21,7 +23,6 @@ import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/trav
 import { effectivePenalty } from "@/lib/geo";
 
 // 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
-export const PILOT_TWIN_OF: Record<string, string> = { OS: "jap-osaka", NT: "vie-nhatrang", HK: "hon-hongkong", DN: "vie-danang", PQ: "vie-phuquoc" };
 const PILOT_TWINS = new Set(Object.values(PILOT_TWIN_OF));
 const TONES = ["#00ACB8", "#102F54", "#f2994a", "#2d9cdb", "#eb5757", "#27ae60", "#9b51e0"];
 export const ALL_REGIONS: RegionV1[] = [
@@ -40,41 +41,6 @@ export const ALL_REGIONS: RegionV1[] = [
     tier: r.tier,
   })),
 ];
-// 시범 권역은 손으로 넣은 장소(PLACES_V1)가 기본이고, 전세계 데이터의 같은 권역 장소 중 이름이 겹치지 않는 곳을 더한다
-const PILOT_OF = Object.fromEntries(Object.entries(PILOT_TWIN_OF).map(([k, v]) => [v, k]));
-const pilotKeys = new Set(PLACES_V1.map((p) => `${p.region}|${p.en.toLowerCase()}`));
-// 컨셉 태그가 관광 위주로 빈약해서, 장소 태그로 빠진 컨셉을 보충한다 (예: 쇼핑몰·시장 → 쇼핑)
-const TAG_CONCEPT: Record<string, Concept[]> = {
-  "쇼핑몰·아웃렛": ["쇼핑"], 시장: ["쇼핑", "미식"], "야경·야시장": ["쇼핑"], 핫플: ["쇼핑"],
-  로컬푸드: ["미식"], "카페·디저트": ["미식"],
-  "해변·섬": ["휴양"], 온천: ["휴양"], "마사지·스파": ["휴양"],
-  체험: ["액티비티"], 테마파크: ["액티비티"], 해양: ["액티비티"], "트레킹·하이킹": ["액티비티"], 스키: ["액티비티"], 골프: ["액티비티"],
-};
-/** 복합 태그에서 실제 시장/음식점만 미식으로 보강. 기존 명시 컨셉과 쇼핑 분류는 유지한다. */
-export function withConcepts(p: PlaceV1): PlaceV1 {
-  p = applyCheckedPlaceCoordinates(p);
-  const inferred = p.tags.flatMap((t) => TAG_CONCEPT[t] ?? []);
-  const ambiguous = p.tags.includes("야경·야시장") || p.tags.includes("핫플");
-  const namedMarket = /야시장|나이트\s*마켓|\bnight[\s-]*market\b|어시장|\bfish\s+market\b/i.test(p.name + " " + p.en);
-  if (ambiguous && (namedMarket || isMealPlace(p))) inferred.push("미식");
-  const add = inferred.filter((c) => !p.concepts.includes(c));
-  return add.length ? { ...p, concepts: [...p.concepts, ...new Set(add)] } : p;
-}
-// Existing pilot Macau records are optional cross-border day-trip references, not Hong Kong sights.
-const MACAU_IDS=new Set(["hk-senado","hk-venetian","hk-macautower"]);
-export const MACAU_DAY_TRIP_PLACES=PLACES_V1.filter(p=>p.region==="HK"&&MACAU_IDS.has(p.id));
-export const ALL_PLACES: PlaceV1[] = withMapDining([
-  ...PLACES_V1,
-  ...WORLD_PLACES.flatMap((p) => {
-    const pilot = PILOT_OF[p.region];
-    if (!pilot) return [p];
-    if (pilotKeys.has(`${pilot}|${p.en.toLowerCase()}`)) return [];
-    if (PLACES_V1.some((q) => q.region === pilot && (q.name.startsWith(p.name) || p.name.startsWith(q.name)))) return [];
-    return [{ ...p, region: pilot }];
-  }),
-  ...DINING_PLACES,
-]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).filter(p=>!(p.region==="HK"&&MACAU_IDS.has(p.id)));
-
 export type ChildBand = "영아" | "유아" | "초등" | "중고등";
 export type IntensityV1 = 1 | 2 | 3;
 export type PriceLevel = "저렴" | "보통" | "높음" | "상관없음";
@@ -303,8 +269,9 @@ export function estimateTripCost(region: RegionV1, input: RegionQuery): RegionRe
 }
 
 /** 현지 물가는 권역별 총소비를 반영한 지역 물가 지수로 구분한다. 인원·객실·항공비에 따라 물가가 바뀌지 않는다. */
+const regionalPriceLevels = ALL_REGIONS.map(regionalPriceLevel).filter((v): v is number => v != null).sort((a, b) => a - b);
 function stayTiers(rs: RegionResult[]) {
-  const vals = rs.map((r) => regionalPriceLevel(r.region)).filter((v): v is number => v != null).sort((a, b) => a - b);
+  const vals = regionalPriceLevels;
   if (!vals.length) return;
   const cut1 = vals[Math.ceil(vals.length / 3) - 1];
   const cut2 = vals[Math.ceil((vals.length * 2) / 3) - 1];
@@ -363,10 +330,6 @@ export function judgeWeather(w: MonthWeather, month: number, year = 2026): { jud
   return { judge: "보통", adj: 0 };
 }
 
-export function isMealPlace(p: PlaceV1): boolean {
-  return p.tags.includes("로컬푸드") || p.tags.includes("카페·디저트") || /레스토랑|식당|씨푸드|Restaurant|Seafood/i.test(p.name + p.en);
-}
-
 /** 핵심 취향이 하나만 높은 점수의 장소에 밀리지 않도록 먼저 고르게 선택한다. */
 function balancedTop(scored: ScoredPlace[], n: number, interests: Concept[]): ScoredPlace[] {
   const pool = [...scored].sort((a, b) => b.score - a.score);
@@ -409,7 +372,37 @@ export function admissionFor(p: PlaceV1, members: TravelMember[]): "blocked" | "
   return needsCheck ? "check" : "no-block";
 }
 
-export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?: boolean } = {}): RegionResult[] {
+export function regionPlaces(id: string): PlaceV1[] {
+  if (ALL_PLACES === browser.ALL_PLACES) return browser.regions.get(id) ?? [];
+  return ALL_PLACES.filter(place => place.region === id);
+}
+
+export function indexedPlace(id: string) {
+  if (ALL_PLACES === browser.ALL_PLACES) return browser.placesById.get(id);
+  return ALL_PLACES.find(place => place.id === id);
+}
+
+export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?: boolean } = {}) {
+  const areas = normalizeTravelAreas(input.preferredAreas);
+  const regions = areas.length && !options.includeOutsideAreas
+    ? ALL_REGIONS.filter(region => {
+        const area = travelAreaOf(region.country);
+        return area && areas.includes(area);
+      })
+    : ALL_REGIONS;
+  return evaluateRegions(input, regions, !!options.includeOutsideAreas);
+}
+
+/** Detail pages need the same score and status, without a global ranking. */
+export function scoreRegion(input: RegionQuery, id: string): RegionResult | undefined {
+  const region = ALL_REGIONS.find((item) => item.id === id);
+  if (!region) return undefined;
+  const result = evaluateRegions(input, [region], true)[0];
+  result.rank = 0;
+  return result;
+}
+
+function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutsideAreas: boolean): RegionResult[] {
   const q = normalizeParty(input);
   const N = plannedVisitCount(q);
   const days = tripDays(q.startDate, q.endDate);
@@ -419,8 +412,18 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
   const minors = q.children.length > 0;
   const members = membersOf(q);
 
-  const results = ALL_REGIONS.map((region): RegionResult => {
-    const places = ALL_PLACES.filter((p) => p.region === region.id && !isMealPlace(p));
+  const browserIndex = ALL_PLACES === browser.ALL_PLACES;
+  const placesByRegion = browserIndex ? browser.regions : new Map<string, PlaceV1[]>();
+  if (!browserIndex) {
+    for (const place of ALL_PLACES) {
+      const group = placesByRegion.get(place.region);
+      if (group) group.push(place);
+      else placesByRegion.set(place.region, [place]);
+    }
+  }
+  const results = regions.map((region): RegionResult => {
+    const local = placesByRegion.get(region.id) ?? [];
+    const places = local.filter((p) => !isMealPlace(p));
     const excluded: RegionResult["excluded"] = [];
     const flags = new Set<string>(partyFlags(q));
     const scored: ScoredPlace[] = [];
@@ -459,7 +462,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     const flightHours = estimateFlightHours(region.id);
     const top = balancedTop(scored, N, interests);
 
-    const mealPlaces = ALL_PLACES.filter((p) => p.region === region.id && (isMealPlace(p) || !!p.dining));
+    const mealPlaces = local.filter((p) => isMealPlace(p) || !!p.dining);
     const meals = mealPlaces.filter((p) => !isPendingDining(p)).length;
     const mealsNeeded = days * 2; // 점심·저녁
     const readiness = { meals, mealsNeeded, ready: top.length >= N && meals >= Math.ceil(mealsNeeded / 2) };
@@ -592,7 +595,7 @@ export function scoreRegions(input: RegionQuery, options: { includeOutsideAreas?
     );
   ranked.forEach((r, i) => (r.rank = i > 0 && r.score === ranked[i - 1].score && (explicit || r.overFlight === ranked[i - 1].overFlight) && (maxH != null || r.flightHours === ranked[i - 1].flightHours) ? ranked[i - 1].rank : i + 1));
   // 예약/일정의 직접 링크는 현재 검색 지역 밖이어도 열 수 있도록 허용.
-  const outside = explicit && options.includeOutsideAreas ? results.filter((r) => !candidates.includes(r)) : [];
+  const outside = explicit && includeOutsideAreas ? results.filter((r) => !candidates.includes(r)) : [];
   return [...ranked, ...candidates.filter((r) => r.status !== "ranked"), ...outside];
 }
 
