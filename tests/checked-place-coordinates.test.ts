@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 48);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 52);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -379,4 +379,21 @@ test("December 19 Oceania review preserves identities and uses the official Hook
   assert.deepEqual([byId("new-tekapo-2")?.lat, byId("new-tekapo-2")?.lon], [-44.005, 170.4775]);
   assert.equal(byId("fre-borabora-tc1")?.lat, undefined);
   assert.equal(byId("new-tekapo-11")?.lat, undefined);
+});
+
+test("December 20 East Asia audit exposes only verified unique pins to the planner", () => {
+  for (const id of ["jap-hakone-4", "jap-hakone-onshi-park", "jap-hakone-odawara-castle", "jap-toyama-3", "jap-toyama-tc3", "jap-toyama-daikanbo-station", "jap-toyama-7", "jap-toyama-8", "tai-kenting-3", "tai-kenting-fongchueisha", "tai-kenting-1", "tai-kenting-8", "chi-lijiang-3", "chi-lijiang-6", "chi-lijiang-5", "chi-lijiang-7", "chi-suzhou-tc1", "chi-suzhou-7", "chi-suzhou-2"]) {
+    const place = byId(id);
+    assert.ok(place, id);
+    assert.equal(ALL_PLACES.filter(p => p.id === id).length, 1, id);
+    assert.deepEqual([place.lat, place.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(place)), id);
+  }
+  assert.deepEqual([byId("jap-hakone-1")?.lat, byId("jap-hakone-1")?.lon], [35.241917, 139.020667]);
+  assert.deepEqual([byId("chi-suzhou-1")?.lat, byId("chi-suzhou-1")?.lon], [31.326111, 120.623889]);
+  assert.equal(byId("chi-lijiang-2")?.lat, undefined);
+  assert.notEqual(CHECKED_PLACE_COORDINATES["jap-hakone-4"][5], "입구");
+  assert.equal(CHECKED_PLACE_COORDINATES["tai-kenting-8"][4], "Q49521379");
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-toyama-7"][4], "https://www.openstreetmap.org/way/338862862");
+  assert.equal(byId("jap-toyama-daikanbo-station")?.grade, null);
 });
