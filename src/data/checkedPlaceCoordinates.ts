@@ -762,6 +762,24 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "chi-suzhou-tc1": ["chi-suzhou","한산사",31.312518,120.564285,"https://www.openstreetmap.org/way/741882129","대표점","v8"],
   "chi-suzhou-7": ["chi-suzhou","호구 탑",31.337995,120.576355,"https://www.openstreetmap.org/way/206069300","장소","v10"],
   "chi-suzhou-2": ["chi-suzhou","유원",31.317617,120.587959,"https://www.openstreetmap.org/way/420034522","대표점","v13"],
+  // 2026-12-21: independently reviewed Southeast Asia sights.
+  "tha-kanchanaburi-1": ["tha-kanchanaburi","에라완 폭포",14.3682867,99.1442969,"https://www.openstreetmap.org/node/2509420743","장소","v5"],
+  "tha-kanchanaburi-5": ["tha-kanchanaburi","왓 탐 수아",13.953952,99.605061,"https://www.openstreetmap.org/way/1177267459","장소","v3"],
+  "tha-kanchanaburi-war-cemetery": ["tha-kanchanaburi","칸차나부리 연합군 묘지",14.031311,99.525649,"https://www.openstreetmap.org/relation/7375853","대표점","v3"],
+  "tha-kanchanaburi-4": ["tha-kanchanaburi","헬파이어 패스",14.3560337,98.952354,"https://www.openstreetmap.org/node/947378519","장소","v7"],
+  "tha-kosamui-tc1": ["tha-kosamui","코낭유안",10.115075,99.814101,"https://www.openstreetmap.org/relation/7155241","대표점","v4"],
+  "lao-vangvieng-515": ["lao-vangvieng","블루라군",18.9266949,102.3956342,"https://www.openstreetmap.org/node/1530714712","장소","v11"],
+  "lao-vangvieng-x5": ["lao-vangvieng","탐남 동굴(물동굴)",19.0351853,102.4252177,"https://www.openstreetmap.org/node/4439806290","입구","v8"],
+  "lao-vangvieng-x4": ["lao-vangvieng","남싸이 전망대",18.9236814,102.3867832,"https://www.openstreetmap.org/node/11127497437","장소","v2"],
+  "lao-vangvieng-blue-lagoon-3": ["lao-vangvieng","블루라군 3",18.942081,102.336852,"https://www.openstreetmap.org/way/747233790","대표점","v7"],
+  "vie-ninhbinh-1": ["vie-ninhbinh","짱안 경관지구",20.252715125,105.918072181,"https://www.openstreetmap.org/way/474685617","대표점","v4"],
+  "vie-ninhbinh-2": ["vie-ninhbinh","땀꼭",20.2163426,105.937457,"https://www.openstreetmap.org/node/4567308091","장소","v4"],
+  "vie-ninhbinh-4": ["vie-ninhbinh","바이딘 사원",20.272839,105.864025,"https://www.openstreetmap.org/way/449263549","대표점","v7"],
+  "vie-ninhbinh-8": ["vie-ninhbinh","반롱 자연보호구역",20.385863,105.860576,"https://www.openstreetmap.org/relation/13552106","대표점","v13"],
+  "vie-ninhbinh-tc3": ["vie-ninhbinh","퉁남 조류 공원",20.221132,105.888788,"https://www.openstreetmap.org/way/1362964177","대표점","v1"],
+  "ind-malang-2": ["ind-malang","페난자칸 일출 전망대",-7.9045805,112.9510883,"https://www.openstreetmap.org/node/269588612","장소","v5"],
+  "ind-malang-5": ["ind-malang","투막 세부 폭포",-8.2303319,112.9165009,"https://www.openstreetmap.org/node/11230823474","장소","v3"],
+  "phi-angelescity-x19": ["phi-angelescity","클락 박물관·4D 극장",15.182183,120.526884,"https://www.openstreetmap.org/way/331784272","대표점","v3"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -776,7 +794,9 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const supersededAkrotiriPin = p.id === "gre-fira-547" && p.lat === 36.3581 && p.lon === 25.3967;
   // The legacy Lake Louise pin is in the village, not the lake.
   const supersededLakeLouisePin = p.id === "can-banff-342" && p.lat === 51.42528 && p.lon === -116.18056;
-  const superseded = supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
+  // Legacy Blue Lagoon pin is the Vang Vieng city point, not the named lagoon.
+  const supersededBlueLagoon = p.id === "lao-vangvieng-515" && p.lat === 18.92667 && p.lon === 102.44944;
+  const superseded = supersededBlueLagoon || supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
   if (!superseded && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
@@ -835,4 +855,6 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"jap-hakone-odawara-castle","region":"jap-hakone","name":"오다와라성","en":"Odawara Castle","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"하코네 인근 오다와라시의 성 천수각 위치예요."},
   {"id":"jap-toyama-daikanbo-station","region":"jap-toyama","name":"다이칸보역 전망대","en":"Daikanbō Station Observation Deck","concepts":["관광"],"tags":["전망대","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"알펜루트 다이칸보역 건물 대표점. 전망대는 역 안에서 옥상으로 이동해요."},
   {"id":"tai-kenting-fongchueisha","region":"tai-kenting","name":"펑췌이샤","en":"Fengchuisha","concepts":["관광"],"tags":["자연경관","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"컨딩 동쪽 해안의 사구 지형 대표점. 모래사장 진입점이 아니에요."},
+  {"id":"tha-kanchanaburi-war-cemetery","region":"tha-kanchanaburi","name":"칸차나부리 연합군 묘지","en":"Kanchanaburi Allied War Cemetery","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"전쟁 희생자 추모 묘역의 대표점. 출입구는 아니에요."},
+  {"id":"lao-vangvieng-blue-lagoon-3","region":"lao-vangvieng","name":"블루라군 3","en":"Blue Lagoon 3","concepts":["관광","휴양"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"블루라군 1·2와 구별되는 수역 대표점. 입구는 아니에요."},
 ];
