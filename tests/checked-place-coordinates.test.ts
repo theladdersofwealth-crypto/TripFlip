@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 52);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 54);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -396,4 +396,25 @@ test("December 20 East Asia audit exposes only verified unique pins to the plann
   assert.equal(CHECKED_PLACE_COORDINATES["tai-kenting-8"][4], "Q49521379");
   assert.equal(CHECKED_PLACE_COORDINATES["jap-toyama-7"][4], "https://www.openstreetmap.org/way/338862862");
   assert.equal(byId("jap-toyama-daikanbo-station")?.grade, null);
+});
+
+test("December 21 Southeast Asia review preserves IDs and coordinate scopes", () => {
+  for (const id of ["tha-kanchanaburi-1","tha-kanchanaburi-5","tha-kanchanaburi-war-cemetery","tha-kanchanaburi-4","tha-kosamui-tc1","lao-vangvieng-515","lao-vangvieng-x5","lao-vangvieng-x4","lao-vangvieng-blue-lagoon-3","vie-ninhbinh-1","vie-ninhbinh-2","vie-ninhbinh-4","vie-ninhbinh-8","vie-ninhbinh-tc3","ind-malang-2","ind-malang-5","phi-angelescity-x19"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  const base = WORLD_PLACES.find(p => p.id === "lao-vangvieng-515");
+  assert.ok(base);
+  assert.deepEqual([base.lat, base.lon], [18.92667, 102.44944]);
+  const updated = { ...base, lon: 102.39575 };
+  assert.equal(applyCheckedPlaceCoordinates(updated), updated);
+  assert.equal(CHECKED_PLACE_COORDINATES["tha-kanchanaburi-1"][4], "https://www.openstreetmap.org/node/2509420743");
+  assert.equal(CHECKED_PLACE_COORDINATES["ind-malang-2"][4], "https://www.openstreetmap.org/node/269588612");
+  assert.equal(CHECKED_PLACE_COORDINATES["vie-ninhbinh-1"][4], "https://www.openstreetmap.org/way/474685617");
+  assert.equal(CHECKED_PLACE_COORDINATES["lao-vangvieng-x5"][5], "입구");
+  assert.equal(byId("vie-ninhbinh-7")?.lat, undefined);
+  assert.deepEqual([byId("lao-vangvieng-517")?.lat, byId("lao-vangvieng-517")?.lon], [18.645, 102.30167]);
 });
