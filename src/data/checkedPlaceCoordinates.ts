@@ -519,7 +519,6 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "mor-fes-7": ["mor-fes","셰프샤우엔",35.168775,-5.268345,"Q676778"],
   "mor-marrakech-2": ["mor-marrakech","마조렐 정원",31.641389,-8.002778,"Q1395431"],
   "nam-sossusvlei-1": ["nam-sossusvlei","소수스블레이",-24.739831,15.28765,"Q1932730"],
-  "nep-pokhara-2": ["nep-pokhara","사랑곳 전망대",28.241667,83.966667,"Q906285"],
   "new-tekapo-1": ["new-tekapo","선한 목자의 교회",-44.003339,170.48236,"Q31359665"],
   "new-tekapo-2": ["new-tekapo","테카포 호수",-44.005,170.4775,"Q5414035"],
   "nor-bergen-1": ["nor-bergen","브뤼겐",60.3975,5.323333,"Q153430"],
@@ -780,6 +779,22 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "ind-malang-2": ["ind-malang","페난자칸 일출 전망대",-7.9045805,112.9510883,"https://www.openstreetmap.org/node/269588612","장소","v5"],
   "ind-malang-5": ["ind-malang","투막 세부 폭포",-8.2303319,112.9165009,"https://www.openstreetmap.org/node/11230823474","장소","v3"],
   "phi-angelescity-x19": ["phi-angelescity","클락 박물관·4D 극장",15.182183,120.526884,"https://www.openstreetmap.org/way/331784272","대표점","v3"],
+  // 2026-12-22: independently reviewed Africa and South Asia sights.
+  "ken-nairobi-3": ["ken-nairobi","기린 센터",-1.376562,36.744595,"https://www.openstreetmap.org/way/87639183","대표점","v13"],
+  "ken-nairobi-8": ["ken-nairobi","카렌 블릭센 박물관",-1.351971,36.712513,"https://www.openstreetmap.org/way/509224486","장소","v5"],
+  "ken-nairobi-national-museum": ["ken-nairobi","나이로비 국립박물관",-1.273949,36.815007,"https://www.openstreetmap.org/way/95122002","장소","v13"],
+  "ken-nairobi-kicc": ["ken-nairobi","케냐타 국제 컨벤션 센터",-1.288525,36.823429,"https://www.openstreetmap.org/way/1577485374","대표점","v1"],
+  "ken-nairobi-safari-park-hotel": ["ken-nairobi","사파리 파크 호텔",-1.225221,36.883482,"https://www.openstreetmap.org/node/473447881","대표점","v4"],
+  "nep-pokhara-1": ["nep-pokhara","페와 호수",28.21167,83.948774,"https://www.openstreetmap.org/relation/8202581","대표점","v7"],
+  "nep-pokhara-2": ["nep-pokhara","사랑곳 전망대",28.2436947,83.9574975,"https://www.openstreetmap.org/node/520698757","장소","v11"],
+  "nep-pokhara-5": ["nep-pokhara","데비스 폭포",28.1903588,83.9594385,"https://www.openstreetmap.org/node/713296203","장소","v11"],
+  "nep-pokhara-3": ["nep-pokhara","월드 피스 파고다",28.201021,83.944741,"https://www.openstreetmap.org/way/596603713","장소","v4"],
+  "sri-kandy-tc3": ["sri-kandy","캔디 중앙시장",7.291995,80.634153,"https://www.openstreetmap.org/way/1077650796","장소","v4"],
+  "arm-yerevan-tc3": ["arm-yerevan","마테나다란 고문서 박물관",40.192461,44.522209,"https://www.openstreetmap.org/relation/20960090","대표점","v1"],
+  "arm-yerevan-tsitsernakaberd": ["arm-yerevan","치체르나카베르드",40.185718,44.489184,"https://www.openstreetmap.org/way/1168573628","대표점","v3"],
+  "arm-yerevan-9": ["arm-yerevan","아라라트 브랜디 공장",40.176361,44.496414,"https://www.openstreetmap.org/way/468079561","대표점","v16"],
+  "sou-johannesburg-tc1": ["sou-johannesburg","프레토리아 유니온 빌딩",-25.740606,28.21254,"https://www.openstreetmap.org/relation/101159","대표점","v6"],
+  "sou-johannesburg-tc4": ["sou-johannesburg","부어트레커 기념관",-25.776378,28.175796,"https://www.openstreetmap.org/way/239878491","대표점","v14"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -857,4 +872,8 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"tai-kenting-fongchueisha","region":"tai-kenting","name":"펑췌이샤","en":"Fengchuisha","concepts":["관광"],"tags":["자연경관","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"컨딩 동쪽 해안의 사구 지형 대표점. 모래사장 진입점이 아니에요."},
   {"id":"tha-kanchanaburi-war-cemetery","region":"tha-kanchanaburi","name":"칸차나부리 연합군 묘지","en":"Kanchanaburi Allied War Cemetery","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"전쟁 희생자 추모 묘역의 대표점. 출입구는 아니에요."},
   {"id":"lao-vangvieng-blue-lagoon-3","region":"lao-vangvieng","name":"블루라군 3","en":"Blue Lagoon 3","concepts":["관광","휴양"],"tags":["자연경관","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"블루라군 1·2와 구별되는 수역 대표점. 입구는 아니에요."},
+  {"id":"ken-nairobi-national-museum","region":"ken-nairobi","name":"나이로비 국립박물관","en":"Nairobi National Museum","concepts":["관광"],"tags":["박물관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null},
+  {"id":"ken-nairobi-kicc","region":"ken-nairobi","name":"케냐타 국제 컨벤션 센터","en":"Kenyatta International Convention Centre","concepts":["관광"],"tags":["전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"컨벤션 센터 건물 대표점. 옥상 입구는 아니에요."},
+  {"id":"ken-nairobi-safari-park-hotel","region":"ken-nairobi","name":"사파리 파크 호텔","en":"Safari Park Hotel","concepts":["관광"],"tags":["체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"호텔 내 사파리 캣츠 공연을 찾을 때 쓰는 단지 대표점. 식당 입구는 아니에요."},
+  {"id":"arm-yerevan-tsitsernakaberd","region":"arm-yerevan","name":"치체르나카베르드","en":"Tsitsernakaberd","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"추모 단지 대표점. 박물관 입구는 아니에요."},
 ];
