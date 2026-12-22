@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 54);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 58);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -417,4 +417,19 @@ test("December 21 Southeast Asia review preserves IDs and coordinate scopes", ()
   assert.equal(CHECKED_PLACE_COORDINATES["lao-vangvieng-x5"][5], "입구");
   assert.equal(byId("vie-ninhbinh-7")?.lat, undefined);
   assert.deepEqual([byId("lao-vangvieng-517")?.lat, byId("lao-vangvieng-517")?.lon], [18.645, 102.30167]);
+});
+
+test("December 22 review preserves canonical IDs and precise feature scopes", () => {
+  for (const id of ["ken-nairobi-3","ken-nairobi-8","ken-nairobi-national-museum","ken-nairobi-kicc","ken-nairobi-safari-park-hotel","nep-pokhara-1","nep-pokhara-2","nep-pokhara-5","nep-pokhara-3","sri-kandy-tc3","arm-yerevan-tc3","arm-yerevan-tsitsernakaberd","arm-yerevan-9","sou-johannesburg-tc1","sou-johannesburg-tc4"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.deepEqual(CHECKED_PLACE_COORDINATES["nep-pokhara-2"].slice(2, 4), [28.2436947, 83.9574975]);
+  assert.equal(CHECKED_PLACE_COORDINATES["nep-pokhara-5"][4], "https://www.openstreetmap.org/node/713296203");
+  assert.equal(CHECKED_PLACE_COORDINATES["nep-pokhara-1"][5], "대표점");
+  assert.equal(CHECKED_PLACE_COORDINATES["sri-kandy-x19"], undefined);
+  assert.equal(CHECKED_PLACE_COORDINATES["sou-johannesburg-x19"], undefined);
 });
