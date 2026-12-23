@@ -108,6 +108,15 @@ export function BookTab({
         <EsimoaBookingCard country={r.region.country} regionId={id} compact />
       </div>
     </section>
+    <section className="book-card book-extras" aria-label="여행 준비물">
+      <div className="row"><Icon name="sparkle" size={20} /><b>여행 준비물</b></div>
+      <p className="xs muted">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+      <div className="stack" style={{ gap: 8 }}>
+        <a className="btn btn-block" href="https://link.coupang.com/a/jIhvqFT3Cu" data-usage-outbound="outbound" {...aff}>보조배터리 20000mAh <Icon name="link" /></a>
+        <a className="btn btn-block" href="https://link.coupang.com/a/jIhwqljH2a" data-usage-outbound="outbound" {...aff}>여행용 압축 파우치 <Icon name="link" /></a>
+        <a className="btn btn-block" href="https://link.coupang.com/a/jIhxq7iZ76" data-usage-outbound="outbound" {...aff}>해외여행용 멀티어댑터 <Icon name="link" /></a>
+      </div>
+    </section>
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
     {onConfirmDraft
       ? <button type="button" className="btn btn-primary btn-block" onClick={onConfirmDraft}>이 조건으로 확정하고 저장 단계로 <Icon name="next" /></button>
