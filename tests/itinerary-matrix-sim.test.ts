@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byId, candidates, courseBonus, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
+import { byId, candidates, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
 import { COURSE_CORE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_KIDS, DAY_CLUSTERS } from "../src/data/koreaCourses";
 import { ALL_PLACES, scoreRegions, type RegionQuery } from "../src/services/regionScore";
 import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
@@ -91,25 +91,9 @@ test("4축(기간·강도·인원수·구성원) 일정 매트릭스 시뮬레�
   assert.ok(coreHits1n2d / coreTotal1n2d >= 0.7, `1박2일 핵심 코어 비율 ${coreHits1n2d}/${coreTotal1n2d}`);
   assert.ok(coreHits2n3d / coreTotal2n3d >= 0.65, `2박3일 핵심 코어 비율 ${coreHits2n3d}/${coreTotal2n3d}`);
   assert.ok(multiFatSum / multiFatN <= soloFatSum / soloFatN + 0.05, "6인 대가족은 1인보다 무리한 일정 피로도를 높이지 않음");
-  assert.ok(multiClusterHit / multiClusterDays >= soloClusterHit / soloClusterDays, "다인원 대가족은 동선 클러스터 묶임률이 높음");
+  // 동선 묶음 규칙(5km +8 · 15km 초과 −10)은 인원과 관계없이 같다(로직안 12/23). 인원별 묶음 가산은 없앴다.
 });
 
-test("courseBonus가 기간·인원수·3세대 시너지에 따라 정확히 차등 가산된다", () => {
-  const core = ALL_PLACES.find((p) => (COURSE_FLAGS[p.id] ?? 0) & COURSE_CORE)!;
-  const shortTrip = courseBonus(core, core.region, ["부부"], "맑음", 1, [], { totalDays: 2, partySize: 2, perDay: 2 });
-  const longTrip = courseBonus(core, core.region, ["부부"], "맑음", 1, [], { totalDays: 5, partySize: 2, perDay: 2 });
-  assert.ok(shortTrip > longTrip, "짧은 일정일수록 핵심 코어 가산점이 높음");
-
-  const familyBoth = ALL_PLACES.find((p) => ((COURSE_FLAGS[p.id] ?? 0) & (COURSE_FILIAL | COURSE_KIDS)) === (COURSE_FILIAL | COURSE_KIDS))!;
-  const synergy = courseBonus(familyBoth, familyBoth.region, ["부모님", "아이"], "맑음", 2, [], { totalDays: 4, partySize: 5, perDay: 2 });
-  const single = courseBonus(familyBoth, familyBoth.region, ["부모님"], "맑음", 2, [], { totalDays: 4, partySize: 3, perDay: 2 });
-  assert.ok(synergy > single, "3세대(부모님+아이) 교집합 시너지 반영");
-
-  const freeOnly = ALL_PLACES.find((p) => ((COURSE_FLAGS[p.id] ?? 0) & (COURSE_FREE | COURSE_CORE)) === COURSE_FREE)!;
-  const soloFree = courseBonus(freeOnly, freeOnly.region, ["혼자"], "맑음", 3, [], { totalDays: 4, partySize: 1, perDay: 3 });
-  const groupFree = courseBonus(freeOnly, freeOnly.region, ["부부"], "맑음", 3, [], { totalDays: 4, partySize: 2, perDay: 3 });
-  assert.ok(soloFree > groupFree, "1인 혼자 여행은 자유일정·숨은 명소 보너스 추가");
-});
 
 test("메인·서브 컨셉 조합, 월별 기후(우기·혹서·혹한), 예산 상한이 추천과 일정에 모두 반영된다", () => {
   // 1) 메인 + 서브 컨셉 조합별 일정 반영 확인

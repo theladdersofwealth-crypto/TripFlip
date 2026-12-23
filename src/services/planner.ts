@@ -9,7 +9,7 @@ import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
-import { COURSE_CORE, COURSE_COUPLE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_INDOOR, COURSE_KIDS, DAY_CLUSTERS } from "@/data/koreaCourses";
+import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { WORLD_WEATHER } from "@/data/worldWeather";
@@ -18,7 +18,7 @@ import { indexedPlace, regionPlaces, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admis
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
-import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit, placeFatigue, themeScore } from "@/lib/travelParty";
+import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit, placeFatigue, plannedVisitCount, themeScore } from "@/lib/travelParty";
 import { perTravelerKrw } from "@/lib/travelBudget";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
@@ -196,52 +196,6 @@ export function familyGrade(p: PlaceV1, q: RegionQuery) {
   return e.blockedBy ? "불가" : e.total >= 85 ? "S" : e.total >= 75 ? "A" : e.total >= 60 ? "B" : "C";
 }
 
-/** 국내 패키지·자유여행 핵심 코스 리서치 기반 내부 배치 보너스(화면의 0~100 적합도에는 더하지 않는다) */
-export function courseBonus(
-  p: PlaceV1,
-  regionId: string,
-  comps: Companion[],
-  weather: DayWeather,
-  dayNo: number,
-  anchors: PlaceV1[],
-  ctx?: { totalDays?: number; partySize?: number; perDay?: 1 | 2 | 3; themeMatch?: boolean },
-): number {
-  const fl = COURSE_FLAGS[p.id] ?? 0;
-  const totalDays = ctx?.totalDays ?? 4;
-  const partySize = ctx?.partySize ?? 2;
-  const perDay = ctx?.perDay ?? 2;
-  let b = 0;
-
-  // 1) 기간 × 강도 × 컨셉 일치율에 따른 코어 집중 vs 자유일정 확장
-  const themeScale = ctx?.themeMatch === false ? 0.5 : 1;
-  if (fl & COURSE_CORE) {
-    const shortBonus = totalDays <= 2 ? 18 : totalDays === 3 ? 12 : 0;
-    const relaxedBonus = perDay === 1 ? 8 : 0;
-    b += Math.round(((dayNo <= 1 ? 10 : 6) + shortBonus + relaxedBonus) * themeScale);
-  }
-  if (fl & COURSE_FREE) {
-    // 1~2박은 핵심 랜드마크 우선, 3박4일 이상 또는 혼자 여행에서 자유일정·숨은 명소 가산
-    b += Math.round((totalDays >= 4 || dayNo >= 3 ? 6 : 2) * themeScale);
-    if (partySize === 1) b += 6;
-  }
-
-  // 2) 구성원 종류 + 복합 3세대 시너지
-  const hasParent = comps.includes("부모님");
-  const hasChild = comps.includes("아이") || comps.includes("영유아");
-  if (fl & COURSE_FILIAL && hasParent) b += 12;
-  if (fl & COURSE_KIDS && hasChild) b += 12;
-  if (hasParent && hasChild && (fl & COURSE_FILIAL) && (fl & COURSE_KIDS)) b += 10;
-  const adultsOnly = !hasChild && !comps.includes("10대");
-  if (fl & COURSE_COUPLE && adultsOnly && (comps.includes("부부") || comps.includes("연인"))) b += partySize === 2 ? 10 : 6;
-  if (fl & COURSE_INDOOR && weather === "비") b += 14;
-
-  // 3) 같은 날 묶어 도는 황금 동선 (기본 +12 유지, 다인원·알찬 일정은 클러스터 밀착 보너스 추가)
-  if (anchors.length && DAY_CLUSTERS[regionId]?.some((c) => c.includes(p.id) && anchors.some((a) => c.includes(a.id)))) {
-    b += 12 + (ctx ? (partySize >= 5 ? 10 : perDay === 3 ? 6 : 2) : 0);
-  }
-  return b;
-}
-
 // ---------- 후보 ----------
 export const placesOf = regionPlaces;
 // Preserve lookup of manually saved places; new Hong Kong candidates exclude Macau.
@@ -271,12 +225,11 @@ function regionSeasonJudge(regionId: string, q: RegionQuery): WeatherJudge {
  * - 테마 최소 보장: 아직 한 번도 안 넣은 고른 테마 +15, 그 뒤로 +8/(1+n)
  * - 첫날·마지막 날(V2): 이동 35분 초과 첫날 −15, 마지막 날 −25
  * - 칸 시간대 맞춤: 야간 장소 +14, 시간대 일치 +5
- * - 국내 패키지 코스 가산(courseBonus)은 대표 명소 배치를 다시 짜는 단계까지 임시로 유지
+ * - 국내 패키지 코스는 점수에 더하지 않고 대표 명소 판정(reserveLandmarks)에만 쓴다
  */
 function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext) {
   const travel = travelMin(p);
   const totalDays = tripDays(q.startDate, q.endDate);
-  const partySize = q.members?.length ?? (q.adults + q.children.length);
   const slotHint = PLACE_ATTRS[p.id]?.[0];
   const distance = p.lat != null && p.lon != null ? anchors.flatMap((a) =>
     a.lat != null && a.lon != null ? [km(p.lat!, p.lon!, a.lat, a.lon)] : []) : [];
@@ -289,7 +242,6 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
   const edgeCost = edge && travel > 35 ? (dayNo >= totalDays ? 25 : 15) : 0;
   const preferredSlot = slot === "야간" ? "저녁" : slot;
   return base + balance + cluster
-    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay, themeMatch: themeScore(p.concepts, q) > 20 })
     + (slot === "야간" && isNight(p) ? 14 : slotHint === preferredSlot ? 5 : 0)
     - edgeCost;
 }
@@ -423,23 +375,64 @@ function dayRouteFits(d: BoardDay, dayIndex: number, totalDays: number, p: Place
 /** 기본 설정(07:30 기상, 08:00 조식 45분, 30분 준비) 기준 첫 출발 시각 */
 const DEFAULT_DAY_START_MIN = 9 * 60 + 15;
 
+/** 어린 아이(만 5세 미만)·부모님·보행 불편 구성원이 있으면 체력 규칙을 쓴다(로직안 12/23 ③-6). */
+function staminaSensitive(q: RegionQuery) {
+  return hasYoungChild(q) || membersOf(q).some((m) => m.relationship === "parent" || m.relationship === "parentInLaw" || m.mobility === "limited");
+}
+/** 체력 규칙: 힘든 곳(피로 4 이상)은 하루 1곳, 종일 장소 다음 날 오전은 피로 2 이하만 */
+function staminaFits(days: BoardDay[], di: number, slot: SlotKey, p: PlaceV1, sensitive: boolean) {
+  if (!sensitive) return true;
+  const effort = fatigue(p);
+  const d = days[di];
+  const sameDay = VISIT_SLOTS.flatMap((k) => k !== slot && d.cells[k]?.v && !SPECIAL.has(d.cells[k].v!) && d.cells[k].v !== p.id ? [byId(d.cells[k].v!)] : []);
+  if (effort >= 4 && sameDay.some((x) => x && fatigue(x) >= 4)) return false;
+  const prev = days[di - 1];
+  if (slot === "오전" && prev?.cells["오후"]?.cont && !SPECIAL.has(prev.cells["오후"].v ?? "") && effort > 2) return false;
+  return true;
+}
+
+/**
+ * 대표 명소 먼저(로직안 12/23 ③-2): 국내 패키지 필수 코스(편집 순서가 있으면 그 순서)를
+ * 점수순(S·A 우선)으로 관광 칸의 절반(3일 이하 여행은 3분의 2)까지 먼저 넣는다.
+ */
+export function landmarkQuota(q: RegionQuery) {
+  const days = tripDays(q.startDate, q.endDate);
+  const total = plannedVisitCount(q);
+  return days <= 3 ? Math.ceil(total * 2 / 3) : Math.ceil(total / 2);
+}
+function rankedLandmarks(regionId: string, q: RegionQuery): PlaceV1[] {
+  const pool = landmarkCandidates(regionId);
+  if (LANDMARK_ORDER[regionId]) return pool;
+  const seasonJudge = regionSeasonJudge(regionId, q);
+  // S·A가 점수상 먼저 오고, 부족하면 다른 패키지 필수 코스가 뒤를 잇는다.
+  return pool
+    .map((p) => ({ p, score: evaluate(p, q, { condition: "보통", weather: "맑음" }, { seasonJudge }).total }))
+    .sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id))
+    .map((x) => x.p);
+}
+
 function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
-  const limit = Math.max(0, Math.min(3, days.length - 1));
+  const limit = days.length < 2 ? 0 : landmarkQuota(q);
   if (!limit) return;
   const last = days.length - 1;
   const members = membersOf(q);
+  const sensitive = staminaSensitive(q);
   const dailyOrder = [...days.keys()];
   let count = 0;
-  let fullDay = days.some((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? ""));
-  for (const p of landmarkCandidates(regionId)) {
+  let fullDays = days.filter((d) => d.cells["오후"].cont && !!byId(d.cells["오후"].v ?? "")).length;
+  for (const p of rankedLandmarks(regionId, q)) {
     if (count >= limit) break;
     if (admissionFor(p, members) === "blocked") continue;
+    const scored = evaluate(p, q, { condition: "보통", weather: "맑음" });
+    if (scored.blockedBy) continue;
     if (used.has(p.id)) { count++; continue; }
     if (!autoAssignable(p)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
-    if (all && fullDay) continue;
+    // 종일(V2): 여행 전체 최대 2번, 점수 70 이상, 연속 금지는 아래 날짜 판정에서
+    // 편집 순서 권역의 묶음 코스(등급 없음)는 70점 기준 대신 편집 판단을 따른다.
+    if (all && (fullDays >= 2 || (!LANDMARK_ORDER[regionId] && scored.total < 70))) continue;
     const hint = PLACE_ATTRS[p.id]?.[0];
     const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? ["야간"] :
       hint === "오전" ? ["오전"] : hint === "오후" ? ["오후"] : ["오전", "오후"];
@@ -456,13 +449,16 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       const cap = dayVisitCapacity(q.perDay, i, days.length);
       if (occupied >= cap) continue;
       if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
+      if (all && [days[i - 1], days[i + 1]].some((x) => x?.cells["오후"].cont && !SPECIAL.has(x.cells["오후"].v ?? ""))) continue;
+      if (d.condition !== "보통" && fatigue(p) >= 4) continue;
       const slot = slots.find((k) => free(c[k]) && !c[k].v &&
         (k !== "오후" || d.condition === "보통") &&
         (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont)));
       if (!slot) continue;
+      if (!staminaFits(days, i, slot, p, sensitive)) continue;
       if (!dayRouteFits(d, i, days.length, p, all)) continue;
       c[slot] = { v: p.id, lock: false };
-      if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDay = true; }
+      if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays++; }
       cover(p);
       count++;
       break;
@@ -523,9 +519,11 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const last = days.length - 1;
   const light = q.perDay === 1;
 
+  const sensitive = staminaSensitive(q);
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) &&
+        staminaFits(days, di, slot, x.p, sensitive) &&
         dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));

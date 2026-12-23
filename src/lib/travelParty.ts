@@ -1,6 +1,7 @@
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
 import { PLACE_FIT } from "@/data/placeFit";
+import { COMPANION_BLOCKS } from "@/data/companionBlocks";
 import type { ChildBand, Companion, RegionQuery, StayTier } from "@/services/regionScore";
 
 const normalizeStay = (v: unknown): StayTier =>
@@ -218,6 +219,7 @@ export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags
   const fits = members.map((m) => {
     const types: Companion[] = solo ? ["혼자", ...memberCompanions(m)] : memberCompanions(m);
     if (row && !blockedBy) blockedBy = types.find((c) => row[FIT_INDEX[c]] === 0);
+    if (!blockedBy) blockedBy = types.find((c) => COMPANION_BLOCKS[p.id]?.block.includes(c));
     const group = ageGroup(m);
     let fit = 1;
     if (group !== "grown") {

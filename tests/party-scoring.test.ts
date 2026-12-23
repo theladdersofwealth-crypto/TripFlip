@@ -8,7 +8,7 @@ import { PLACE_ATTRS } from "../src/data/placeAttrs";
 import { KRW_PER_USD } from "../src/data/worldPrices";
 import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit, plannedVisitCount, roomEstimate } from "../src/lib/travelParty";
 import type { TravelMember } from "../src/lib/travelParty";
-import { estimateTripCost, isMealPlace, scoreRegions } from "../src/services/regionScore";
+import { ALL_PLACES, estimateTripCost, isMealPlace, scoreRegions } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
 
 function query(extra: Partial<RegionQuery> = {}): RegionQuery {
@@ -150,4 +150,15 @@ test("아이 동행 계수: 만 0~4세는 하 0.5, 힘든 곳 ×0.8, 가장 낮�
   assert.ok(Math.abs(personalFit(place, older).factor - 0.7) < 1e-10);
   PLACE_ATTRS[place.id] = ["종일", 360, "하"];
   assert.ok(Math.abs(personalFit(place, young).factor - 0.4) < 1e-10);
+});
+
+test("Claude 동행 불가 판정은 해당 유형이 있을 때만 막고, 모든 id가 실제 장소다", async () => {
+  const { COMPANION_BLOCKS } = await import("../src/data/companionBlocks");
+  const ids = new Set(ALL_PLACES.map((p) => p.id));
+  for (const id of Object.keys(COMPANION_BLOCKS)) assert.ok(ids.has(id), id);
+  const p = ALL_PLACES.find((x) => x.id === "nor-bergen-10")!;
+  const baby = query({ members: [member("나", { relationship: "self" }), member("아기", { relationship: "child", age: 1 })] });
+  const grade = query({ members: [member("나", { relationship: "self" }), member("아이", { relationship: "child", age: 9 })] });
+  assert.equal(personalFit(p, baby).blockedBy, "영유아");
+  assert.equal(personalFit(p, grade).blockedBy, undefined);
 });
