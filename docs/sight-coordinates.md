@@ -144,3 +144,25 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 - The Sóller town node is the administrative centre member of the municipal relation, not a municipal centroid, port or railway station. The Blue Grotto pin uses the named [coastal viewpoint](https://www.openstreetmap.org/node/295084956), not the offshore cave or boat embarkation point; the accompanying note distinguishes the visit. Drach Cave is the mapped attraction, not a confirmed entrance. Building and square geometry points are representative points.
 - Kept 14 existing records or equivalent visit coverage: Dubrovnik walls, Sponza Palace, Lovrijenac, Lokrum, Colosseum, Trevi Fountain, Pantheon, Spanish Steps (adjacent Piazza di Spagna, no duplicate itinerary stop), Piazza Navona, Neptune Fountain, Malbork Castle, St John's Co-Cathedral, Upper Barrakka Gardens (submitted OSM object is the fountain), and Mdina (gate visit covered by the old-town stop). No valid existing pin overwritten.
 - Held six: the Srđ summit node is not a confirmed cable car entrance or named viewing platform; five previously unresolved rechecks (Bintan Blue Lake, Komodo Manta Point, Mini Bali Batam, Batam Zoo Paradise, Coron Coral Garden) remain unverified. Checked the submitted OSM features and the two Wikidata P625 Earth coordinates; source identifiers and observed revisions are recorded for the applied pins. [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright); [Wikidata, CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+
+## 2026-12-23 오사카 빈 좌표 보강
+
+- 오사카 권역 관광·쇼핑 장소 중 좌표가 비어 있던 24곳을 같은 ID·이름에만 채웠다. 기존 좌표는 덮어쓰지 않았다. 식당 21곳은 이번 범위에서 제외했다.
+- OpenStreetMap 객체(© OpenStreetMap contributors, ODbL 1.0)의 이름·종류·버전을 공개 API로 하나씩 대조했다. 점 객체는 원 좌표, 면·관계는 Nominatim 대표점 또는 범위 중심이다. 입구를 뜻하지 않는다.
+- 기준점: 신세카이·츠텐카쿠는 츠텐카쿠, 교토 아라시야마는 도게츠교, 아리마 온천은 온천 거리 중심의 공중탕 긴노유, 후시미이나리는 본전, 산넨자카·니넨자카는 산넨자카, 팀랩 보태니컬 가든은 전시가 열리는 나가이 식물원 대표점이다. 가이유칸은 매표소·버스정류장이 아닌 수족관 건물(관계) 범위 중심이다.
+- Wikidata는 이번 조회 시 요청 한도에 걸려 사용하지 않았다.
+
+## 2026-12-23 아시아 우선 빈 좌표 자동 대조
+
+- 식당을 뺀 빈 좌표 3,297곳 중 일본·베트남·태국·대만·필리핀·홍콩·마카오·중국·싱가포르·말레이시아 일부 약 730곳을 OpenStreetMap Nominatim으로 조회했다(초당 1건 이하, 권역 중심 ±1.6도 안으로 제한). 서버가 요청 한도 초과(HTTP 629)를 반복해 그 지점에서 멈췄다. 나머지는 미확인으로 남는다.
+- 채택 기준: 영문명의 고유 단어가 OSM 이름(여러 언어 포함)에 모두 있고, OSM 이름에 영문명에 없는 고유 단어가 없을 것. 버스정류장·역·매표소·주차장·식당·호텔·안내판·강(선형)·행정구역(시·도) 객체는 제외. 같은 점수의 후보가 3km 넘게 떨어져 있으면 미확인. 권역 중심에서 170km 넘으면 제외.
+- 채택된 줄은 한글명·영문명·OSM 이름을 직접 대조했다. 한글명과 영문명이 서로 다른 장소를 가리키는 곳(안방 사원/탄또안 다리, 응헤 해변/냣 해변, 꽌바 쌍둥이 산, 불로그 도스 섬, 카디압산 동굴 풀)과 이전 검수에서 보류한 콜로안·옥룡설산·투롱은 넣지 않았다.
+- 레코드에 OSM 객체 URL과 API로 확인한 버전을 남겼다. 점 객체는 원 좌표, 면·관계는 Nominatim 대표점이며 입구가 아니다(© OpenStreetMap contributors, ODbL 1.0).
+
+## 2026-12-23 통째 자료로 남은 빈 좌표 대조
+
+- 한 곳씩 조회하는 서버 대신, 통째로 받거나 권역당 한 번만 묻는 무료 자료로 이어서 대조했다.
+- [GeoNames](https://www.geonames.org/) 나라별 덤프 96개(CC BY 4.0, 앱 데이터 출처에 표기). 명소·지형·수계·공원류만 쓰고 행정구역·도시·역·도로·학교·하천(선형)은 뺐다. 526곳 반영, 레코드에 GeoNames 항목 URL을 남겼다.
+- [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) 지구 좌표 P625(CC0). 권역 중심 반경 120km 질의를 권역당 한 번만 보냈다. 이름에 역·도로·학교·구역 같은 단어가 덧붙은 항목은 뺐다. 755곳 반영, 레코드에 QID를 남겼다.
+- 대조 기준은 앞의 자동 대조와 같다. 채택 줄은 한글명·영문명·자료 이름을 직접 확인했다. 강·운하·장거리 트레일·도로·열차 노선·군도·산맥·큰 호수·지역 전체처럼 한 점으로 찍기 어려운 곳, 이름이 비슷한 다른 시설(예: 리버풀 박물관/월드 뮤지엄, 갈레의 옛 네덜란드 병원), 한글명이 다른 체험을 가리키는 곳은 넣지 않았다. 이전 검수에서 보류한 곳(프리덤 트레일, 트롤퉁가, 태즈먼 빙하, 스보르노스티 광장, 키린디 숲 등)도 그대로 둔다.
+- 남은 빈 좌표(식당 제외) 1,739곳은 미확인이다.
