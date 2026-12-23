@@ -5,6 +5,7 @@ import { DEFAULT_QUERY } from "../src/lib/flow";
 import { ARRIVE, LEAVE, REST, byId, emptyBoard, fatigue, landmarkCandidates, landmarkOverview, landmarkQuota, optimize, slotsForDay } from "../src/services/planner";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
+const family = { ...q, children: [{ band: "유아" as const, height: null, actualAge: 4 }] };
 const parks = { "jap-tokyo": "jap-tokyo-592", HK: "hk-disney", "chi-shanghai": "chi-shanghai-704" };
 
 test("all supported regions have an identified core candidate before normal ranking", () => {
@@ -42,8 +43,17 @@ test("night landmarks appear in a normal schedule without turning into a fourth 
   assert.ok(b.days.some(x => x.cells.오전.v === "jap-tokyo-594"));
   const paris = emptyBoard("fra-paris", q);
   assert.ok(paris.days.some(x => x.cells.야간.v === "fra-paris-1178"));
-  const nhaTrang = emptyBoard("NT", q);
+  const nhaTrang = emptyBoard("NT", family);
   assert.ok(nhaTrang.days.slice(1, -1).some(x => x.cells.오전.v === "nt-vinwonders" && x.cells.오후.cont));
+});
+
+test("adult-only parties without the activity theme do not get an automatic theme-park day", () => {
+  for (const [region, park] of Object.entries(parks)) {
+    const b = emptyBoard(region, q);
+    assert.ok(b.days.every(d => d.cells.오전.v !== park), region);
+    const active = emptyBoard(region, { ...q, main: "액티비티", subs: ["관광"] });
+    assert.ok(active.days.some(d => d.cells.오전.v === park), region);
+  }
 });
 
 test("short trips, weather and manual locks do not force all-day anchors", () => {
@@ -70,7 +80,7 @@ test("the landmark overview shows every registered core, including places left o
   assert.equal(shortOverview.find(p => p.id === "jap-tokyo-592")?.day, null);
   assert.equal(shortOverview.find(p => p.id === "jap-tokyo-593")?.day, null);
   assert.ok(shortOverview.some(p => p.name === "시부야 스크램블 교차로"));
-  const long = landmarkOverview("jap-tokyo", emptyBoard("jap-tokyo", q));
+  const long = landmarkOverview("jap-tokyo", emptyBoard("jap-tokyo", family));
   assert.equal(long.find(p => p.id === "jap-tokyo-592")?.day, 2);
 });
 
