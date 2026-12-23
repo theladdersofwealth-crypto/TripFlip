@@ -144,3 +144,10 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 - The Sóller town node is the administrative centre member of the municipal relation, not a municipal centroid, port or railway station. The Blue Grotto pin uses the named [coastal viewpoint](https://www.openstreetmap.org/node/295084956), not the offshore cave or boat embarkation point; the accompanying note distinguishes the visit. Drach Cave is the mapped attraction, not a confirmed entrance. Building and square geometry points are representative points.
 - Kept 14 existing records or equivalent visit coverage: Dubrovnik walls, Sponza Palace, Lovrijenac, Lokrum, Colosseum, Trevi Fountain, Pantheon, Spanish Steps (adjacent Piazza di Spagna, no duplicate itinerary stop), Piazza Navona, Neptune Fountain, Malbork Castle, St John's Co-Cathedral, Upper Barrakka Gardens (submitted OSM object is the fountain), and Mdina (gate visit covered by the old-town stop). No valid existing pin overwritten.
 - Held six: the Srđ summit node is not a confirmed cable car entrance or named viewing platform; five previously unresolved rechecks (Bintan Blue Lake, Komodo Manta Point, Mini Bali Batam, Batam Zoo Paradise, Coron Coral Garden) remain unverified. Checked the submitted OSM features and the two Wikidata P625 Earth coordinates; source identifiers and observed revisions are recorded for the applied pins. [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright); [Wikidata, CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+
+## 2026-12-23 오사카 빈 좌표 보강
+
+- 오사카 권역 관광·쇼핑 장소 중 좌표가 비어 있던 24곳을 같은 ID·이름에만 채웠다. 기존 좌표는 덮어쓰지 않았다. 식당 21곳은 이번 범위에서 제외했다.
+- OpenStreetMap 객체(© OpenStreetMap contributors, ODbL 1.0)의 이름·종류·버전을 공개 API로 하나씩 대조했다. 점 객체는 원 좌표, 면·관계는 Nominatim 대표점 또는 범위 중심이다. 입구를 뜻하지 않는다.
+- 기준점: 신세카이·츠텐카쿠는 츠텐카쿠, 교토 아라시야마는 도게츠교, 아리마 온천은 온천 거리 중심의 공중탕 긴노유, 후시미이나리는 본전, 산넨자카·니넨자카는 산넨자카, 팀랩 보태니컬 가든은 전시가 열리는 나가이 식물원 대표점이다. 가이유칸은 매표소·버스정류장이 아닌 수족관 건물(관계) 범위 중심이다.
+- Wikidata는 이번 조회 시 요청 한도에 걸려 사용하지 않았다.

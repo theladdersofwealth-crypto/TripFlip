@@ -46,3 +46,11 @@ test("일정 칸 이유 한 줄은 확인된 근거만 최대 2개", () => {
   assert.ok(!line.includes("추정"));
   assert.equal(whyLine(byId("hk-peak")!, personas.kids), "대표 명소 · 관광 테마");
 });
+
+test("오사카 쇼핑 테마: 좌표 확인된 쇼핑 장소가 일정에 자동 배치", () => {
+  const q = personas.friends;
+  const shops = ["os-shinsaibashi", "os-kuromon", "jap-osaka-x40", "jap-osaka-x41", "jap-osaka-x43"].map((id) => byId(id)!);
+  for (const p of shops) assert.ok(p && autoAssignable(p), `${p?.id}: 자동 배치 불가`);
+  const all = visits(emptyBoard("OS", q)).flat();
+  assert.ok(all.filter((p) => p.concepts.includes("쇼핑")).length >= 2, `쇼핑 장소 부족: ${all.map((p) => p.id).join(",")}`);
+});
