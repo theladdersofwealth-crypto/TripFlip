@@ -5,7 +5,6 @@ import {
   DEFAULT_QUERY,
   GUEST_PLANS_KEY,
   commitTransplantToAccount,
-  loadBoard,
   loadHomeDraft,
   loadLegacyTrips,
   loadPending,
@@ -25,6 +24,7 @@ import {
   stageTransplantPlan,
   type SavedPlan,
 } from "../src/lib/flow";
+import { loadBoard } from "../src/lib/boards";
 import { logout } from "../src/lib/account";
 import { boardKey, emptyBoard } from "../src/services/planner";
 

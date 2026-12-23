@@ -2,7 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { RegionQuery } from "@/services/regionScore";
-import { CURRENT_BOARD_REVISION, optimize, repairDaytimeNightVisits, type Board } from "@/services/planner";
+import type { Board } from "@/services/planner";
 import { normalizeParty } from "@/lib/travelParty";
 import { QUESTIONS, recommendationDefaults, selectedQuestions, questionIndex, defaultLabels, type Question } from "@/lib/questionFlow";
 import { addCalendarDays, calendarDays, travelDateError } from "@/lib/travelDates";
@@ -162,7 +162,7 @@ const withDestination = (q: RegionQuery): RegionQuery => {
   return destination ? { ...rest, destination } : rest;
 };
 
-const queryShape = (q: RegionQuery | null | undefined): q is RegionQuery =>
+export const queryShape = (q: RegionQuery | null | undefined): q is RegionQuery =>
   !!q && typeof q.startDate === "string" && typeof q.endDate === "string" && Array.isArray(q.children) && Array.isArray(q.subs);
 
 function committedQuery(): RegionQuery | null {
@@ -275,50 +275,9 @@ export function savePrefs(regionId: string, p: DayPrefs, planId?: string | null,
   if (planId) return saveEdit(planId, "prefs", p, opened);
   return writeFlow(K.prefs, { ...readFlow<Record<string, DayPrefs>>(K.prefs, {}), [regionId]: p });
 }
-/** 일정판(일자별 4칸)은 권역별로 저장. 조건이 바뀌면 key가 달라져 새로 만든다 */
-export const loadBoard = (regionId: string, key: string, planId?: string | null) => {
-  const saved = planId ? loadPlans().find((p) => p.id === planId)?.board : undefined;
-  const b = saved ?? readFlow<Record<string, Board>>(K.boards, {})[regionId];
-  if (!b || typeof b.key !== "string") return null;
-  // V2의 짧은 키를 사용하던 저장본도 동일한 조건·날짜일 때 고정 칸을 보존한다.
-  const prefix = `v3|${regionId}|`;
-  if (!key.startsWith(prefix)) return b.key === key ? b : null;
-  try {
-    const q = JSON.parse(key.slice(prefix.length)) as RegionQuery;
-    if (!q || !Array.isArray(q.children) || !Array.isArray(q.subs) || travelDateError(q)) return b.key === key ? b : null;
-    if (b.key === key) {
-      if (!Array.isArray(b.days)) return b;
-      // Refresh stale automatic drafts, not explicitly saved trips. optimize keeps locked stops.
-      return !planId && b.revision !== CURRENT_BOARD_REVISION
-        ? optimize(b, regionId, q) : repairDaytimeNightVisits(b, regionId, q);
-    }
-    const sameDays = Array.isArray(b.days) && b.days.length === calendarDays(q.startDate, q.endDate)
-      && b.days.every((day, i) => day.date === addCalendarDays(q.startDate, i));
-    // A theme-only change refreshes the suggestions without discarding manual locks or editing saved trips.
-    if (sameDays && b.key.startsWith(prefix)) {
-      const rawPrev = JSON.parse(b.key.slice(prefix.length)) as RegionQuery;
-      if (queryShape(rawPrev)) {
-        const previous = normalizeParty(rawPrev);
-        if (JSON.stringify(previous) === JSON.stringify(normalizeParty(q))) return repairDaytimeNightVisits({ ...b, key }, regionId, q);
-        const nonTheme = ({ main, subs, interests, ...rest }: RegionQuery) =>
-          Object.entries(rest).sort(([a], [b]) => a.localeCompare(b));
-        if (!planId && JSON.stringify(nonTheme(previous)) === JSON.stringify(nonTheme(normalizeParty(q)))) {
-          return optimize({ ...b, key, order: b.order ? { perDay: b.order.perDay } : undefined }, regionId, q);
-        }
-      }
-    }
-    const companions = q.companions?.length ? q.companions : [
-      q.adults === 1 && !q.children.length ? "혼자" : "부부",
-      ...(q.elders ? ["부모님"] : []),
-      ...(q.children.some((c) => c.band === "영아") ? ["영유아"] : []),
-      ...(q.children.some((c) => c.band === "유아" || c.band === "초등") ? ["아이"] : []),
-      ...(q.children.some((c) => c.band === "중고등") ? ["10대"] : []),
-    ];
-    const legacyKey = [regionId, q.startDate, q.endDate, companions.join(","), q.main, q.subs.join(","), q.perDay].join("|");
-    if (b.key !== legacyKey || !sameDays) return null;
-    return repairDaytimeNightVisits({ ...b, key }, regionId, q);
-  } catch { return null; }
-};
+/** 저장된 일정판 원본(계획에 든 것 또는 임시 저장분). 조건 비교·보정은 lib/boards의 loadBoard가 한다. */
+export const savedBoard = (regionId: string, planId?: string | null): Board | undefined =>
+  planId ? loadPlans().find((p) => p.id === planId)?.board : readFlow<Record<string, Board>>(K.boards, {})[regionId];
 export function saveBoard(regionId: string, b: Board, planId?: string | null, opened?: SavedPlan) {
   if (planId) return saveEdit(planId, "board", b, opened);
   return writeFlow(K.boards, { ...readFlow<Record<string, Board>>(K.boards, {}), [regionId]: b });

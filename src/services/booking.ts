@@ -9,8 +9,7 @@ import { AGODA_CITY } from "@/data/agodaCities";
 import { agodaFlightsUrl, aviasalesSearchUrl, CJ, cjActive, cjLink, klookHotelDetailUrl, klookHotelPrefilled, klookHotelUrl, stay22MapUrl } from "@/services/affiliate";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
 import { liveHotelEntries } from "@/lib/livePrices";
-import { HOTEL_NAMES } from "@/data/hotelNames";
-import { HOTEL_KO } from "@/data/hotelKo";
+import { HOTEL_NAMES, hotelKeyOf } from "@/data/hotelNames";
 
 export const STAY_TIERS: StayTier[] = ["실속형", "표준형", "고급형"];
 
@@ -62,7 +61,7 @@ export function hotelCandidates(regionId: string, rawTier: StayTier): HotelPick[
   const mid = (h: HotelRow) => (h[3] + h[4]) / 2;
   const center = band.length ? mid(band[Math.floor(band.length / 2)]) : 0;
   return band.sort((a, b) => Math.abs(mid(a) - center) - Math.abs(mid(b) - center) || b[1] - a[1]).slice(0, 3)
-    .map(([name, rating, reviews, lo, hi]) => ({ name, key: HOTEL_KO[name]?.[1] || null, rating, reviews, nightUsd: null, samples: null, lo, hi }));
+    .map(([name, rating, reviews, lo, hi]) => ({ name, key: hotelKeyOf(name), rating, reviews, nightUsd: null, samples: null, lo, hi }));
 }
 
 /** 정확한 나이가 없는 기존 연령대 정보는 외부 예약처에 임의 나이로 전달하지 않는다. */

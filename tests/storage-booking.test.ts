@@ -1,7 +1,8 @@
 import type { TestContext } from "node:test";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_QUERY, DEFAULT_PREFS, loadBoard, loadPlans, loadPrefs, saveBoard, savePlan, savePrefs } from "../src/lib/flow";
+import { DEFAULT_QUERY, DEFAULT_PREFS, loadPlans, loadPrefs, saveBoard, savePlan, savePrefs } from "../src/lib/flow";
+import { loadBoard } from "../src/lib/boards";
 import { normalizeParty } from "../src/lib/travelParty";
 import { REGIONS_V1 } from "../src/data/regionsV1";
 import { boardKey, emptyBoard } from "../src/services/planner";

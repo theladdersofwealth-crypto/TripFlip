@@ -11,7 +11,8 @@ import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetai
 import { CONCEPTS } from "@/data/regionsV1";
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { GUEST_PROMPTED_KEY, editSnapshot, confirmQuestionPreview, loadBoard, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { GUEST_PROMPTED_KEY, editSnapshot, confirmQuestionPreview, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { loadBoard } from "@/lib/boards";
 import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";

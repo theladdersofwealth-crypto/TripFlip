@@ -6,8 +6,8 @@ import { Icon } from "@/components/Icon";
 import { Empty } from "@/components/ui";
 import { currentAccount, loadPending, resolvePlanConflict, loadPlans, peekTransplantPlan, planState, purgeLegacyPhoneStorage, removePlan, stageTransplantPlan } from "@/lib/flow";
 import type { SavedPlan } from "@/lib/flow";
-import { fmtDate } from "@/services/itineraryV1";
-import { tripDays } from "@/services/regionScore";
+import { fmtDate } from "@/lib/travelDates";
+import { tripDays } from "@/services/regions";
 import { PLANS_SYNCED_EVENT, syncPlans } from "@/lib/planSync";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
 

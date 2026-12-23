@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
-import { DEFAULT_PREFS, TRANSPORTS, editSnapshot, loadBoard, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
+import { DEFAULT_PREFS, TRANSPORTS, editSnapshot, loadPrefs, savePrefs, useFlowQuery } from "@/lib/flow";
+import { loadBoard } from "@/lib/boards";
 import type { DayPrefs, Transport } from "@/lib/flow";
 import { hasYoungChild, needsYoungChildConfirmation } from "@/lib/travelParty";
 import { DEFAULT_FAMILY_TIMES, buildTimetable, fmtDate } from "@/services/itineraryV1";
@@ -21,7 +22,11 @@ const WAKE = times("05:00", "10:00");
 const BREAKFAST = times("06:00", "10:30");
 
 function DayInner() {
-  const { id, n } = useParams<{ id: string; n: string }>();
+  const params = useParams<{ id: string; n: string }>();
+  // 정적 껍데기(/r/_/day/_)로 들어온 경우 실제 주소에서 권역·일차를 읽는다
+  const fromPath = params.id === "_" && typeof window !== "undefined" ? window.location.pathname.split("/") : null;
+  const id = fromPath ? decodeURIComponent(fromPath[2] ?? "") : params.id;
+  const n = fromPath ? (fromPath[4] ?? "") : params.n;
   const sp = useSearchParams();
   const plan = sp.get("plan");
   const q = useFlowQuery(plan);

@@ -9,5 +9,6 @@ for (const src of [base.regions, ext.regions]) for (const reg of Object.values(s
 const keys = Object.keys(names).sort();
 await writeFile(new URL("../src/data/hotelNames.ts", import.meta.url),
   `// 생성 파일: scripts/build-hotel-names.mjs 로 만든다. 손으로 고치지 말 것. ${new Date().toISOString().slice(0, 10)} 기준 ${keys.length}곳.\n` +
-  `// 트립어드바이저 숙소 키 → 영문 이름 (Xotelo 수집 목록)\nexport const HOTEL_NAMES: Record<string, string> = {\n${keys.map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(names[k])},`).join("\n")}\n};\n`);
+  `// 트립어드바이저 숙소 키 → 영문 이름 (Xotelo 수집 목록)\nexport const HOTEL_NAMES: Record<string, string> = {\n${keys.map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(names[k])},`).join("\n")}\n};\n` +
+  `\nlet keyByName: Map<string, string> | null = null;\n/** 영문 숙소 이름 → 트립어드바이저 숙소 키. 수집 목록에 없으면 null. */\nexport function hotelKeyOf(name: string): string | null {\n  keyByName ??= new Map(Object.entries(HOTEL_NAMES).map(([k, n]) => [n, k]));\n  return keyByName.get(name) ?? null;\n}\n`);
 console.log(keys.length);

@@ -1,5 +1,5 @@
 // 직접 고른 목적지(regionId)를 앱 권역으로 확인한다. 없는 ID를 다른 권역으로 바꾸지 않는다.
-import { ALL_REGIONS } from "@/services/regionScore";
+import { ALL_REGIONS } from "@/services/regions";
 import type { RegionV1 } from "@/data/regionsV1";
 import type { RegionQuery } from "@/services/regionScore";
 

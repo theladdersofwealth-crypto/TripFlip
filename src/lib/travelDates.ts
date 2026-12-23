@@ -60,3 +60,10 @@ export function bookingDates(startDate: string, endDate: string, now = new Date(
   if (startDate >= today) return { startDate, endDate };
   return { startDate: today, endDate: endDate > today ? endDate : addCalendarDays(today, nights) };
 }
+
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+/** "3/5(목)" 형식 날짜 */
+export function fmtDate(d: string) {
+  const x = new Date(`${d}T00:00:00Z`);
+  return `${x.getUTCMonth() + 1}/${x.getUTCDate()}(${WEEK[x.getUTCDay()]})`;
+}

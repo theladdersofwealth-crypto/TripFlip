@@ -1,6 +1,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_QUERY, loadBoard, loadHomeDraft, loadQuery, saveBoard, saveHomeDraft, saveQuery } from "../src/lib/flow";
+import { DEFAULT_QUERY, loadHomeDraft, loadQuery, saveBoard, saveHomeDraft, saveQuery } from "../src/lib/flow";
+import { loadBoard } from "../src/lib/boards";
 import { boardKey, emptyBoard } from "../src/services/planner";
 
 const data = new Map<string, string>();
