@@ -4,13 +4,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./admin.module.css";
 import Link from "next/link";
-import { AUTH_EVENT, AUTH_KEY, loadAuth } from "@/lib/account";
+import { AUTH_EVENT, AUTH_KEY, loadAuth, logout } from "@/lib/account";
 import { NEXT_KEY } from "@/components/AppShell";
 import { NO_TRACK_KEY, STATS_URL, activityLabel } from "@/lib/analytics";
 import { ALL_REGIONS } from "@/services/regions";
 import { TRAVEL_AREAS } from "@/data/travelAreas";
 
 const KEY_STORE = "tripflip:admin-key";
+// 서버가 알려 준 거절 사유별 안내. 사유가 없으면 예전 통계 서버가 돌고 있는 것.
+const DENIED: Record<string, string> = {
+  not_admin: "지금 로그인한 계정은 관리자 권한이 없어요. 운영자 구글 계정으로 로그아웃 후 다시 로그인해 주세요. 카카오·네이버 로그인으로는 열리지 않아요.",
+  admin_not_configured: "통계 서버에 운영자 구글 계정이 아직 등록되지 않았어요. PC의 workers/stats 폴더에서 npx.cmd wrangler secret put ADMIN_GOOGLE_EMAIL 로 운영자 구글 이메일을 넣은 뒤, 로그아웃하고 구글로 다시 로그인해 주세요.",
+  unknown: "관리자 권한을 확인하지 못했어요. 통계 서버(workers/stats)를 최신으로 배포한 뒤, 로그아웃하고 구글로 다시 로그인해 주세요.",
+};
 
 interface Day { day: string; visitors: number; views: number; newVisitors: number; steps: Record<string, number> }
 interface Stats {
@@ -75,12 +81,14 @@ export default function AdminPage() {
     setLoading(false);
     setTab("stats");
   }, []);
-  const invalidKey = useCallback(() => {
+  const [denied, setDenied] = useState(false);
+  const invalidKey = useCallback((reason?: string) => {
     if (!key || sessionToken.current !== key || deniedToken.current === key) return;
     // Invalidate this session synchronously before outstanding requests can commit results.
     deniedToken.current = key;
     setKey("");
-    reset("관리자 권한이 없거나 세션이 만료됐어요. 운영자 구글 계정으로 다시 로그인해 주세요.");
+    reset(DENIED[reason ?? "not_admin"] ?? DENIED.unknown);
+    setDenied(true);
   }, [key, reset]);
 
   useEffect(() => {
@@ -92,6 +100,7 @@ export default function AdminPage() {
         sessionToken.current = token;
         deniedToken.current = null;
         reset();
+        setDenied(false);
         setKey(token);
       }
       setAccountLoaded(true);
@@ -117,7 +126,11 @@ export default function AdminPage() {
     fetch(`${STATS_URL}/stats?${rangeQuery}`, { headers: { authorization: `Bearer ${key}` }, cache: "no-store", signal })
       .then(async (res) => {
         if (!isCurrent()) return;
-        if (res.status === 401) { invalidKey(); return; }
+        if (res.status === 401) {
+          const reason = await res.json().then((j: { error?: string }) => j?.error, () => undefined);
+          if (isCurrent()) invalidKey(reason ?? "unknown");
+          return;
+        }
         if (!res.ok) throw new Error(String(res.status));
         const j = (await res.json()) as Stats;
         if (j.ok !== true || !Array.isArray(j.daily) || !Array.isArray(j.regions) || !j.funnel) throw new Error("Invalid stats");
@@ -139,9 +152,14 @@ export default function AdminPage() {
       {(!accountLoaded || loading) ? <p role="status">관리자 권한을 확인하고 있어요…</p> : <>
         {error && <p className={styles.alert} role="alert">{error}</p>}
         <div className="stack" style={{ margin: "20px 0" }}>
-          <Link className="btn btn-primary btn-block" href="/account" onClick={() => {
+          {denied ? <button className="btn btn-primary btn-block" onClick={async () => {
+            // 이미 로그인된 상태로 /account에 가면 바로 /admin으로 돌아와 같은 거절이 반복된다. 로그아웃부터.
+            await logout();
+            try { sessionStorage.setItem(NEXT_KEY, "/admin"); } catch {}
+            location.assign("/account");
+          }}>로그아웃하고 구글로 다시 로그인</button> : <Link className="btn btn-primary btn-block" href="/account" onClick={() => {
             if (!key) { try { sessionStorage.setItem(NEXT_KEY, "/admin"); } catch {} }
-          }}>{key ? "내 계정에서 로그인 확인" : "운영자 구글 계정으로 로그인"}</Link>
+          }}>{key ? "내 계정에서 로그인 확인" : "운영자 구글 계정으로 로그인"}</Link>}
           {key && error.startsWith("통계 서버") && <button className="btn" onClick={() => setRevision((n) => n + 1)}>다시 시도</button>}
         </div>
         <p className={styles.hint}>일반 트립플립 로그인과 같은 구글 계정을 사용해요. 기존 로그인이라면 내 계정에서 로그아웃한 뒤 다시 로그인해 주세요. 별도 관리자 비밀번호는 사용하지 않아요.</p>
