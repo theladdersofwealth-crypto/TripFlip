@@ -37,11 +37,7 @@ const ORDER = { 오전: 0, 아무때나: 1, 오후: 2, 저녁: 3, 종일: 1 } as
 // 거리 감점은 좌표가 있으면 좌표 거리로 다시 계산한 값(effectivePenalty)을 쓴다.
 export const isFullDay = (p: PlaceV1) => slotOf(p) === "종일" || effectivePenalty(p) > 0 || p.travel.includes("페리") || (!slotOf(p) && p.tags.includes("테마파크"));
 
-const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-export function fmtDate(d: string) {
-  const x = new Date(`${d}T00:00:00Z`);
-  return `${x.getUTCMonth() + 1}/${x.getUTCDate()}(${WEEK[x.getUTCDay()]})`;
-}
+export { fmtDate } from "@/lib/travelDates";
 
 export function addDays(date: string, n: number) {
   return addCalendarDays(date, n);

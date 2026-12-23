@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_QUERY, loadBoard, loadQuery, saveBoard, saveQuery } from "../src/lib/flow";
+import { DEFAULT_QUERY, loadQuery, saveBoard, saveQuery } from "../src/lib/flow";
+import { loadBoard } from "../src/lib/boards";
 import { recommendationDefaults } from "../src/lib/questionFlow";
 import { resultThemes, withResultThemes } from "../src/lib/resultThemes";
 import { decodeShare, encodeShare } from "../src/lib/shareLink";

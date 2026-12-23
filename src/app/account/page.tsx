@@ -8,7 +8,7 @@ import { AUTH_EVENT, loadAuth, logout, startSocial, finishSocial, SOCIAL_PROVIDE
 import type { Auth, SocialIntent, SocialProvider } from "@/lib/account";
 import { commitTransplantToAccount, peekTransplantPlan, type SavedPlan } from "@/lib/flow";
 import { syncPlans } from "@/lib/planSync";
-import { tripDays } from "@/services/regionScore";
+import { tripDays } from "@/services/regions";
 import { useTripStore } from "@/store/TripStore";
 
 const names = { google: "구글", kakao: "카카오", naver: "네이버" };

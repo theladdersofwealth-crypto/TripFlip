@@ -2810,3 +2810,10 @@ export const HOTEL_NAMES: Record<string, string> = {
   "g664891-d8559101": "The St. Regis Macao",
   "g664891-d8662602": "Wynn Palace",
 };
+
+let keyByName: Map<string, string> | null = null;
+/** 영문 숙소 이름 → 트립어드바이저 숙소 키. 수집 목록에 없으면 null. */
+export function hotelKeyOf(name: string): string | null {
+  keyByName ??= new Map(Object.entries(HOTEL_NAMES).map(([k, n]) => [n, k]));
+  return keyByName.get(name) ?? null;
+}

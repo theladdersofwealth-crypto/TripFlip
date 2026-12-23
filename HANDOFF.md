@@ -14,8 +14,9 @@
 - 운영 주소: https://tripflip.co.kr (Cloudflare Pages 정적 배포 + Cloudflare Workers `auth`·`collector`·`stats`)
 - 기본 브랜치: `main`. 앱은 정적 내보내기(`output: "export"`, 결과 `out/`)라 Cloudflare Pages 무료 플랜(상업적 이용 가능)에 그대로 올라갑니다.
   - Cloudflare Pages 설정: 빌드 명령 `npm run build`, 출력 폴더 `out`, 환경변수 `NODE_VERSION=22`. `data` 브랜치는 배포 제외.
-  - `/trip/[id]`(저장된 여행)는 `public/_redirects`로 껍데기 페이지 하나가 처리합니다.
-- 개발은 별도 브랜치와 PR에서 진행합니다. 실제 배포 여부는 Vercel 상태와 운영 화면을 확인합니다.
+  - `/r/<권역>/day/<n>`(하루 시간표)와 `/trip/<id>`는 `public/_redirects`로 껍데기 페이지 하나(`/r/_/day/_`, `/trip/_`)가 처리하고, 화면이 실제 주소에서 값을 읽습니다. 권역×30일 페이지를 미리 만들면 Pages 파일 한도(2만 개)에 걸리기 때문입니다. 개발 서버에서는 전체 주소를 만듭니다.
+  - `/trip/<id>`는 첫 MVP 형식 여행(`tripflip:v1`)을 지금 계획 형식으로 옮긴 뒤(`migrateLegacyTrips`) 일정판이나 내 여행으로 보냅니다. 옛 추천 엔진은 삭제했습니다.
+- 개발은 별도 브랜치와 PR에서 진행합니다. main에 병합하면 Cloudflare Pages가 자동 배포하니, 실제 배포 여부는 Pages 배포 기록과 운영 화면으로 확인합니다.
 - Node 24 이상, Python 3.10 이상을 사용합니다. API 키 없이 실행할 수 있습니다.
 
 ```bash
@@ -34,7 +35,8 @@ npm run dev
 | 일정판·장소/식당 선택 | `src/app/r/[id]/page.tsx`, `src/services/planner.ts` |
 | 하루 시간표 | `src/app/r/[id]/day/[n]/page.tsx`, `src/services/itineraryV1.ts` |
 | 항공·숙소 링크 | `src/app/book/[id]/page.tsx`, `src/services/booking.ts` |
-| 계획 저장·복원·내보내기 | `src/lib/flow.ts`, `src/lib/planDownload.ts`, `src/app/my-trips/page.tsx` |
+| 계획 저장·복원·내보내기 | `src/lib/flow.ts`, `src/lib/boards.ts`(일정판 불러오기), `src/lib/planDownload.ts`, `src/app/my-trips/page.tsx` |
+| 권역 목록·비행시간(가벼운 화면용) | `src/services/regions.ts` — 첫 화면 등은 `regionScore` 대신 이것을 씁니다 |
 | 공통 스타일 | `src/app/globals.css` |
 
 ## 현재 자료와 한계
@@ -77,7 +79,7 @@ npm run test:e2e
 npm run build
 ```
 
-최근 기준은 TypeScript 테스트 28개, Python 테스트 22개, 모바일 E2E 3개로 총 53개입니다. E2E는 자체 개발 서버를 실행합니다. `/tmp/tripflip-browsers`를 쓰는 환경에서는 `PLAYWRIGHT_BROWSERS_PATH=/tmp/tripflip-browsers npm run test:e2e`로 실행합니다.
+2026-12-23 기준 TypeScript 테스트 283개, E2E 52개가 통과합니다(Python 테스트는 `npm run test:catalog`). E2E는 자체 개발 서버를 실행합니다. `/tmp/tripflip-browsers`를 쓰는 환경에서는 `PLAYWRIGHT_BROWSERS_PATH=/tmp/tripflip-browsers npm run test:e2e`로 실행합니다.
 
 ## 다음 편집 우선순위
 

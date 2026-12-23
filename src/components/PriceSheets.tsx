@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RegionV1 } from "@/data/regionsV1";
 import { HOTEL_KO } from "@/data/hotelKo";
+import { hotelKeyOf } from "@/data/hotelNames";
 import { bestFlightReference, currentKrwPerUsd, flightEvidence, hotelEvidence, priceEvidenceText } from "@/lib/livePrices";
 import { loadFlightSamples } from "@/lib/flightSamples";
 import type { FlightSample } from "@/lib/flightSamples";
@@ -34,7 +35,7 @@ export function pickPrice(h: HotelPick): string {
 }
 
 export function hotelKo(name: string): string {
-  return HOTEL_KO[name]?.[0] ?? name;
+  return HOTEL_KO[name] ?? name;
 }
 
 export function FlightSheet({ region, q, flightKrw, onClose }: { region: RegionV1; q: RegionQuery; flightKrw: number | null; onClose: () => void }) {
@@ -98,21 +99,21 @@ export const tierText = (t: StayTier) => TIER_TEXT[normalizeStayTier(t)];
 
 export function HotelSheet({ hotel, region, q, onClose }: { hotel: HotelPick; tier?: StayTier; region: RegionV1; q: RegionQuery; onClose: () => void }) {
   const { name, rating, reviews, lo, hi, nightUsd, samples } = hotel;
-  const info = HOTEL_KO[name];
-  const ta = (hotel.key ?? info?.[1] ?? "").match(/^g(\d+)-d(\d+)$/);
+  const ko = HOTEL_KO[name];
+  const ta = (hotel.key ?? hotelKeyOf(name) ?? "").match(/^g(\d+)-d(\d+)$/);
   const priced = lo != null && hi != null && lo > 0 && hi >= lo;
   const fx = currentKrwPerUsd().rate;
   const klookDetail = klookHotelStayUrl(name, q);
   const dates = shortSpan(q.startDate, q.endDate);
   return (
-    <CenterModal open onClose={onClose} title={`🏨 ${info?.[0] ?? name}`}
+    <CenterModal open onClose={onClose} title={`🏨 ${ko ?? name}`}
       foot={<>
         <a className="btn btn-lime btn-lg btn-block" href={hotelSearchUrl(region, q, name)} data-usage-outbound="hotel" onClick={() => track("hotel", region.id)} target="_blank" rel="noopener noreferrer sponsored">아고다에서 {dates} 바로 예약 <Icon name="link" /></a>
         <a className="btn btn-block" href={klookDetail ?? klookStayUrl(region, q)} data-usage-outbound="hotel" onClick={() => track("hotel", region.id)} target="_blank" rel="noopener noreferrer sponsored">클룩 <Icon name="link" /></a>
         {ta && <a className="btn btn-block" href={`https://www.tripadvisor.co.kr/Hotel_Review-g${ta[1]}-d${ta[2]}.html`} target="_blank" rel="noopener noreferrer">트립어드바이저 사진·후기 <Icon name="link" /></a>}
         <a className="btn btn-block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`} target="_blank" rel="noopener noreferrer">구글 지도에서 위치 보기 <Icon name="link" /></a>
       </>}>
-      {info && <span className="xs muted">{name}</span>}
+      {ko && <span className="xs muted">{name}</span>}
       <dl className="info-grid">
         <dt>평점</dt><dd>{rating != null ? `★ ${rating} / 5 · 후기 ${reviews?.toLocaleString() ?? "미확인"}개 (트립어드바이저)` : "숙소 품질 기준 통과 (세부 평점 미확인)"}</dd>
         {nightUsd != null && <><dt>표본 1박</dt><dd>약 {man(nightUsd * fx)} ({samples}번 조회한 1박 최저가 평균, 객실 1개)</dd></>}

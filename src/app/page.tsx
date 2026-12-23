@@ -17,7 +17,7 @@ import { calendarDays, travelDateError } from "@/lib/travelDates";
 import { track } from "@/lib/analytics";
 import { FlagBg, flagSrc } from "@/components/FlagBg";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
-import { ALL_REGIONS, estimateFlightHours } from "@/services/regionScore";
+import { ALL_REGIONS, estimateFlightHours } from "@/services/regions";
 import type { RegionQuery } from "@/services/regionScore";
 import { DestinationSearch } from "@/components/DestinationSearch";
 import { withDirectDestination, withRecommendMode } from "@/lib/destinationSearch";

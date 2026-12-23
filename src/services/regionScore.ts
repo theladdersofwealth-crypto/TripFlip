@@ -22,25 +22,8 @@ import { recommendationSummary, type RecommendationSummary } from "@/lib/recomme
 import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
 import { effectivePenalty } from "@/lib/geo";
 
-// 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
-const PILOT_TWINS = new Set(Object.values(PILOT_TWIN_OF));
-const TONES = ["#00ACB8", "#102F54", "#f2994a", "#2d9cdb", "#eb5757", "#27ae60", "#9b51e0"];
-export const ALL_REGIONS: RegionV1[] = [
-  ...REGIONS_V1,
-  ...WORLD_REGIONS.filter((r) => !PILOT_TWINS.has(r.id)).map((r, i) => ({
-    id: r.id,
-    name: r.name,
-    country: r.country,
-    base: `${r.name} 시내`,
-    airport: "미확인",
-    airportToBase: "미확인",
-    priceLevel: null,
-    tone: `linear-gradient(135deg,${TONES[i % TONES.length]},${TONES[(i + 3) % TONES.length]})`,
-    airportCode: r.airportCode,
-    searchName: r.searchName,
-    tier: r.tier,
-  })),
-];
+export { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
+import { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
 export type ChildBand = "영아" | "유아" | "초등" | "중고등";
 export type IntensityV1 = 1 | 2 | 3;
 export type PriceLevel = "저렴" | "보통" | "높음" | "상관없음";
@@ -281,10 +264,6 @@ function stayTiers(rs: RegionResult[]) {
   }
 }
 
-export function tripDays(start: string, end: string) {
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 86400000) + 1 : 0;
-}
 
 type HotelActivityEvidence = {
   facility: "워터파크" | "키즈클럽";
@@ -345,19 +324,6 @@ function balancedTop(scored: ScoredPlace[], n: number, interests: Concept[]): Sc
 }
 
 // 인천 → 거점 편도 비행시간 추정 (정의서 V3 §4-3, 2026-11-05). 실제 노선·경유 데이터가 아니라 직선거리 추정이다.
-const ICN = { lat: 37.46, lon: 126.44 };
-const COORD = new Map(WORLD_REGIONS.map((r) => [r.id, { lat: r.lat, lon: r.lon }]));
-export function estimateFlightHours(regionId: string): number | null {
-  const c = COORD.get(PILOT_TWIN_OF[regionId] ?? regionId);
-  if (!c) return null;
-  const rad = Math.PI / 180;
-  const a = Math.sin(((c.lat - ICN.lat) * rad) / 2) ** 2 + Math.cos(ICN.lat * rad) * Math.cos(c.lat * rad) * Math.sin(((c.lon - ICN.lon) * rad) / 2) ** 2;
-  const km = 2 * 6371 * Math.asin(Math.sqrt(a));
-  // 항로 우회 10% + 순항 800km/h + 이착륙 0.5시간. 경유·제트기류는 반영 못 함(±2시간 오차 가능)
-  const h = (km * 1.1) / 800 + 0.5;
-  return Math.round(h * 2) / 2;
-}
-
 /** 확인된 제한을 실제 인원 정보에 적용한다. 미입력은 입장 금지 근거로 쓰지 않는다. */
 export function admissionFor(p: PlaceV1, members: TravelMember[]): "blocked" | "check" | "no-block" {
   const evidence = p.admission;

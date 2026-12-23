@@ -1,7 +1,8 @@
 // P1 목적지 직접 선택: 검색 색인·boardKey 호환·공유 링크·점수/순서 정합
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_QUERY, loadBoard, loadPlans, loadQuery, resetStorageFallback, saveBoard, savePlan, saveQuery, type SavedPlan } from "../src/lib/flow";
+import { DEFAULT_QUERY, loadPlans, loadQuery, resetStorageFallback, saveBoard, savePlan, saveQuery, type SavedPlan } from "../src/lib/flow";
+import { loadBoard } from "../src/lib/boards";
 import { boardKey, emptyBoard } from "../src/services/planner";
 import { ALL_PLACES, ALL_REGIONS, displayScore, scoreRegions } from "../src/services/regionScore";
 import { buildDestinationIndex, chosung, nearbyRegionsForPlace, normalizeDestination, searchDestinations, withDirectDestination, withRecommendMode, withoutSearchFields, type DestinationPlaceRow } from "../src/lib/destinationSearch";

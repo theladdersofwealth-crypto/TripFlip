@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AUTH_EVENT, AUTH_KEY, loadAuth } from "@/lib/account";
 import { NEXT_KEY } from "@/components/AppShell";
 import { NO_TRACK_KEY, STATS_URL, activityLabel } from "@/lib/analytics";
-import { ALL_REGIONS } from "@/services/regionScore";
+import { ALL_REGIONS } from "@/services/regions";
 import { TRAVEL_AREAS } from "@/data/travelAreas";
 
 const KEY_STORE = "tripflip:admin-key";
