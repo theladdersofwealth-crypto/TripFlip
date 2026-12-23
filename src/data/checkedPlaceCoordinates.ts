@@ -795,6 +795,17 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "arm-yerevan-9": ["arm-yerevan","아라라트 브랜디 공장",40.176361,44.496414,"https://www.openstreetmap.org/way/468079561","대표점","v16"],
   "sou-johannesburg-tc1": ["sou-johannesburg","프레토리아 유니온 빌딩",-25.740606,28.21254,"https://www.openstreetmap.org/relation/101159","대표점","v6"],
   "sou-johannesburg-tc4": ["sou-johannesburg","부어트레커 기념관",-25.776378,28.175796,"https://www.openstreetmap.org/way/239878491","대표점","v14"],
+  // 2026-12-23: European feature review. Scope is not entrance or access verification.
+  "spa-mallorca-1": ["spa-mallorca","팔마 대성당",39.5674862,2.6482571,"https://www.openstreetmap.org/way/25883629","대표점","v55"],
+  "spa-mallorca-2": ["spa-mallorca","벨베르 성",39.5638608,2.6192193,"https://www.openstreetmap.org/relation/6214761","대표점","v14"],
+  "spa-mallorca-3": ["spa-mallorca","드라크 동굴",39.5358115,3.3302537,"https://www.openstreetmap.org/node/289535967","장소","v13"],
+  "spa-mallorca-tc3": ["spa-mallorca","포트 데 소예르",39.797761,2.6964152,"https://www.openstreetmap.org/node/26749604","대표점","v17"],
+  "spa-mallorca-soller-town": ["spa-mallorca","소예르 마을",39.7663047,2.7150538,"https://www.openstreetmap.org/node/624674984","대표점","v25"],
+  "pol-gdansk-tc1": ["pol-gdansk","그단스크 크레인(주라프)",54.3505667,18.6574549,"https://www.openstreetmap.org/way/96702317","대표점","v43"],
+  "pol-gdansk-tc3": ["pol-gdansk","올리바 대성당",54.411111,18.557778,"Q1236685","장소","2537764324"],
+  "pol-gdansk-shipyard-memorial": ["pol-gdansk","1970년 조선소 노동자 추모비",54.3605345,18.6490297,"https://www.openstreetmap.org/node/13114417731","장소","v7"],
+  "mal-valletta-tc4": ["mal-valletta","그랜드 마스터 궁전",35.8986046,14.5141089,"https://www.openstreetmap.org/relation/4434917","대표점","v16"],
+  "mal-valletta-5": ["mal-valletta","블루 그로토",35.8220012,14.4574444,"https://www.openstreetmap.org/node/295084956","대표점","v9"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -876,4 +887,6 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"ken-nairobi-kicc","region":"ken-nairobi","name":"케냐타 국제 컨벤션 센터","en":"Kenyatta International Convention Centre","concepts":["관광"],"tags":["전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"컨벤션 센터 건물 대표점. 옥상 입구는 아니에요."},
   {"id":"ken-nairobi-safari-park-hotel","region":"ken-nairobi","name":"사파리 파크 호텔","en":"Safari Park Hotel","concepts":["관광"],"tags":["체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"호텔 내 사파리 캣츠 공연을 찾을 때 쓰는 단지 대표점. 식당 입구는 아니에요."},
   {"id":"arm-yerevan-tsitsernakaberd","region":"arm-yerevan","name":"치체르나카베르드","en":"Tsitsernakaberd","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"추모 단지 대표점. 박물관 입구는 아니에요."},
+  {"id":"spa-mallorca-soller-town","region":"spa-mallorca","name":"소예르 마을","en":"Sóller town","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"소예르 마을 대표점. 소예르 항구나 빈티지 기차 탑승역과 달라요."},
+  {"id":"pol-gdansk-shipyard-memorial","region":"pol-gdansk","name":"1970년 조선소 노동자 추모비","en":"Monument to the Fallen Shipyard Workers of 1970","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"유럽 연대 센터 인근의 야외 추모비. 박물관 입구가 아니에요."},
 ];
