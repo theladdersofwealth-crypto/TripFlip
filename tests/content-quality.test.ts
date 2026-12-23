@@ -42,3 +42,12 @@ test("중복·바다 이름·방문 불가 건물은 후보에서 빠진다", ()
   const ids = new Set(ALL_PLACES.map((p) => p.id));
   for (const id of ["tha-bangkok-x16", "jap-tokyo-x22", "vie-nhatrang-x12", "hon-hongkong-x25", "mac-macau-x17"]) assert.ok(!ids.has(id), id);
 });
+
+test("우기와 더위가 겹친 달은 우기로 보여 준다(7월 방콕)", async () => {
+  const { judgeWeather } = await import("../src/services/regionScore");
+  const { WORLD_WEATHER } = await import("../src/data/worldWeather");
+  const july = judgeWeather(WORLD_WEATHER["tha-bangkok"][7], 7, 2027);
+  assert.equal(july.judge, "스콜성 우기");
+  assert.equal(july.hot, true);
+  assert.equal(judgeWeather(WORLD_WEATHER["tha-bangkok"][4], 4, 2027).judge, "혹서기");
+});

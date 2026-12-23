@@ -93,7 +93,7 @@ export interface RegionResult {
   readiness: { meals: number; mealsNeeded: number; ready: boolean };
   /** 미식 선택 시에만 제공. score=null은 검증 자료 부족, share=0은 기존 볼거리 대체. */
   diningFit?: DiningEvidence & { weight: number; share: number };
-  weather: { month: number; judge: WeatherJudge; adj: number; source: string; tmax?: number; rainDays?: number; tmean?: number; precipMm?: number; snowWaterMm?: number };
+  weather: { month: number; judge: WeatherJudge; adj: number; hot?: boolean; source: string; tmax?: number; rainDays?: number; tmean?: number; precipMm?: number; snowWaterMm?: number };
   excluded: { place: PlaceV1; reason: string }[];
   flags: string[];
   reasons: string[];
@@ -297,13 +297,17 @@ export function weatherMonth(start: string, end: string) {
   return best;
 }
 
-export function judgeWeather(w: MonthWeather, month: number, year = 2026): { judge: WeatherJudge; adj: number } {
+export function judgeWeather(w: MonthWeather, month: number, year = 2026): { judge: WeatherJudge; adj: number; hot?: boolean } {
   const days = new Date(year, month, 0).getDate();
   const hits: { judge: WeatherJudge; adj: number }[] = [];
   if (w.tmax >= 33) hits.push({ judge: "혹서기", adj: -1 });
   if (w.tmax < 5) hits.push({ judge: "혹한기", adj: -1 }); // 낮 최고 5℃ 미만 (11/24 추가: 4월 홉스골 3℃가 "무난"으로 1위 되던 문제)
   // 일조 미확인으로 지속형 우기를 단정하지 않는다.
   if (w.rainDays >= 15 && w.sunHours !== null) hits.push(w.sunHours / days >= 6 ? { judge: "스콜성 우기", adj: -0.5 } : { judge: "지속형 우기", adj: -1 });
+  // 우기와 더위가 겹치면(예: 7월 방콕 최고 33℃·강수일 28일) 그 달의 성격은 우기다. 감점은 더 큰 쪽 그대로 둔다.
+  const rain = hits.find((h) => h.judge === "스콜성 우기" || h.judge === "지속형 우기");
+  const hot = hits.some((h) => h.judge === "혹서기");
+  if (rain && hot) return { judge: rain.judge, adj: Math.min(...hits.map((h) => h.adj)), hot: true };
   if (hits.length) return hits.reduce((a, b) => (b.adj < a.adj ? b : a));
   if (w.rainDays >= 15 && w.sunHours === null) return { judge: "미확인", adj: 0 };
   if (w.rainDays <= 7 && w.tmax >= 18 && w.tmax <= 28) return { judge: "좋음", adj: 0.5 };
@@ -593,7 +597,7 @@ function buildReasons(q: RegionQuery, region: RegionV1, top: ScoredPlace[], scor
   if (top.length >= N && fits.length) out.push(`${fits.join("·")} 위주로 ${days}일을 꽉 채울 만큼 갈 곳이 있어요`);
   for (const c of interests.filter((c) => !fits.includes(c))) out.push(`${c}에 맞는 곳은 아직 부족해요`);
   if (w.tmax != null && w.rainDays != null) {
-    const feel = w.adj > 0 ? "다니기 좋아요" : w.adj < 0 ? `${w.judge}라 감점했어요` : w.judge === "미확인" ? "기후 유형은 미확인이에요" : "무난해요";
+    const feel = w.adj > 0 ? "다니기 좋아요" : w.adj < 0 ? `${w.judge}${w.hot ? "에 더위(최고 33℃ 이상)도 겹쳐" : "라"} 감점했어요` : w.judge === "미확인" ? "기후 유형은 미확인이에요" : "무난해요";
     out.push(`${w.month}월 평균 최고 ${Math.round(w.tmax)}℃ · 강수일 약 ${Math.round(w.rainDays)}일 · ${feel}`);
   } else if (w.adj !== 0) out.push(`${w.month}월 ${w.judge}`);
   if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리 기준)`);
