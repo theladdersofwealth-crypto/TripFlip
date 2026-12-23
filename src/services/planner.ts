@@ -3,12 +3,11 @@
 // 점수는 실측이 아니라 등급·동행 적합·이동·날씨·컨디션으로 낸 추정값이다.
 import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
-import { CONCEPTS, GRADE_SCORE } from "@/data/regionsV1";
+import { CONCEPTS } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
-import { PLACE_FIT } from "@/data/placeFit";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
@@ -18,10 +17,11 @@ import { indexedPlace, regionPlaces, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admis
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
-import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit, placeFatigue, plannedVisitCount, themeScore } from "@/lib/travelParty";
-import { perTravelerKrw } from "@/lib/travelBudget";
+import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, placeFatigue, plannedVisitCount } from "@/lib/travelParty";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
+import { isSeaPlace, sightScore } from "@/services/placeScore";
+export { isSeaPlace };
 import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, travelMin } from "@/services/travelTime";
 import { km as kmBetween, regionCenter } from "@/lib/geo";
 import { withoutSearchFields } from "@/lib/destinationSearch";
@@ -102,9 +102,6 @@ const center = (regionId: string) => regionCenter(regionId);
 const km = (a: number, b: number, c: number, d: number) => kmBetween({ lat: a, lon: b }, { lat: c, lon: d });
 /** 피로 1~5. 데이터 없으면 체류시간·태그로 계산 */
 export const fatigue = placeFatigue;
-const SEA_TAGS = ["해양", "해변·섬"];
-/** 바다 활동(강풍인 날 제외 대상) */
-export const isSeaPlace = (p: PlaceV1) => p.tags.some((t) => SEA_TAGS.includes(t));
 export function companionsOf(q: RegionQuery): Companion[] {
   if (q.members?.length) return normalizeParty(q).companions ?? [];
   if (q.companions?.length) return q.companions;
@@ -149,47 +146,35 @@ export function scoreLabel(t: number) {
 /** 장소 점수의 그날 맥락: 그 달 기후 판정과 칸(혹서기 오후 판단용) */
 export interface EvalContext { seasonJudge?: WeatherJudge; slot?: SlotKey }
 
-/**
- * 그날 날씨 점수(정의서 V3 §5-1 + 로직안 12/23).
- * 사용자가 날씨를 바꾸지 않은 맑음 상태에서는 그 달 기후로 기본 날씨를 정한다.
- */
-function weatherScore(p: PlaceV1, weather: DayWeather, ctx: EvalContext): { score: number; note?: string } {
-  const rf = rainFit(p);
-  const judge = ctx.seasonJudge;
-  if (weather === "강풍") return isSeaPlace(p) ? { score: 0, note: "강풍인 날 바다 활동 제외" } : { score: rf === "○" ? 100 : 50, note: rf === "○" ? undefined : "강풍 시 실외 감점" };
-  if (weather === "비" || judge === "지속형 우기") {
-    const note = weather === "비" ? "비 오면 실외라 감점" : "우기라 실외 감점";
-    return rf === "○" ? { score: 100 } : rf === "△" ? { score: 50, note } : { score: 20, note };
-  }
-  if (judge === "혹서기" && ctx.slot === "오후" && rf === "×") return { score: 50, note: "더운 달 한낮 실외 감점" };
-  if (judge === "혹한기" && isSeaPlace(p)) return { score: 50, note: "추운 달 바다 감점" };
-  return { score: 100 };
-}
-/** 이동 점수(정의서 V3 §5): 30분 이하 100 / 1시간 이하 70 / 2시간 이하 30 / 초과 0 */
-const moveScore = (minutes: number) => minutes <= 30 ? 100 : minutes <= 60 ? 70 : minutes <= 120 ? 30 : 0;
-
-/**
- * 방문장소 점수 = (장소가치 50% + 테마 30% + 날씨 10% + 이동 10%) × 동행 계수.
- * 동행 불가 판정(구성원 8유형 0점)이면 blockedBy. 컨디션은 점수에 넣지 않는다(피곤한 날은 후보 거르기).
- */
+/** 방문장소 점수(placeScore.sightScore)에 화면 설명을 붙인다. 컨디션은 점수에 넣지 않는다(피곤한 날은 후보 거르기). */
 export function evaluate(p: PlaceV1, q: RegionQuery, day: Pick<BoardDay, "condition" | "weather"> & Partial<BoardDay>, ctx: EvalContext = {}): Eval {
   if (isFood(p)) return evaluateDining(p, q, day);
-  const fit = personalFit(p, q);
-  const parts: string[] = [...fit.flags];
-  if (fit.blockedBy) return { total: 0, label: `${fit.blockedBy} 동행 불가`, blockedBy: fit.blockedBy, parts };
-  if (p.grade != null) parts.push("관광 등급 " + p.grade + " · AI 임시 평가");
-  else parts.push("관광 등급 미확인");
-  const value = p.grade == null ? 0 : GRADE_SCORE[p.grade] * 20;
-  const theme = themeScore(p.concepts, q);
-  const weather = weatherScore(p, day.weather, ctx);
-  const tm = travelMin(p);
-  const raw = value * 0.5 + theme * 0.3 + weather.score * 0.1 + moveScore(tm) * 0.1;
-  if (weather.note) parts.push(weather.note);
-  if (tm > 60) parts.push(`이동 약 ${tm}분`);
-  if (fit.factor < 1) parts.push(`동행 계수 ×${fit.factor.toFixed(2)}`);
-  const total = Math.max(0, Math.min(100, Math.round(raw * fit.factor)));
-  return { total, label: scoreLabel(total), parts };
+  const s = sightScore(p, q, day.weather, ctx);
+  const parts: string[] = [...s.flags];
+  if (s.blockedBy) return { total: 0, label: `${s.blockedBy} 동행 불가`, blockedBy: s.blockedBy, parts };
+  parts.push(p.grade != null ? "관광 등급 " + p.grade + " · AI 임시 평가" : "관광 등급 미확인");
+  parts.push(...s.notes);
+  if (s.minutes > 60) parts.push(`이동 약 ${s.minutes}분`);
+  if (s.factor < 1) parts.push(`동행 계수 ×${s.factor.toFixed(2)}`);
+  return { total: s.total, label: scoreLabel(s.total), parts };
 }
+/**
+ * 일정 칸의 "왜 이 장소인지" 한 줄(로직안 12/23 테크트리 5). 확인된 자료로 말할 수 있는 이유만 최대 2개.
+ * 화면 문구에 "추정"을 쓰지 않는다.
+ */
+export function whyLine(p: PlaceV1, q: RegionQuery, day?: Pick<BoardDay, "weather">): string | null {
+  if (isFood(p) || p.dining) return null;
+  const out: string[] = [];
+  if (LANDMARK_ORDER[p.region]?.includes(p.id) || ((COURSE_FLAGS[p.id] ?? 0) & COURSE_CORE && (p.grade === "S" || p.grade === "A"))) out.push("대표 명소");
+  const order = q.interests?.length ? q.interests : [q.main, ...q.subs];
+  const theme = order.find((c) => p.concepts.includes(c));
+  if (theme) out.push(`${theme} 테마`);
+  if (membersOf(q).some((m) => m.relationship === "child" || (m.age != null && m.age < 13)) && PLACE_ATTRS[p.id]?.[2] === "상") out.push("아이와 가기 좋음");
+  if (day?.weather === "비" && rainFit(p) === "○") out.push("비 와도 괜찮음");
+  if (out.length < 2 && hasCheckedPoint(p) && travelMin(p) <= 30) out.push("숙소에서 가까움");
+  return out.length ? out.slice(0, 2).join(" · ") : null;
+}
+
 /** S/A/B/C 가족 등급 = 이번 동행·보통 컨디션·맑음 기준 점수 */
 export function familyGrade(p: PlaceV1, q: RegionQuery) {
   const e = evaluate(p, q, { condition: "보통", weather: "맑음" });

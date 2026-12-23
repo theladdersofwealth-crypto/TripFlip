@@ -17,7 +17,7 @@ import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse } from "@/services/planner";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, whyLine } from "@/services/planner";
 import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
 import { scoreRegion, tripDays } from "@/services/regionScore";
@@ -391,6 +391,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
                           locked={!!c.lock}
                           special={isSpecial(c.v)}
                           label={label}
+                          why={p && !c.cont ? whyLine(p, schedule, d) : null}
                           cls={`board-cell v2-slot slot-${kind} ${c.lock ? "locked" : ""}`}
                           onClick={preview ? undefined : () => setPick({ di, slot: k })}
                         />
@@ -535,7 +536,7 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
           const selected = cur.v === p.id;
           const location = meal ? distance?.km == null ? "위치 확인 필요" : `${distance.from} 기준 직선 약 ${distance.km < 1 ? Math.round(distance.km * 1000) + "m" : distance.km.toFixed(1) + "km"}` : `${hasCheckedPoint(p) ? `거점에서 이동 약 ${travelMin(p)}분` : "좌표 미확인 · 이동시간 추정"} · ${isNearbyCourse(p) ? "근교 코스 · 종일" : allDay ? "종일" : p.tags.slice(0, 2).join("·")}`;
           return <ChoiceItem key={p.id} p={p} className={`choice-card ${selected ? "selected" : ""}`}>{(img) => <>
-            <button type="button" className="choice-main" disabled={!!e.blockedBy} onClick={() => onPick(p.id, true)}><PlaceThumb p={p} img={img} size={60} /><span className="choice-copy"><b>{p.name}</b>{meal && p.dining?.mapRecord && <span><DiningStatusBadge place={p} /></span>}{p.wikiBoost && <span className="xs" style={{ color: "var(--teal, #0f8b8d)", fontWeight: 700 }}>🔥 위키 조회수 상위</span>}<span className="small muted">{meal ? p.dining?.cuisine ?? (slot === "디저트" ? "카페·디저트" : "식당") : e.label}</span><span className="xs muted">{location}</span></span><span className="choice-select">{selected ? "선택됨" : "선택"}</span></button>
+            <button type="button" className="choice-main" disabled={!!e.blockedBy} onClick={() => onPick(p.id, true)}><PlaceThumb p={p} img={img} size={60} /><span className="choice-copy"><b>{p.name}</b>{meal && p.dining?.mapRecord && <span><DiningStatusBadge place={p} /></span>}{p.wikiBoost && <span className="xs" style={{ color: "var(--teal, #0f8b8d)", fontWeight: 700 }}>🔥 위키 조회수 상위</span>}<span className="small muted">{meal ? p.dining?.cuisine ?? (slot === "디저트" ? "카페·디저트" : "식당") : [e.label, whyLine(p, q, d)].filter(Boolean).join(" · ")}</span><span className="xs muted">{location}</span></span><span className="choice-select">{selected ? "선택됨" : "선택"}</span></button>
             <details className="choice-detail"><summary>정보·출처</summary><div className="xs muted">
               {meal && e.parts.filter(part => /가격대|고가/.test(part)).map(part => <p key={part}>{part}</p>)}
               {meal && p.dining?.mapRecord ? <DiningMapDetails place={p} /> : <>
@@ -555,8 +556,9 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
 }
 
 /** 일정판 한 칸: 타임라인 옆 정사각 썸네일(64x64) + 슬롯 태그 + 장소명/특징을 한눈에 보여 준다 */
-function BoardCell({ k, p, cont, locked, special, label, cls, onClick }: {
+function BoardCell({ k, p, cont, locked, special, label, why, cls, onClick }: {
   k: string;
+  why?: string | null;
   p?: PlaceV1;
   cont?: boolean;
   locked?: boolean;
@@ -592,7 +594,9 @@ function BoardCell({ k, p, cont, locked, special, label, cls, onClick }: {
         </span>
         <b className={`v2-slot-title${cont ? " muted" : ""}`}>{cont ? `${label} · 계속` : label}</b>
         {!cont && (
-          p.dining?.cuisine
+          why
+            ? <span className="xs v2-slot-tags">{why}</span>
+            : p.dining?.cuisine
             ? <span className="xs muted">{p.dining.cuisine}</span>
             : p.tags.length > 0
               ? <span className="xs v2-slot-tags">{p.tags.slice(0, 2).map((t) => `#${t}`).join(" ")}</span>

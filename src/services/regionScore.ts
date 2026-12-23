@@ -21,6 +21,7 @@ import type { TravelMember } from "@/lib/travelParty";
 import { recommendationSummary, type RecommendationSummary } from "@/lib/recommendationSummary";
 import { normalizeTravelAreas, travelAreaOf, type TravelArea } from "@/data/travelAreas";
 import { effectivePenalty } from "@/lib/geo";
+import { sightScore } from "@/services/placeScore";
 
 export { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
 import { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
@@ -420,9 +421,8 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
       if (members.some((m) => m.mobility === "limited") && p.steep === null) flags.add(`${p.name}: 급경사 여부 확인 필요`);
       if (minors && p.note?.includes("키 제한") && q.children.some((c) => c.height === null)) flags.add("키 제한 확인 필요");
       if (q.pet) flags.add("반려동물 출입 미확인");
-      // 동행 계수는 절반만 반영한다(권역 순위 통일은 다음 단계). 구성원 8유형 0점(불가)은 위에서 제외한다.
-      // 거리 감점은 좌표가 있으면 좌표 거리로 다시 계산한다(effectivePenalty).
-      scored.push({ place: p, weight, score: (GRADE_SCORE[p.grade] - effectivePenalty(p)) * weight * (0.5 + fit.factor * 0.5) });
+      // 일정판과 같은 방문장소 점수(0~100)를 0~5로 바꿔 쓴다. 그 달 기후는 권역 날씨 항목에서 따로 반영하므로 맑음 기준.
+      scored.push({ place: p, weight, score: sightScore(p, q, "맑음").total / 20 });
     }
 
     const climate = WORLD_WEATHER[PILOT_TWIN_OF[region.id] ?? region.id];
