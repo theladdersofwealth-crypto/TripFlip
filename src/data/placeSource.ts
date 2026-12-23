@@ -10,6 +10,7 @@ import { DINING_PLACES, withMapDining } from "./dining";
 import { PLACE_ATTRS } from "./placeAttrs";
 import { withConcepts } from "./placeConcepts";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF } from "./placeRules";
+import { isExcludedPlace } from "./placeExclusions";
 
 // 시범 권역은 손으로 넣은 장소(PLACES_V1)가 기본이고, 전세계 데이터의 같은 권역 장소 중 이름이 겹치지 않는 곳을 더한다
 const PILOT_OF = Object.fromEntries(Object.entries(PILOT_TWIN_OF).map(([k, v]) => [v, k]));
@@ -24,7 +25,7 @@ export const ALL_PLACES: PlaceV1[] = withMapDining([
     return [{ ...p, region: pilot }];
   }),
   ...DINING_PLACES,
-]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).filter(p=>!MACAU_DAY_TRIP_PLACES.some((m) => m.id === p.id));
+]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).filter(p=>!MACAU_DAY_TRIP_PLACES.some((m) => m.id === p.id) && !isExcludedPlace(p));
 
 const TAIPEI_ROUTE: PlaceV1 = {
   id: "tai-taipei-yehliu-shifen-jinguashi-jiufen", region: "tai-taipei",
@@ -34,4 +35,4 @@ const TAIPEI_ROUTE: PlaceV1 = {
 };
 
 Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
-ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].map(withConcepts));
+ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].filter((p) => !isExcludedPlace(p)).map(withConcepts));
