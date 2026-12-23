@@ -97,15 +97,18 @@ test("부모님 동행만으로 급경사 장소를 강제 제외하지 않는�
   assert.equal(scoreRegions(active).find((r) => r.region.id === "NT")!.excluded.length, 0);
 });
 
-test("AI 동행 0점은 실제 입장 불가로 처리하지 않는다", () => {
+test("구성원 8유형 판정 0점(불가)은 추천 후보에서 빼고, 판정이 없으면 빼지 않는다", () => {
   const p = PLACES_V1.find((x) => x.id === "nt-beach")!;
   const before = PLACE_FIT[p.id];
+  const q = query({ endDate: "2027-05-20", members: [member("나", { relationship: "self" }), member("배우자", { relationship: "spouse" })] });
   try {
-    PLACE_FIT[p.id] = [1, 0, 0, 0, 0, 0, 0, 0, 0];
-    const q = query({ endDate: "2027-05-20", members: [member("배우자", { relationship: "spouse" })] });
+    delete PLACE_FIT[p.id];
+    const open = scoreRegions(q).find((r) => r.region.id === "NT")!;
+    assert.ok(!open.excluded.some((e) => e.place.id === p.id));
+    PLACE_FIT[p.id] = [1, 0, 5, 5, 5, 5, 5, 5, 5];
     const nt = scoreRegions(q).find((r) => r.region.id === "NT")!;
-    assert.ok(nt.top.some((t) => t.place.id === p.id));
-    assert.equal(nt.excluded.length, 0);
+    assert.ok(!nt.top.some((t) => t.place.id === p.id));
+    assert.ok(nt.excluded.some((e) => e.place.id === p.id && e.reason.includes("부부 동행 불가")));
   } finally {
     if (before) PLACE_FIT[p.id] = before;
     else delete PLACE_FIT[p.id];
@@ -118,21 +121,33 @@ test("식당·카페를 하루 관광 장소 수에 섞어 채우지 않는다",
 });
 
 
-test("아이 적합도 미확인은 상보다 낮고 중보다 높다 (성인2·아이2)", (t) => {
+test("아이 동행 계수: 만 5~12세는 상 1 · 중 0.9 · 하 0.7 · 미확인 0.9 (성인2·아이2)", (t) => {
   const place = { ...PLACES_V1[0], id: "kid-fit-fixture" };
   const q = query({ children: [{ band: "초등", height: null }, { band: "초등", height: null }] });
   t.after(() => { delete PLACE_ATTRS[place.id]; delete PLACE_FIT[place.id]; });
-  const factor = () => 0.5 + personalFit(place, q).factor * 0.5;
-  assert.ok(Math.abs(factor() - 0.925) < 1e-10);
+  const factor = () => personalFit(place, q).factor;
+  assert.ok(Math.abs(factor() - 0.9) < 1e-10);
   assert.match(personalFit(place, q).flags.join(" "), /아이 동행 적합도 미확인/);
   assert.equal(personalFit(place, query()).factor, 1);
   PLACE_ATTRS[place.id] = ["오전", 60, "상"];
   assert.equal(factor(), 1);
   PLACE_ATTRS[place.id][2] = "중";
-  assert.ok(Math.abs(factor() - 0.85) < 1e-10);
+  assert.ok(Math.abs(factor() - 0.9) < 1e-10);
   PLACE_ATTRS[place.id][2] = "하";
   assert.ok(Math.abs(factor() - 0.7) < 1e-10);
-  // 명시적인 개인 점수는 기존처럼 우선한다.
+  // 구성원 8유형 판정이 있으면 아이 적합보다 우선한다.
   PLACE_FIT[place.id] = Array(9).fill(5);
   assert.equal(factor(), 1);
+});
+
+test("아이 동행 계수: 만 0~4세는 하 0.5, 힘든 곳 ×0.8, 가장 낮은 구성원 기준", (t) => {
+  const place = { ...PLACES_V1[0], id: "young-fit-fixture", tags: ["사진촬영"] };
+  t.after(() => { delete PLACE_ATTRS[place.id]; });
+  const young = query({ members: [member("나", { relationship: "self" }), member("아이", { relationship: "child", age: 2 })] });
+  const older = query({ members: [member("나", { relationship: "self" }), member("아이", { relationship: "child", age: 8 })] });
+  PLACE_ATTRS[place.id] = ["오전", 60, "하"];
+  assert.ok(Math.abs(personalFit(place, young).factor - 0.5) < 1e-10);
+  assert.ok(Math.abs(personalFit(place, older).factor - 0.7) < 1e-10);
+  PLACE_ATTRS[place.id] = ["종일", 360, "하"];
+  assert.ok(Math.abs(personalFit(place, young).factor - 0.4) < 1e-10);
 });

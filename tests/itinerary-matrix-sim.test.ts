@@ -137,7 +137,7 @@ test("메인·서브 컨셉 조합, 월별 기후(우기·혹서·혹한), 예�
   const indoorWet = wetCands.find((x) => x.p.id === indoorDry?.p.id);
   const outdoorDry = dryCands.find((x) => x.p.tags.includes("해변·섬"));
   const outdoorWet = wetCands.find((x) => x.p.id === outdoorDry?.p.id);
-  assert.ok(indoorDry && indoorWet && indoorWet.priority > indoorDry.priority, "지속형 우기에는 실내·스파 우선순위 상승");
+  assert.ok(indoorDry && indoorWet && outdoorDry && outdoorWet && indoorWet.priority - outdoorWet.priority > indoorDry.priority - outdoorDry.priority, "지속형 우기에는 실내·스파가 실외보다 앞선다");
   assert.ok(outdoorDry && outdoorWet && outdoorWet.priority < outdoorDry.priority, "지속형 우기에는 해변·실외 우선순위 하락");
 
   // 3) 예산 상한(cap)에 따라 저예산이면 장거리·고비용 지역이 예산 초과로 밀리고, 일정 내에서도 가성비 명소 우선
@@ -154,7 +154,8 @@ test("메인·서브 컨셉 조합, 월별 기후(우기·혹서·혹한), 예�
   const luxB = candidates("NT", "오전", luxQ, { date: "2027-05-11", condition: "보통", weather: "맑음", cells: { 오전: { v: null, lock: false }, 점심: { v: null, lock: false }, 오후: { v: null, lock: false }, 저녁: { v: null, lock: false }, 디저트: { v: null, lock: false }, 야간: { v: null, lock: false } } });
   const marketLow = lowB.find((x) => x.p.tags.includes("시장"))!;
   const marketLux = luxB.find((x) => x.p.id === marketLow.p.id)!;
-  assert.ok(marketLow.priority > marketLux.priority, "실속형·저예산에서는 시장·가성비 명소 우선");
+  // 예산은 권역 필터로만 쓰고 일정 장소 순서에는 더하지 않는다(로직안 12/23).
+  assert.equal(marketLow.priority, marketLux.priority, "예산 단계가 장소 순서를 바꾸지 않는다");
 
   // 4) 휴양 메인 선택 시 정통 휴양지가 대도시(홍콩 등)보다 상위 추천됨
   const resortQ = normalizeParty({ ...DEFAULT_QUERY, startDate: "2026-12-20", endDate: "2026-12-23", main: "휴양", subs: [], interests: ["휴양"], maxFlightHours: null });

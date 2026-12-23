@@ -35,21 +35,32 @@ test("packed는 식사와 별개로 2/3/1곳, normal·relaxed도 이동일을 �
   }
 });
 
-test("AI 동행 0점은 이용 불가가 아니며, 부모님 관계만으로 보행 부담을 단정하지 않는다", () => {
+test("구성원 8유형 0점은 동행 불가로 막고, 부모님 관계만으로 가벼운 곳을 감점하지 않는다", () => {
   const p = { ...place("ai-zero-test"), steep: true };
   PLACE_FIT[p.id] = [2, 0, 0, 0, 0, 0, 0, 0, 0];
   const m = { id: "m", name: "구성원", relationship: "spouse" as const, age: 40, mobility: "standard" as const, stroller: false, preferences: [] };
+  const two = (other: typeof m) => [{ ...m, id: "self", relationship: "self" as const }, other];
   try {
-    const evaluation = evaluate(p, { ...query, members: [m] }, { condition: "보통", weather: "맑음" });
-    assert.equal(evaluation.blockedBy, undefined);
-    assert.ok(evaluation.total > 0);
-    assert.ok(evaluation.parts.some((part) => part.includes("AI 추정")));
+    const evaluation = evaluate(p, { ...query, members: two(m) }, { condition: "보통", weather: "맑음" });
+    assert.equal(evaluation.blockedBy, "부부");
+    assert.equal(evaluation.total, 0);
   } finally { delete PLACE_FIT[p.id]; }
   const regular = evaluate(p, { ...query, members: [{ ...m, relationship: "parent" }] }, { condition: "보통", weather: "맑음" });
   const self = evaluate(p, { ...query, members: [{ ...m, relationship: "self" }] }, { condition: "보통", weather: "맑음" });
   const limited = evaluate(p, { ...query, members: [{ ...m, relationship: "parent", mobility: "limited" }] }, { condition: "보통", weather: "맑음" });
   assert.equal(regular.total, self.total);
   assert.ok(limited.total < regular.total);
+});
+
+test("방문장소 점수 = 가치 50 · 테마 30 · 날씨 10 · 이동 10, 컨디션은 점수에 넣지 않는다", () => {
+  const p = { ...place("v3-score"), grade: "A" as const, concepts: ["관광"] as PlaceV1["concepts"], tags: ["해변·섬"] };
+  const q = { ...query, main: "관광" as const, subs: [], interests: undefined, members: undefined };
+  const sunny = evaluate(p, q, { condition: "보통", weather: "맑음" });
+  assert.equal(evaluate(p, q, { condition: "매우 피곤", weather: "맑음" }).total, sunny.total);
+  const rain = evaluate(p, q, { condition: "보통", weather: "비" });
+  assert.equal(sunny.total - rain.total, 8); // 실외 100 → 20, 10% 비중
+  assert.equal(evaluate(p, q, { condition: "보통", weather: "강풍" }).total, sunny.total - 10);
+  assert.equal(evaluate(p, { ...q, main: "휴양" }, { condition: "보통", weather: "맑음" }).total, sunny.total - 24); // 테마 100 → 20
 });
 
 test("과거 4칸 저장본과 가족 세부조건 변경을 안전하게 처리한다", () => {
@@ -103,7 +114,7 @@ test("타임테이블 식사 안내 문구는 지도 확인 식당(좌표 미등
   assert.match(dinner.sub ?? "", /주소만 등록된 후보/);
 });
 
-test("같은 권역 후보는 메인·서브 테마와 강도에 따라 정렬되고, 자동 배치가 그 정렬을 쓴다", () => {
+test("같은 권역 후보는 메인·서브 테마에 따라 정렬되고(강도는 장소 수만 바꿈), 자동 배치가 그 정렬을 쓴다", () => {
   const calm = { ...place("rank-rest"), concepts: ["휴양"] as PlaceV1["concepts"], tags: ["사진촬영"] };
   const active = { ...place("rank-active"), concepts: ["액티비티"] as PlaceV1["concepts"], tags: ["트레킹·하이킹"], grade: "S" as const };
   const fixtures = [calm, active];
@@ -124,7 +135,7 @@ test("같은 권역 후보는 메인·서브 테마와 강도에 따라 정렬�
     }
     assert.equal(top({ ...preset, subs: ["휴양"] }), calm.id);
     assert.equal(top({ ...preset, subs: ["액티비티"], perDay: 3 }), active.id);
-    assert.equal(top({ ...preset, subs: ["액티비티"], perDay: 1 }), calm.id);
+    assert.equal(top({ ...preset, subs: ["액티비티"], perDay: 1 }), active.id);
   } finally {
     ALL_PLACES.splice(-fixtures.length);
     fixtures.forEach((p) => { delete PLACE_ATTRS[p.id]; });

@@ -18,7 +18,7 @@ import { indexedPlace, regionPlaces, MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, admis
 import type { Companion, RegionQuery } from "@/services/regionScore";
 import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
-import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit } from "@/lib/travelParty";
+import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, personalFit, placeFatigue, themeScore } from "@/lib/travelParty";
 import { perTravelerKrw } from "@/lib/travelBudget";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
 import { sameDiningVenue } from "@/services/diningIdentity";
@@ -100,14 +100,11 @@ const fitsCuisine = (p: PlaceV1, style: MealStyle) => {
 // ---------- 거리·피로·동행 적합 ----------
 const center = (regionId: string) => regionCenter(regionId);
 const km = (a: number, b: number, c: number, d: number) => kmBetween({ lat: a, lon: b }, { lat: c, lon: d });
-/** 피로 1~5. 데이터 없으면 체류시간·태그로 추정 */
-export function fatigue(p: PlaceV1): number {
-  const f = PLACE_FIT[p.id]?.[0];
-  if (f) return f;
-  if (p.tags.some((t) => ["트레킹·하이킹", "스키"].includes(t))) return 4;
-  const stay = PLACE_ATTRS[p.id]?.[1] ?? 120;
-  return stay >= 300 ? 4 : stay >= 180 ? 3 : stay >= 90 ? 2 : 1;
-}
+/** 피로 1~5. 데이터 없으면 체류시간·태그로 계산 */
+export const fatigue = placeFatigue;
+const SEA_TAGS = ["해양", "해변·섬"];
+/** 바다 활동(강풍인 날 제외 대상) */
+export const isSeaPlace = (p: PlaceV1) => p.tags.some((t) => SEA_TAGS.includes(t));
 export function companionsOf(q: RegionQuery): Companion[] {
   if (q.members?.length) return normalizeParty(q).companions ?? [];
   if (q.companions?.length) return q.companions;
@@ -149,33 +146,48 @@ function evaluateDining(p: PlaceV1, q: RegionQuery, day: Partial<BoardDay>, slot
 export function scoreLabel(t: number) {
   return t >= 85 ? "매우 적합" : t >= 75 ? "적합" : t >= 60 ? "가능" : t >= 45 ? "비추천" : "현재조건 부적합";
 }
-export function evaluate(p: PlaceV1, q: RegionQuery, day: Pick<BoardDay, "condition" | "weather"> & Partial<BoardDay>): Eval {
+/** 장소 점수의 그날 맥락: 그 달 기후 판정과 칸(혹서기 오후 판단용) */
+export interface EvalContext { seasonJudge?: WeatherJudge; slot?: SlotKey }
+
+/**
+ * 그날 날씨 점수(정의서 V3 §5-1 + 로직안 12/23).
+ * 사용자가 날씨를 바꾸지 않은 맑음 상태에서는 그 달 기후로 기본 날씨를 정한다.
+ */
+function weatherScore(p: PlaceV1, weather: DayWeather, ctx: EvalContext): { score: number; note?: string } {
+  const rf = rainFit(p);
+  const judge = ctx.seasonJudge;
+  if (weather === "강풍") return isSeaPlace(p) ? { score: 0, note: "강풍인 날 바다 활동 제외" } : { score: rf === "○" ? 100 : 50, note: rf === "○" ? undefined : "강풍 시 실외 감점" };
+  if (weather === "비" || judge === "지속형 우기") {
+    const note = weather === "비" ? "비 오면 실외라 감점" : "우기라 실외 감점";
+    return rf === "○" ? { score: 100 } : rf === "△" ? { score: 50, note } : { score: 20, note };
+  }
+  if (judge === "혹서기" && ctx.slot === "오후" && rf === "×") return { score: 50, note: "더운 달 한낮 실외 감점" };
+  if (judge === "혹한기" && isSeaPlace(p)) return { score: 50, note: "추운 달 바다 감점" };
+  return { score: 100 };
+}
+/** 이동 점수(정의서 V3 §5): 30분 이하 100 / 1시간 이하 70 / 2시간 이하 30 / 초과 0 */
+const moveScore = (minutes: number) => minutes <= 30 ? 100 : minutes <= 60 ? 70 : minutes <= 120 ? 30 : 0;
+
+/**
+ * 방문장소 점수 = (장소가치 50% + 테마 30% + 날씨 10% + 이동 10%) × 동행 계수.
+ * 동행 불가 판정(구성원 8유형 0점)이면 blockedBy. 컨디션은 점수에 넣지 않는다(피곤한 날은 후보 거르기).
+ */
+export function evaluate(p: PlaceV1, q: RegionQuery, day: Pick<BoardDay, "condition" | "weather"> & Partial<BoardDay>, ctx: EvalContext = {}): Eval {
   if (isFood(p)) return evaluateDining(p, q, day);
   const fit = personalFit(p, q);
   const parts: string[] = [...fit.flags];
+  if (fit.blockedBy) return { total: 0, label: `${fit.blockedBy} 동행 불가`, blockedBy: fit.blockedBy, parts };
   if (p.grade != null) parts.push("관광 등급 " + p.grade + " · AI 임시 평가");
-  const exp = (p.grade == null ? 0 : GRADE_SCORE[p.grade] / 5) * 30;
-  const comp = fit.factor * 25;
-  const weight = conceptWeight(p.concepts, q);
-  const concept = weight > 0 ? Math.round(5 + 10 * weight) : 4; // 메인 15 · 서브 순서대로 줄어듦
+  else parts.push("관광 등급 미확인");
+  const value = p.grade == null ? 0 : GRADE_SCORE[p.grade] * 20;
+  const theme = themeScore(p.concepts, q);
+  const weather = weatherScore(p, day.weather, ctx);
   const tm = travelMin(p);
-  const move = tm <= 20 ? 15 : tm <= 40 ? 12 : tm <= 60 ? 8 : tm <= 100 ? 4 : 0;
-  const rain = rainFit(p);
-  let weather = 10;
-  if (day.weather === "비") weather = rain === "○" ? 10 : rain === "△" ? 5 : 0;
-  if (day.weather === "강풍" && (p.tags.includes("해양") || p.tags.includes("해변·섬"))) weather = 0;
-  const fat = fatigue(p);
-  let cond = 5;
-  if (day.condition === "피곤" && fat >= 4) cond = -10;
-  if (day.condition === "매우 피곤" && fat >= 3) cond = -20;
-  let total = exp + comp + concept + move + weather + cond;
-  if (tm > 60) total -= 4;
-  if (tm > 100) total -= 8;
-  if (weather === 0) parts.push(day.weather === "비" ? "비 오면 실외라 감점" : "강풍 시 바다 감점");
-  if (cond < 0) parts.push("컨디션 대비 힘듦");
+  const raw = value * 0.5 + theme * 0.3 + weather.score * 0.1 + moveScore(tm) * 0.1;
+  if (weather.note) parts.push(weather.note);
   if (tm > 60) parts.push(`이동 약 ${tm}분`);
-  // AI 추정 0점은 이용 금지가 아니다. 확인된 제한이 없는 현재 데이터에서는 점수·안내에만 반영한다.
-  total = Math.max(0, Math.min(100, Math.round(total)));
+  if (fit.factor < 1) parts.push(`동행 계수 ×${fit.factor.toFixed(2)}`);
+  const total = Math.max(0, Math.min(100, Math.round(raw * fit.factor)));
   return { total, label: scoreLabel(total), parts };
 }
 /** S/A/B/C 가족 등급 = 이번 동행·보통 컨디션·맑음 기준 점수 */
@@ -253,72 +265,33 @@ function regionSeasonJudge(regionId: string, q: RegionQuery): WeatherJudge {
   return judgeWeather(mw, month, year).judge;
 }
 
-function seasonPlaceBonus(p: PlaceV1, judge: WeatherJudge, weather: DayWeather): number {
-  if (weather !== "맑음") return 0; // 사용자가 하루 날씨를 직접 바꿨으면 그 날씨 우선
-  const rf = rainFit(p);
-  const fl = COURSE_FLAGS[p.id] ?? 0;
-  if (judge === "지속형 우기") {
-    if (rf === "○" || (fl & COURSE_INDOOR)) return 10;
-    if (rf === "×") return -10;
-  } else if (judge === "스콜성 우기") {
-    if (rf === "○" || (fl & COURSE_INDOOR)) return 5;
-    if (p.tags.some((t) => t === "트레킹·하이킹" || t === "해양")) return -4;
-  } else if (judge === "혹서기") {
-    if (p.tags.some((t) => ["박물관", "쇼핑몰·아웃렛", "마사지·스파", "해양", "야경·야시장"].includes(t))) return 6;
-    if (p.tags.includes("트레킹·하이킹")) return -10;
-  } else if (judge === "혹한기") {
-    if (p.tags.some((t) => ["온천", "박물관", "쇼핑몰·아웃렛"].includes(t))) return 8;
-    if (p.tags.some((t) => ["해변·섬", "해양"].includes(t))) return -12;
-  }
-  return 0;
-}
-
-function budgetPlaceBonus(p: PlaceV1, q: RegionQuery, partySize: number): number {
-  const perPerson = q.totalBudgetKrw != null ? perTravelerKrw(q.totalBudgetKrw, partySize) : null;
-  const tight = q.stay === "실속형" || (perPerson != null && perPerson <= 900000);
-  if (tight) {
-    if (p.tags.includes("골프")) return -12;
-    if (p.tags.includes("테마파크")) return -6;
-    if (p.tags.some((t) => ["시장", "해변·섬", "자연경관", "역사·문화"].includes(t))) return 4;
-  } else if (q.stay === "고급형") {
-    if (p.tags.some((t) => ["마사지·스파", "테마파크", "전망대", "골프"].includes(t))) return 4;
-  }
-  return 0;
-}
-
-function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext, seasonJudge: WeatherJudge) {
-  const effort = fatigue(p);
+/**
+ * 배치 순서 = 장소 점수 + 배치 규칙만 더한다(점수 항목을 다시 더하지 않는다).
+ * - 같은 날 동선(V2): 그날 넣은 곳에서 5km 이내 +8, 15km 초과 −10
+ * - 테마 최소 보장: 아직 한 번도 안 넣은 고른 테마 +15, 그 뒤로 +8/(1+n)
+ * - 첫날·마지막 날(V2): 이동 35분 초과 첫날 −15, 마지막 날 −25
+ * - 칸 시간대 맞춤: 야간 장소 +14, 시간대 일치 +5
+ * - 국내 패키지 코스 가산(courseBonus)은 대표 명소 배치를 다시 짜는 단계까지 임시로 유지
+ */
+function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext) {
   const travel = travelMin(p);
   const totalDays = tripDays(q.startDate, q.endDate);
   const partySize = q.members?.length ?? (q.adults + q.children.length);
-  const cw = conceptWeight(p.concepts, q);
-  // 밀도·인원 수·구성원에 따라 체력 및 이동 부담 민감도를 다르게 반영한다.
-  const paceCost = q.perDay === 1 ? 8 : q.perDay === 2 ? 3 : 1;
-  const partyFatiguePenalty =
-    (partySize >= 5 ? Math.max(0, effort - 2) * 6 : 0)
-    + (comps.includes("부모님") && effort >= 4 ? 10 : 0)
-    + ((comps.includes("아이") || comps.includes("영유아")) && effort >= 4 ? 8 : 0)
-    - (partySize === 1 ? Math.max(0, effort - 2) * 2 : 0);
-  const travelFactor = partySize >= 5 ? 0.25 : partySize === 1 ? 0.06 : q.perDay === 1 ? 0.24 : 0.1;
-  const knownStay = PLACE_ATTRS[p.id]?.[1];
   const slotHint = PLACE_ATTRS[p.id]?.[0];
   const distance = p.lat != null && p.lon != null ? anchors.flatMap((a) =>
     a.lat != null && a.lon != null ? [km(p.lat!, p.lon!, a.lat, a.lon)] : []) : [];
-  const cluster = distance.length ? Math.max(-14, 10 - (distance.reduce((sum, d) => sum + d, 0) / distance.length) * 2) : 0;
+  const nearest = distance.length ? Math.min(...distance) : null;
+  const cluster = nearest == null ? 0 : nearest <= 5 ? 8 : nearest > 15 ? -10 : 0;
   const balance = Math.max(0, ...p.concepts.map((g) => {
     const n = context.covered?.get(g);
-    return n == null ? 0 : 8 / (1 + n);
+    return n == null ? 0 : n === 0 ? 15 : 8 / (1 + n);
   }));
+  const edgeCost = edge && travel > 35 ? (dayNo >= totalDays ? 25 : 15) : 0;
   const preferredSlot = slot === "야간" ? "저녁" : slot;
-  return base + 22 * cw + balance + cluster
-    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay, themeMatch: cw > 0 })
-    + seasonPlaceBonus(p, seasonJudge, day.weather)
-    + budgetPlaceBonus(p, q, partySize)
+  return base + balance + cluster
+    + courseBonus(p, regionId, comps, day.weather, dayNo, anchors, { totalDays, partySize, perDay: q.perDay, themeMatch: themeScore(p.concepts, q) > 20 })
     + (slot === "야간" && isNight(p) ? 14 : slotHint === preferredSlot ? 5 : 0)
-    - paceCost * Math.max(0, effort - 1)
-    - partyFatiguePenalty
-    - Math.min(24, Math.max(0, travel - 20) * travelFactor)
-    - (edge ? Math.min(32, Math.max(0, travel - 25) * 0.8 + Math.max(0, (knownStay ?? 90) - 90) * 0.12) : 0);
+    - edgeCost;
 }
 
 export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, context: SightOrderContext = {}) {
@@ -343,12 +316,15 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     .filter((p) => !SIGHT_ROUTES[p.id] || (day.weather === "맑음" &&
       SIGHT_ROUTES[p.id].every(id => { const part = byId(id); return !!part && openOn(part, day.date) && admissionFor(part, members) !== "blocked"; })))
     .filter((p) => meal || admissionFor(p, members) !== "blocked")
+    // 강풍인 날 바다 활동, 피곤한 날 힘든 곳(피로 4 이상)은 거른다. 이미 고른 칸은 유지한다.
+    .filter((p) => meal || day.cells[slot]?.v === p.id || !(day.weather === "강풍" && isSeaPlace(p)))
+    .filter((p) => meal || day.cells[slot]?.v === p.id || day.condition === "보통" || !day.condition || fatigue(p) < 4)
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
     .filter((p) => meal || !isAllDay(p) || (fullDayFits && (!day.cells["오후"]?.lock || day.cells["오후"].v === p.id)) || day.cells[slot]?.v === p.id)
     .filter((p) => meal || (slot === "야간" ? isNight(p) || PLACE_ATTRS[p.id]?.[0] === "아무때나" : !isNight(p)))
     .map((p) => {
-      const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day);
+      const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day, { seasonJudge, slot });
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
       if (slot === "야간") e.parts.push("야간 운영시간 확인 필요");
       if (!meal) {
@@ -356,7 +332,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
         else if (!roundTripFeasible(p)) e.parts.push("직선거리상 하루 왕복이 어려워 자동 배정 제외");
         else if (isDayTripPlace(p)) e.parts.push(`근교 코스 · 권역 중심에서 직선 약 ${Math.round(dayTripDistanceKm(p) ?? 0)}km`);
       }
-      const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context, seasonJudge);
+      const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context);
       return { p, e, priority, allDay: isAllDay(p), distance: meal ? diningDistance(p, day, slot) : undefined };
     })
     .sort((a, b) => (meal ? pendingDiningLast(a.p, b.p) || Number(a.distance?.km == null) - Number(b.distance?.km == null) : 0) || b.priority - a.priority || (meal ? 0 : a.p.id.localeCompare(b.p.id)));

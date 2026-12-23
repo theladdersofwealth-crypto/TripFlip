@@ -404,6 +404,11 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
         excluded.push({ place: p, reason: "확인된 입장 조건을 충족하지 못해 추천 후보에서 제외" });
         continue;
       }
+      const companionBlock = personalFit(p, q).blockedBy;
+      if (companionBlock) {
+        excluded.push({ place: p, reason: `${companionBlock} 동행 불가 판정으로 추천 후보에서 제외` });
+        continue;
+      }
       eligible++;
       if (admission === "check" || (minors && (p.adultOnly || p.note?.includes("키 제한")))) admissionNeedsCheck = true;
       if (p.grade == null) continue;
@@ -415,7 +420,7 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
       if (members.some((m) => m.mobility === "limited") && p.steep === null) flags.add(`${p.name}: 급경사 여부 확인 필요`);
       if (minors && p.note?.includes("키 제한") && q.children.some((c) => c.height === null)) flags.add("키 제한 확인 필요");
       if (q.pet) flags.add("반려동물 출입 미확인");
-      // 동행 적합은 전체 중 일부에만 반영한다. AI의 0점으로 이용 불가를 만들지 않는다.
+      // 동행 계수는 절반만 반영한다(권역 순위 통일은 다음 단계). 구성원 8유형 0점(불가)은 위에서 제외한다.
       // 거리 감점은 좌표가 있으면 좌표 거리로 다시 계산한다(effectivePenalty).
       scored.push({ place: p, weight, score: (GRADE_SCORE[p.grade] - effectivePenalty(p)) * weight * (0.5 + fit.factor * 0.5) });
     }

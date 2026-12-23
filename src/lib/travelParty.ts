@@ -104,6 +104,18 @@ export function conceptWeight(concepts: Concept[], q: RegionQuery): number {
   return concepts.includes(q.main) ? 1 : concepts.some((c) => q.subs.includes(c)) ? 0.5 : 0;
 }
 
+/** 테마 점수(정의서 V3): 메인 100 / 서브 60 / 구성원 개인 취향만 맞음 50 / 해당 없음 20 */
+export function themeScore(concepts: Concept[], q: RegionQuery): number {
+  if (q.interests?.length || q.members?.some((m) => m.preferences.length)) {
+    const order = q.interests ?? [];
+    const idx = order.findIndex((c) => concepts.includes(c));
+    if (idx === 0) return 100;
+    if (idx > 0) return 60;
+    return concepts.some((c) => coreInterests(q).includes(c)) ? 50 : 20;
+  }
+  return concepts.includes(q.main) ? 100 : concepts.some((c) => q.subs.includes(c)) ? 60 : 20;
+}
+
 /** 만 2세 미만 영아(나이를 모르면 예전 저장값의 영아 구분)인지 */
 export function isInfantMember(m: TravelMember): boolean {
   return m.age != null ? m.age < 2 : m.relationship === "child" && m.childBand === "영아";
@@ -169,37 +181,67 @@ export function needsYoungChildConfirmation(q: RegionQuery) {
   return !hasYoungChild(q) && membersOf(q).some(m => m.age == null && (childBandOf(m) === "영아" || childBandOf(m) === "유아"));
 }
 
-/** 취향·동행 점수는 추정이며 이용 제한의 근거로 쓰지 않는다. */
-export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags: string[] } {
+/** 장소 피로 1~5. 구성원 8유형 자료가 없으면 체류시간·태그로 계산한다. */
+export function placeFatigue(p: PlaceV1): number {
+  const f = PLACE_FIT[p.id]?.[0];
+  if (f) return f;
+  if (p.tags.some((t) => ["트레킹·하이킹", "스키"].includes(t))) return 4;
+  const stay = PLACE_ATTRS[p.id]?.[1] ?? 120;
+  return stay >= 300 ? 4 : stay >= 180 ? 3 : stay >= 90 ? 2 : 1;
+}
+
+/** 동행 계수 표(로직안 12/23): 아이 적합 상/중/하/미확인 */
+const KID_FACTOR = {
+  young: { 상: 1, 중: 0.8, 하: 0.5, 미확인: 0.8 },
+  child: { 상: 1, 중: 0.9, 하: 0.7, 미확인: 0.9 },
+} as const;
+type AgeGroup = "young" | "child" | "grown";
+function ageGroup(m: TravelMember): AgeGroup {
+  if (m.age != null && Number.isFinite(m.age)) return m.age < 5 ? "young" : m.age < 13 ? "child" : "grown";
+  const band = childBandOf(m);
+  return band === "영아" || band === "유아" ? "young" : band === "초등" ? "child" : "grown";
+}
+
+/**
+ * 동행 적합(정의서 V3 + 12/23 형님 결정).
+ * - 구성원 8유형 판정에서 누구 한 명이라도 0점(불가)이면 blockedBy. 판정 자료가 없는 장소는 막지 않는다.
+ * - 나머지는 구성원별 계수 중 가장 낮은 값(가장 힘든 사람 기준)을 점수에 곱한다.
+ */
+export function personalFit(p: PlaceV1, q: RegionQuery): { factor: number; flags: string[]; blockedBy?: Companion } {
   const members = membersOf(q);
   const flags: string[] = [];
   const row = PLACE_FIT[p.id];
-  const kid = PLACE_ATTRS[p.id]?.[2];
-  const kidScore = kid === "상" ? 1 : kid === "중" ? 0.6 : kid === "하" ? 0.2 : null;
-  const young = members.some(m => m.age != null && m.age >= 0 && m.age < 5);
+  const kid = (PLACE_ATTRS[p.id]?.[2] ?? "미확인") as keyof typeof KID_FACTOR.young;
+  const tiring = placeFatigue(p) >= 4;
+  let blockedBy: Companion | undefined;
+  const solo = members.length === 1 && !childBandOf(members[0]);
   const fits = members.map((m) => {
-    const types = memberCompanions(m);
-    const estimates = types.flatMap((c) => {
-      const v = row?.[FIT_INDEX[c]];
-      return typeof v === "number" && Number.isFinite(v) ? [Math.max(0, Math.min(1, v / 5))] : [];
-    });
-    // 아이 자료가 없으면 중(0.6)과 상(1)의 중간값. 성인 및 명시된 적합도는 유지.
-    const child = childBandOf(m);
-    if (!estimates.length && child && kidScore == null) flags.push("아이 동행 적합도 미확인: 보수적으로 추정했어요");
-    let fit = estimates.length ? Math.min(...estimates) : child ? (kidScore ?? 0.8) : 1;
+    const types: Companion[] = solo ? ["혼자", ...memberCompanions(m)] : memberCompanions(m);
+    if (row && !blockedBy) blockedBy = types.find((c) => row[FIT_INDEX[c]] === 0);
+    const group = ageGroup(m);
+    let fit = 1;
+    if (group !== "grown") {
+      // 구성원 8유형 판정이 있으면 그 점수(4~5 상 · 3 중 · 1~2 하)를 아이 적합보다 우선한다.
+      const own = types.map((c) => row?.[FIT_INDEX[c]]).find((v): v is number => typeof v === "number" && v > 0);
+      const tier = own != null ? (own >= 4 ? "상" : own === 3 ? "중" : "하") : kid;
+      fit = KID_FACTOR[group][tier];
+      if (tier === "미확인") flags.push("아이 동행 적합도 미확인: 보수적으로 계산했어요");
+      if (group === "young" && tiring) fit *= 0.8;
+    }
+    if (m.stroller) {
+      fit *= 0.9;
+      flags.push(`${p.name}: 유모차 접근 가능 여부 미확인 · 감점`);
+    }
+    const elder = m.relationship === "parent" || m.relationship === "parentInLaw" || m.mobility === "limited";
+    if (elder && tiring) fit *= 0.7;
     if (m.mobility === "limited" && (p.longWalk || p.steep === true)) {
       fit *= 0.6;
       flags.push(`${p.name}: 보행 부담을 줄이려는 구성원에게 장시간 도보·급경사 부담이 있어요`);
     }
-    if (m.stroller) {
-      flags.push(`${p.name}: 유모차 접근 가능 여부 미확인${young ? " · 감점" : ""}`);
-      // 아이 동행 적합도 미확인과 같은 기준을 적용한다.
-      if (young) fit *= 0.8;
-    }
     return fit;
   });
-  if (row || members.some((m) => childBandOf(m) && kidScore != null)) flags.push("동행 적합도는 AI 추정이며 실제 입장 제한을 뜻하지 않아요");
-  return { factor: fits.length ? Math.min(...fits) * 0.5 + fits.reduce((s, f) => s + f, 0) / fits.length * 0.5 : 1, flags: unique(flags) };
+  if (blockedBy) flags.push(`${blockedBy} 동행 불가 판정 장소예요`);
+  return { factor: fits.length ? Math.min(...fits) : 1, flags: unique(flags), ...(blockedBy && { blockedBy }) };
 }
 
 export const CHILD_BANDS = BAND;
