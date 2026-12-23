@@ -21,12 +21,15 @@ const times = (from: string, to: string) => {
 const WAKE = times("05:00", "10:00");
 const BREAKFAST = times("06:00", "10:30");
 
-function DayInner() {
+/** 권역·일차. 정적 껍데기(/r/_/day/_)로 들어온 경우 실제 주소(/r/<권역>/day/<n>)에서 읽는다. */
+function useDayRoute() {
   const params = useParams<{ id: string; n: string }>();
-  // 정적 껍데기(/r/_/day/_)로 들어온 경우 실제 주소에서 권역·일차를 읽는다
   const fromPath = params.id === "_" && typeof window !== "undefined" ? window.location.pathname.split("/") : null;
-  const id = fromPath ? decodeURIComponent(fromPath[2] ?? "") : params.id;
-  const n = fromPath ? (fromPath[4] ?? "") : params.n;
+  return { id: fromPath ? decodeURIComponent(fromPath[2] ?? "") : params.id, n: fromPath ? (fromPath[4] ?? "") : params.n };
+}
+
+function DayInner() {
+  const { id, n } = useDayRoute();
   const sp = useSearchParams();
   const plan = sp.get("plan");
   const q = useFlowQuery(plan);
@@ -135,8 +138,13 @@ export default function DayPage() {
   return (
     <main className="container page" style={{ maxWidth: 560 }}>
       <Suspense>
-        <PlaceBoundary><DayInner /></PlaceBoundary>
+        <DayBoundary />
       </Suspense>
     </main>
   );
+}
+
+function DayBoundary() {
+  const { id } = useDayRoute();
+  return <PlaceBoundary region={id}><DayInner /></PlaceBoundary>;
 }
