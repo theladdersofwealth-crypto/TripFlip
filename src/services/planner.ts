@@ -41,6 +41,8 @@ export const REST = "rest"; // 숙소 휴식
 export const ARRIVE = "arrive"; // 도착·체크인
 export const LEAVE = "leave"; // 공항 이동
 export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
+export const PARK_MEAL = "parkmeal"; // 테마파크 종일: 파크 안에서 식사
+export const TRIP_MEAL = "tripmeal"; // 근교 당일치기: 현지에서 식사
 
 export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
@@ -93,7 +95,7 @@ export function sameAreaAnchor(p: PlaceV1, day: Partial<BoardDay>): PlaceV1 | un
   }
   return undefined;
 }
-const SPECIAL_IDS = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL]);
+const SPECIAL_IDS = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_MEAL]);
 /**
  * 하루 전체 일정 판정. 좌표가 있으면 원본 거리 감점 대신 좌표 거리(권역 반경 밖 = 근교 코스)로 다시 판정한다.
  * 근교 코스 반경은 travelTime.REGION_CORE_RADIUS_KM(가정값)이다.
@@ -333,7 +335,7 @@ export function emptyBoard(regionId: string, q: RegionQuery): Board {
   return optimize({ key: boardKey(regionId, q), days }, regionId, q);
 }
 
-const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL]);
+const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_MEAL]);
 
 /** Core editorial candidates precede routine ranking. Explicit orders refine the shared catalogue. */
 export function landmarkCandidates(regionId: string): PlaceV1[] {
@@ -639,7 +641,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         c[k] = { v: p.p.id, lock: false };
         rememberMeal(p.p);
         usedCuisine.add(p.cuisine);
-      } else c[k] = { v: NEARBY_MEAL, lock: false };
+      } else c[k] = { v: noMealCell(anchors, allDayOn[di]), lock: false };
     });
     if (d.dessert && di < last && free(c["디저트"])) {
       const p = mealPick(di, "디저트", anchors);
@@ -686,12 +688,21 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
   return fixed;
 }
 
+/** 근처 검증 식당이 없을 때: 종일 테마파크 날은 파크 안, 근교 당일치기 날은 현지 식사로 표시한다. */
+function noMealCell(anchors: PlaceV1[], allDay: boolean): string {
+  if (allDay && anchors.some((p) => p.tags.includes("테마파크") && isAllDay(p))) return PARK_MEAL;
+  if (anchors.some((p) => isNearbyCourse(p))) return TRIP_MEAL;
+  return NEARBY_MEAL;
+}
+
 export function cellLabel(v: string | null): string {
   if (!v) return "선택 필요";
   if (v === REST) return "숙소 휴식";
   if (v === ARRIVE) return "도착·체크인";
   if (v === LEAVE) return "공항 이동";
-  if (v === NEARBY_MEAL) return "식당 추천 필요";
+  if (v === NEARBY_MEAL) return "근처 식당 자유식";
+  if (v === PARK_MEAL) return "파크 안에서 식사";
+  if (v === TRIP_MEAL) return "근교 현지에서 식사";
   return byId(v)?.name ?? "알 수 없는 장소";
 }
 export const isSpecial = (v: string | null) => !v || SPECIAL.has(v);
