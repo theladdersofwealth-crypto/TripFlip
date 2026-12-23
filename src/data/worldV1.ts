@@ -4451,7 +4451,7 @@ const WORLD_PLACES_RAW = [
 {"id":"mal-valletta-2","region":"mal-valletta","name":"어퍼 바라카 정원","en":"Upper Barrakka Gardens","concepts":["관광"],"tags":["사진촬영"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
 {"id":"mal-valletta-3","region":"mal-valletta","name":"성 요한 대성당","en":"St. John's Co-Cathedral","concepts":["관광"],"tags":["역사·문화"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
 {"id":"mal-valletta-4","region":"mal-valletta","name":"블루 라군(코미노)","en":"Blue Lagoon, Comino","concepts":["휴양"],"tags":["해변·섬"],"travel":"2시간 이하(추정)","penalty":0,"grade":"S"},
-{"id":"mal-valletta-5","region":"mal-valletta","name":"블루 그로토","en":"Blue Grotto","concepts":["관광","액티비티"],"tags":["해양"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
+{"id":"mal-valletta-5","region":"mal-valletta","name":"블루 그로토","en":"Blue Grotto","concepts":["관광","액티비티"],"tags":["해양"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A","note":"해안 위 전망대 대표점. 해식동굴 보트 승선장과 달라요."},
 {"id":"mal-valletta-6","region":"mal-valletta","name":"엠디나","en":"Mdina","concepts":["관광"],"tags":["역사·문화"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
 {"id":"mal-valletta-7","region":"mal-valletta","name":"고조섬 빅토리아 시타델","en":"Cittadella, Gozo","concepts":["관광"],"tags":["역사·문화"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
 {"id":"mal-valletta-8","region":"mal-valletta","name":"마르사실로크 어촌 일요시장","en":"Marsaxlokk","concepts":["관광","미식"],"tags":["시장"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},

@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 58);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 60);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -432,4 +432,20 @@ test("December 22 review preserves canonical IDs and precise feature scopes", ()
   assert.equal(CHECKED_PLACE_COORDINATES["nep-pokhara-1"][5], "대표점");
   assert.equal(CHECKED_PLACE_COORDINATES["sri-kandy-x19"], undefined);
   assert.equal(CHECKED_PLACE_COORDINATES["sou-johannesburg-x19"], undefined);
+});
+
+test("December 23 Europe review keeps deduplicated visits and distinguishes the Blue Grotto viewpoint", () => {
+  for (const id of ["spa-mallorca-1","spa-mallorca-2","spa-mallorca-3","spa-mallorca-tc3","spa-mallorca-soller-town","pol-gdansk-tc1","pol-gdansk-tc3","pol-gdansk-shipyard-memorial","mal-valletta-tc4","mal-valletta-5"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.deepEqual([byId("ita-rome-1193")?.lat, byId("ita-rome-1193")?.lon], [41.89028, 12.49222]);
+  assert.deepEqual([byId("mal-valletta-2")?.lat, byId("mal-valletta-2")?.lon], [35.894983, 14.512019]);
+  assert.equal(CHECKED_PLACE_COORDINATES["cro-dubrovnik-1283"], undefined);
+  assert.equal(CHECKED_PLACE_COORDINATES["mal-valletta-5"][4], "https://www.openstreetmap.org/node/295084956");
+  assert.match(byId("mal-valletta-5")?.note ?? "", /전망대/);
+  assert.equal(byId("spa-mallorca-soller-town")?.grade, null);
 });
