@@ -1,6 +1,7 @@
 # 관리자 통계 전용 Worker (무료 플랜). 앱이 보내는 익명 이벤트를 Durable Object(SQLite)에 모은다.
 # 저장: 기기별 무작위 번호(앱이 만든 것)·단계·권역·날짜(KST)만. 이름·IP·위치 저장 안 함.
-# 비밀값: ADMIN_KEY (관리자 페이지 비밀번호) — wrangler secret put ADMIN_KEY
+# 비밀값: ADMIN_GOOGLE_EMAIL (관리자로 쓸 구글 계정 이메일) — npx wrangler secret put ADMIN_GOOGLE_EMAIL
+#   설정 후 앱에서 로그아웃 → 구글로 다시 로그인해야 관리자 화면이 열린다.
 name = "tripflip-stats"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

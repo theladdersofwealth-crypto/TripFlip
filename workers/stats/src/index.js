@@ -1,6 +1,6 @@
 // tripflip-stats: 사용 흐름 집계 + 간편 회원.
 //  POST /e      {v, s, r?, p?, g?}  ← 앱(sendBeacon, text/plain). v=기기 무작위 번호, s=단계, r=권역 id, p=화면 주소
-//  GET  /stats?days=30          ← 관리자 페이지 (Authorization: Bearer ADMIN_KEY)
+//  GET  /stats?days=30          ← 관리자 페이지 (Authorization: Bearer 운영자 구글 로그인 토큰)
 //  POST /logout {token}
 //  POST /me     {token}         → {nick}
 //  POST /plans  {token, put?, del?} → {plans}  로그인 회원의 '내 여행'(저장 계획) 합치기·내려받기
@@ -15,7 +15,18 @@ import { KEEP_DAYS, STEPS, kstDay, parseEvent, sha256, randomHex } from "./lib.j
 
 import { DAY, reportRange, initUsage, usageAllowed, eraseUsage, purgeUsage, noteUsage, usageReport } from "./usage.js";
 
-const ownerHash = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value) ? value : null;
+// 운영자 구글 계정: ADMIN_GOOGLE_EMAIL(이메일 그대로, 권장) 또는 ADMIN_GOOGLE_EMAIL_SHA256(소문자 이메일의 SHA-256) 시크릿.
+// 대소문자·앞뒤 공백 차이로 막히지 않도록 정리해서 비교한다.
+const ownerHash = (value) => {
+  const v = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return /^[a-f0-9]{64}$/.test(v) ? v : null;
+};
+async function ownerEmailHash(env) {
+  const direct = ownerHash(env.ADMIN_GOOGLE_EMAIL_SHA256);
+  if (direct) return direct;
+  const email = typeof env.ADMIN_GOOGLE_EMAIL === "string" ? env.ADMIN_GOOGLE_EMAIL.trim().toLowerCase() : "";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? sha256(email) : null;
+}
 const ADMIN_SESSION_MS = 7 * DAY;
 
 const CORS = {
@@ -75,11 +86,12 @@ export default {
     let adminUid = null;
     if (["/stats", "/users", "/user"].includes(url.pathname)) {
       const bearer = (req.headers.get("authorization") || "").match(/^Bearer ([^\s]+)$/i)?.[1] ?? "";
-      if (env.ADMIN_GOOGLE_EMAIL_SHA256) {
-        adminUid = ownerHash(env.ADMIN_GOOGLE_EMAIL_SHA256) ? await stub.adminSessionUid(bearer) : null;
-        if (!adminUid) return json({ ok: false, error: "unauthorized" }, 401);
+      // 401 사유: admin_not_configured(운영자 계정 시크릿 없음) / not_admin(운영자 구글 로그인 세션 아님)
+      if (await ownerEmailHash(env)) {
+        adminUid = await stub.adminSessionUid(bearer);
+        if (!adminUid) return json({ ok: false, error: "not_admin" }, 401);
       } else if (!env.ADMIN_KEY || !safeEqual(bearer, env.ADMIN_KEY)) {
-        return json({ ok: false, error: "unauthorized" }, 401);
+        return json({ ok: false, error: "admin_not_configured" }, 401);
       }
     }
     const days = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 365);
@@ -121,7 +133,8 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (tok TEXT PRIMARY KEY, uid TEXT NOT NULL, vid TEXT NOT NULL, created INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS admin_sessions (
       tok TEXT PRIMARY KEY, uid TEXT NOT NULL, google_subject TEXT NOT NULL, email_hash TEXT NOT NULL, expires_at INTEGER NOT NULL)`);
-    this.adminEmailHash = ownerHash(env.ADMIN_GOOGLE_EMAIL_SHA256);
+    this.adminEmailHash = null;
+    this.adminEmailHashReady = ownerEmailHash(env).then((h) => { this.adminEmailHash = h; });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS devices (vid TEXT PRIMARY KEY, uid TEXT NOT NULL, since INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, day TEXT NOT NULL, uid TEXT NOT NULL, vid TEXT NOT NULL, step TEXT NOT NULL, region TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '')`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS log_uid ON log (uid, ts)`);
@@ -202,6 +215,7 @@ export class Stats extends DurableObject {
     const tokenHash = token ? await sha256(token) : null;
     if (tokenHash !== expectedHash) return fail;
     const subject = await sha256(profile.provider + ":" + profile.subject);
+    await this.adminEmailHashReady;
     const emailHash = this.adminEmailHash && profile.provider === "google" && profile.emailVerified && profile.email
       ? await sha256(profile.email) : null;
     const freshToken = randomHex(24), freshHash = await sha256(freshToken);
@@ -239,6 +253,7 @@ export class Stats extends DurableObject {
   }
 
   async adminSessionUid(token) {
+    await this.adminEmailHashReady;
     if (!this.adminEmailHash || typeof token !== "string" || !/^[a-f0-9]{48}$/.test(token)) return null;
     const hash = await sha256(token);
     return this.sql.exec(`SELECT a.uid FROM admin_sessions a

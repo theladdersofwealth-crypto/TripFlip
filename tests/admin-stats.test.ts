@@ -53,7 +53,7 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
     for (const token of [undefined, user.token]) {
       const denied = await worker.fetch(statsRequest(token), env);
       assert.equal(denied.status, 401);
-      assert.deepEqual(await denied.json(), { ok: false, error: "unauthorized" });
+      assert.deepEqual(await denied.json(), { ok: false, error: "admin_not_configured" });
     }
 
     const event = await worker.fetch(new Request("https://worker.example.test/e", {
@@ -108,6 +108,20 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
     t.mock.timers.setTime(Date.now() + 8 * 86400000);
     assert.equal((await verifyAdmin("/stats", freshOwner.token)).status, 401);
     t.mock.timers.setTime(Date.parse("2026-11-27T12:00:00Z"));
+    // 사유 코드: 운영자 시크릿이 있으면 not_admin, 없으면 admin_not_configured
+    assert.equal((await (await verifyAdmin("/stats", user.token)).json()).error, "not_admin");
+    const bare = await worker.fetch(new Request("https://worker.example.test/stats", { headers: { authorization: `Bearer ${user.token}` } }), { ...env, ADMIN_KEY: undefined });
+    assert.equal(bare.status, 401);
+    assert.equal((await bare.json()).error, "admin_not_configured");
+    // 이메일 그대로(대소문자·공백 섞여도) 넣은 ADMIN_GOOGLE_EMAIL로도 같은 운영자로 인정
+    const plainConfig = { ADMIN_GOOGLE_EMAIL: "  Fixture-Owner@Example.TEST\n" };
+    const plainStats = new Stats({ storage }, plainConfig);
+    const plainEnv = { ...env, ...plainConfig, STATS: { idFromName: (s: string) => s, get: () => plainStats } };
+    const plainOwner = await plainStats.oauthAccount(google(ownerEmail, "owner-subject", true), "login", null, null, vid);
+    const plainReq = (token: string) => worker.fetch(new Request("https://worker.example.test/stats", { headers: { authorization: `Bearer ${token}` } }), plainEnv);
+    assert.equal((await plainReq(plainOwner.token!)).status, 200);
+    assert.equal((await plainReq(unverified.token!)).status, 401);
+    await plainStats.logout({ token: plainOwner.token });
     ownerStats.eraseUser(owner.uid);
     ownerStats.eraseUser(unverified.uid);
     await record.me({ token: user.token });
