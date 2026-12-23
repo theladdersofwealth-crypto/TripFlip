@@ -237,7 +237,9 @@ function regionSeasonJudge(regionId: string, q: RegionQuery): WeatherJudge {
   const mw = WORLD_WEATHER[key]?.[month];
   if (!mw) return "미확인";
   const year = Number(q.startDate.slice(0, 4)) || 2026;
-  return judgeWeather(mw, month, year).judge;
+  const w = judgeWeather(mw, month, year);
+  // 우기에 더위가 겹친 달도 한낮 실외 감점(혹서기 기준)은 그대로 쓴다.
+  return w.hot ? "혹서기" : w.judge;
 }
 
 /**

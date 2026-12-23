@@ -1,3 +1,4 @@
+import diningCoordinates from "../src/data/diningCoordinates.json";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DINING_CATALOG, DINING_PLACES } from "../src/data/dining";
@@ -48,7 +49,7 @@ test("시내 식당의 거리는 기존 섬 좌표 대신 출처 확인한 도�
   assert.ok(distance.km != null && distance.km < 3, "나트랑 시내 식당을 10km 이상 떨어졌다고 표시하지 않는다");
 });
 
-test("지도 확인 식당은 실제 권역에 연결되고 미확인 연락처와 자동 동선용 좌표는 가져오지 않는다", () => {
+test("지도 확인 식당은 실제 권역에 연결되고 미확인 연락처는 가져오지 않으며 좌표는 Overture 대조분만 쓴다", () => {
   const imported = ALL_PLACES.filter((place) => place.dining?.mapRecord?.status === "confirmed");
   assert.equal(imported.length, 1010 + sourceReview.filter(({ decision }) => decision === "confirmed").length);
   assert.equal(new Set(imported.map((place) => place.id)).size, imported.length);
@@ -65,8 +66,10 @@ test("지도 확인 식당은 실제 권역에 연결되고 미확인 연락처�
     assert.equal(mapUrl.searchParams.get("query"), [row.nameLocal, row.area].filter(Boolean).join(" "));
     if (row.id.startsWith("verified-dining-")) {
       assert.equal(place.grade, null);
-      assert.equal(place.lat, undefined);
-      assert.equal(place.lon, undefined);
+      // 구글 지도 확인 자료에서는 좌표를 가져오지 않는다. 좌표는 Overture Maps에서 이름이 맞은 곳만(docs/dining-coordinates.md).
+      const point = (diningCoordinates as unknown as Record<string, [number, number, string, string]>)[row.id];
+      assert.equal(place.lat, point?.[0]);
+      assert.equal(place.lon, point?.[1]);
       assert.ok(isMealPlace(place));
     }
   }

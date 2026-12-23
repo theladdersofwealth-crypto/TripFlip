@@ -1,6 +1,7 @@
 import catalog from "../../public/dining/catalog.json";
 import verifiedDining from "./verifiedDining.json";
 import pendingDining from "./pendingDining.json";
+import diningCoordinates from "./diningCoordinates.json";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
@@ -65,6 +66,9 @@ export function withMapDining(places: PlaceV1[]): PlaceV1[] {
         },
       },
     };
+    // 좌표가 없던 검증 식당: Overture Maps 장소 자료에서 이름·권역이 맞는 한 곳만 찾은 좌표(diningCoordinates.json).
+    const point = (diningCoordinates as unknown as Record<string, [number, number, string, string]>)[row.id];
+    if (point && updated.lat == null) Object.assign(updated, { lat: point[0], lon: point[1], travel: "거점에서 직선거리 기준" });
     if (index == null) merged.push(updated);
     else merged[index] = updated;
   }
