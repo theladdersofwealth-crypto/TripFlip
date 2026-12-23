@@ -1646,7 +1646,7 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "uni-losangeles-tc2": ["uni-losangeles","엔젤스 플라이트",34.051339,-118.250211,"Q1069719","대표점"],
   "mal-kotakinabalu-tc1": ["mal-kotakinabalu","사피섬·마누칸섬",5.96667,116.0,"Q1097024","대표점"],
   "mal-kotakinabalu-tc2": ["mal-kotakinabalu","마리마리 민속촌",5.973886,116.20366,"Q136653239","대표점"],
-  "gua-tumon-969": ["gua-tumon","사랑의 절벽 외 태평양전쟁 국립역사공원",13.3,144.667,"Q7968628","대표점"],
+  "gua-tumon-969": ["gua-tumon","태평양전쟁 국립역사공원",13.3,144.667,"Q7968628","대표점"],
   "cam-siemreap-tc2": ["cam-siemreap","앙코르 국립박물관",13.3666,103.86,"Q15961573","대표점"],
   "dom-puntacana-x2": ["dom-puntacana","카탈리나섬",18.36,-69.004722,"Q477915","대표점"],
   "kaz-almaty-x13": ["kaz-almaty","아르바트 거리(지벡 졸리)",43.261944,76.945833,"Q746678","대표점"],

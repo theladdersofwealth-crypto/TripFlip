@@ -5,6 +5,7 @@ import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
+import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS } from "@/data/dining";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
@@ -58,6 +59,41 @@ export function scheduleQuery(q: RegionQuery, order?: ScheduleOrder): RegionQuer
 
 const isDessert = (p: PlaceV1) => p.tags.includes("카페·디저트");
 export const isFood = (p: PlaceV1) => isDessert(p) || p.tags.includes("로컬푸드") || /레스토랑|식당|씨푸드|Restaurant|Seafood/i.test(p.name + p.en);
+/** 낮에만 여는 시장(야시장 제외). 저녁 식사 칸에는 넣지 않는다. */
+export const isDayMarket = (p: PlaceV1) => {
+  const text = `${p.name} ${p.en} ${p.dining?.cuisine ?? ""}`;
+  return /시장|Market|市場|市场/i.test(text) && !/야시장|Night|夜市/i.test(text);
+};
+/** 종일 놀이공원은 아이·10대가 있거나 액티비티를 고른 일행에게만 자동으로 넣는다. 직접 넣는 것은 막지 않는다. */
+export function themeParkFits(p: PlaceV1, q: RegionQuery) {
+  if (!p.tags.includes("테마파크") || !isAllDay(p)) return true;
+  const comps = companionsOf(q);
+  return comps.includes("영유아") || comps.includes("아이") || comps.includes("10대") || coreInterests(q).includes("액티비티");
+}
+const areaKey = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const GENERIC_AREA = new Set(["시장", "해변", "중심부", "센터", "시내", "구시가지", "올드타운", "거리", "일대", "주변", "인근", "역", "공항"]);
+/**
+ * 좌표가 없는 검증 식당: 등록된 동네(area)가 그날 일정 장소 이름에 들어 있으면 그 장소를 위치 기준으로 쓴다.
+ * 식당 좌표를 지어내지 않고, 같은 동네라는 근거만 쓴다.
+ */
+export function sameAreaAnchor(p: PlaceV1, day: Partial<BoardDay>): PlaceV1 | undefined {
+  const area = p.dining?.mapRecord?.status === "confirmed" ? p.dining.mapRecord.area : null;
+  if (!area || p.lat != null) return undefined;
+  const regionName = areaKey(WORLD_REGIONS.find((r) => r.id === p.region)?.name ?? "");
+  const tokens = [area, ...area.split(/[·,/\s]+/)].map(areaKey)
+    .filter((t, i, all) => t.length >= 2 && !GENERIC_AREA.has(t) && t !== regionName && all.indexOf(t) === i);
+  if (!tokens.length) return undefined;
+  for (const k of ["오전", "오후", "야간"] as const) {
+    const id = day.cells?.[k]?.v;
+    if (!id || SPECIAL_IDS.has(id)) continue;
+    const anchor = byId(id);
+    if (!anchor || anchor.dining) continue;
+    const name = areaKey(anchor.name);
+    if (tokens.some((t) => name.includes(t))) return anchor;
+  }
+  return undefined;
+}
+const SPECIAL_IDS = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL]);
 /**
  * 하루 전체 일정 판정. 좌표가 있으면 원본 거리 감점 대신 좌표 거리(권역 반경 밖 = 근교 코스)로 다시 판정한다.
  * 근교 코스 반경은 travelTime.REGION_CORE_RADIUS_KM(가정값)이다.
@@ -250,6 +286,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
   return places
     .filter((p) => !day.date || openOn(p, day.date))
     .filter((p) => !meal || slot === "저녁" || !isNight(p))
+    .filter((p) => slot !== "저녁" || !isDayMarket(p))
     .filter((p) => !SIGHT_ROUTES[p.id] || (day.weather === "맑음" &&
       SIGHT_ROUTES[p.id].every(id => { const part = byId(id); return !!part && openOn(part, day.date) && admissionFor(part, members) !== "blocked"; })))
     .filter((p) => meal || admissionFor(p, members) !== "blocked")
@@ -411,6 +448,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     const scored = evaluate(p, q, { condition: "보통", weather: "맑음" });
     if (scored.blockedBy) continue;
     if (used.has(p.id)) { count++; continue; }
+    if (!themeParkFits(p, q)) continue;
     if (!autoAssignable(p)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
@@ -507,7 +545,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const sensitive = staminaSensitive(q);
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
-      .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) &&
+      .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
         dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
@@ -517,17 +555,25 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const young = hasYoungChild(q);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di])
-      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !usedFood.has(x.p.id) && !used.has(x.p.id) &&
+      .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !GUIDE_NOT_MEAL_IDS.has(x.p.id) && !usedFood.has(x.p.id) && !used.has(x.p.id) &&
         !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits))
-      .filter((x) => x.distance?.km != null && x.distance.km <= 8)
+      .map((x) => ({ ...x, area: x.distance?.km == null ? sameAreaAnchor(x.p, days[di]) : undefined }))
+      .filter((x) => x.area || (x.distance?.km != null && x.distance.km <= 8))
+      .filter((x) => !x.area || !young || familyDiningPrice(x.p) !== "고")
+      // 만 5세 미만 동반: 미쉐린 스타 고급 레스토랑(공개 가이드 항목)은 자동으로 넣지 않는다.
+      .filter((x) => !young || !GUIDE_FINE_DINING_IDS.has(x.p.id))
       .map((x) => {
-        let adj = x.e.total;
+        // 같은 동네 식당은 1km 안쪽과 같은 동선 점수로 본다(좌표는 만들지 않음).
+        let adj = x.area ? 80 : x.e.total;
         if (x.p.dining?.mapRecord?.status === "confirmed") adj += 8 * diningWeight;
+        // 공개 가이드에만 있고 구글 지도 영업 확인이 없는 곳은 확인된 곳 뒤로.
+        else if (x.p.dining) adj -= 10;
         const cuisine = x.p.dining?.cuisine ?? x.p.tags[0] ?? "";
         if (usedCuisine.has(cuisine)) adj -= 8;
         const a = anchors[anchors.length - 1] as (PlaceV1 & { lat?: number; lon?: number }) | undefined;
         const b = x.p as PlaceV1 & { lat?: number; lon?: number };
-        if (a?.lat != null && b.lat != null && a.lon != null && b.lon != null) adj += km(a.lat, a.lon, b.lat, b.lon) <= 3 ? 15 : km(a.lat, a.lon, b.lat, b.lon) <= 8 ? 6 : 0;
+        if (x.area) adj += 15;
+        else if (a?.lat != null && b.lat != null && a.lon != null && b.lon != null) adj += km(a.lat, a.lon, b.lat, b.lon) <= 3 ? 15 : km(a.lat, a.lon, b.lat, b.lon) <= 8 ? 6 : 0;
         return { ...x, adj, cuisine };
       })
       .sort((a, b) => (young ? Number(familyDiningPrice(a.p) === "고") - Number(familyDiningPrice(b.p) === "고") : 0) || b.adj - a.adj)[0];

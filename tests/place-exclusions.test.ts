@@ -16,7 +16,7 @@ test("every exclusion points at a real record and closures cite a source", () =>
   for (const [id, ex] of Object.entries(PLACE_EXCLUSIONS)) {
     assert.ok(world.has(id), id);
     assert.ok(ex.basis.length > 0, id);
-    if (ex.kind !== "area") assert.match(ex.source, /^https:\/\//, id);
+    if (ex.kind === "closed" || ex.kind === "temporary") assert.match(ex.source, /^https:\/\//, id);
   }
 });
 
