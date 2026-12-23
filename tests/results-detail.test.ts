@@ -88,10 +88,10 @@ test("항공·숙소·날씨 추정 칸 하나당 10% 감점, 사유를 남긴�
   setLiveSummary(null);
   const q = { startDate: "2027-04-10", endDate: "2027-04-16", adults: 2, children: [], elders: false, pet: false, main: "관광", subs: [], perDay: 2, price: "상관없음", stay: "표준형" } as never;
   const rs = scoreRegions(q).filter((r) => r.status === "ranked");
-  const est = rs.find((r) => r.flags.some((f) => f.includes("추정값이라")));
+  const est = rs.find((r) => r.flags.some((f) => f.includes("실측 자료가 없어")));
   assert.ok(est, "추정 권역 사유 없음");
   const known = rs.find((r) => r.region.id === "OS");
-  assert.ok(known && !known.flags.some((f) => f.includes("추정값이라")));
+  assert.ok(known && !known.flags.some((f) => f.includes("실측 자료가 없어")));
 });
 
 test("장소 구글 지도 링크는 좌표가 있으면 좌표를, 없으면 주소나 도시명을 함께 전달한다", () => {

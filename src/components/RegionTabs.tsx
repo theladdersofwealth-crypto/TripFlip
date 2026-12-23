@@ -83,7 +83,7 @@ export function BookTab({
     <section className="book-card">
       <div className="between">
         <div className="row"><Icon name="bed" size={20} /><b>숙소</b><span className="badge badge-free">{tier}</span></div>
-        <span className="xs muted">{s.hotelNightUsd != null ? `1박 약 ${man(s.hotelNightUsd * currentKrwPerUsd().rate)}${estimated ? "(추정)" : ""}` : "실시간 확인"}</span>
+        <span className="xs muted">{s.hotelNightUsd != null ? `1박 약 ${man(s.hotelNightUsd * currentKrwPerUsd().rate)}${estimated ? "(참고가)" : ""}` : "실시간 확인"}</span>
       </div>
       {hotels.length > 0 && <div className="hotel-picks">
         {(all ? hotels : hotels.slice(0, 3)).map((h) => <button type="button" key={h.name} className="hotel-pick" onClick={() => setOpen(h)}><span><b>{hotelKo(h.name)}</b><small>{[h.rating != null ? `★${h.rating}` : "", h.reviews != null ? `후기 ${h.reviews.toLocaleString()}개` : "", pickPrice(h)].filter(Boolean).join(" · ")}</small></span><Icon name="next" size={16} /></button>)}
@@ -147,7 +147,7 @@ function PlaceRow({ p, food, regionSearchName, regionId }: { p: PlaceV1; food?: 
   const [open, setOpen] = useState(false);
   const attr = PLACE_ATTRS[p.id];
   const mapRecord = food ? p.dining?.mapRecord : undefined;
-  const sub = food ? [p.dining?.kind === "cafe" ? "☕ 카페" : "🍽 식당", p.dining?.cuisine, mapRecord ? mapRecord.area : p.dining?.address].filter(Boolean).join(" · ") : [p.tags.slice(0, 2).join("·"), p.travel].filter(Boolean).join(" · ");
+  const sub = food ? [p.dining?.kind === "cafe" ? "☕ 카페" : "🍽 식당", p.dining?.cuisine, mapRecord ? mapRecord.area : p.dining?.address].filter(Boolean).join(" · ") : [p.tags.slice(0, 2).join("·"), p.travel.replace("(추정)", "")].filter(Boolean).join(" · ");
   const ref = useThumbRef();
   const img = usePlaceImage(p, ref);
   return <div className="place-row" ref={ref}>
@@ -194,7 +194,7 @@ export function SightsTab({ r }: { r: RegionResult }) {
       <details className="day-options" style={{ marginTop: 10 }}>
         <summary>{r.weather.month}월 기후 · 최근 5년 평균</summary>
         <p className="small">평균 {r.weather.tmean}℃ · 총강수량 {r.weather.precipMm}mm · 적설 수분량 {r.weather.snowWaterMm}mm</p>
-        <p className="xs muted">2021~2025년 여행지 대표 좌표의 격자 추정값이에요. 여행일 예보가 아니에요. 적설 수분량은 땅에 쌓인 눈을 녹였을 때의 물 두께로, 눈 높이나 새로 내린 양과 달라요.</p>
+        <p className="xs muted">2021~2025년 여행지 대표 좌표의 격자 자료예요. 여행일 예보가 아니에요. 적설 수분량은 땅에 쌓인 눈을 녹였을 때의 물 두께로, 눈 높이나 새로 내린 양과 달라요.</p>
         <p className="xs muted">
           출처: <a href="https://doi.org/10.24381/cds.f17050d7">Copernicus C3S/ECMWF ERA5</a> · <a href="https://doi.org/10.5065/BH6N-5N20">NSF NCAR GDEX</a> · <a href="https://registry.opendata.aws/planette_era5_reanalysis/">Planette ERA5 Archive</a> · <a href="https://power.larc.nasa.gov/docs/referencing/">NASA POWER</a> (2026-11-27 조회, 트립플립 가공)
           {" · "}<a href="https://cds.climate.copernicus.eu/licences/licence-to-use-copernicus-products">Copernicus 이용 조건</a>
@@ -208,7 +208,7 @@ export function SightsTab({ r }: { r: RegionResult }) {
       </div>
       <div className="stack" style={{ gap: 8 }}>{list.slice(0, shown).map((p) => <PlaceRow key={p.id} p={p} regionSearchName={r.region.searchName} regionId={r.region.id} />)}</div>
       {list.length > shown && <button type="button" className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShown(shown + 15)}>더 보기 ({list.length - shown}곳)</button>}
-      <p className="xs faint" style={{ marginTop: 10 }}>사진은 위키미디어 공용(작가·라이선스는 상세 보기)이고, 없는 곳은 색 블록으로 보여요. 등급은 AI 추정이에요. 이동시간은 거점에서 직선거리로 잡은 구간이라 실제와 달라요.</p>
+      <p className="xs faint" style={{ marginTop: 10 }}>사진은 위키미디어 공용(작가·라이선스는 상세 보기)이고, 없는 곳은 색 블록으로 보여요. 등급은 AI 판정이라 참고용이에요. 이동시간은 거점에서 직선거리로 잡은 구간이라 실제와 달라요.</p>
     </>}
   </div>;
 }

@@ -269,7 +269,7 @@ export function flightEvidence(info: LiveFlightInfo | null, source: "live" | "st
   return { ...evidence("Travelpayouts " + (recent ? "집계" : "정적"), observedAt, level, info?.basis !== "date", recent), code: info?.code ?? null, period };
 }
 export function hotelEvidence(regionKey: string, recent: boolean, count: number, estimated = false, hotelKey?: string) {
-  if (estimated) return evidence("지역 숙박비 추정", null, "실측 표본 없음", true, false);
+  if (estimated) return evidence("지역 숙박비 참고가", null, "실측 표본 없음", true, false);
   if (!recent) return evidence("Xotelo 정적", count ? "2026-10-31" : null, count ? `1박 가격대 · ${count}곳` : "표본 없음", false, false);
   const id = PILOT_CODE[regionKey] ?? regionKey;
   const rows = (live?.hotels[id] ?? []).filter(([usd,,key]) => usd > 0 && (!hotelKey || key === hotelKey));
@@ -279,7 +279,7 @@ export function hotelEvidence(regionKey: string, recent: boolean, count: number,
   return evidence(rows.length > 1 ? "Xotelo 집계(숙소별 최신 관측일 중 가장 이른 날)" : "Xotelo 집계", date, `1박 평균 · ${rows.length}곳 · ${rows.reduce((n,row) => n + row[1], 0)}건`, false, true);
 }
 export function priceEvidenceText(p: PriceEvidence) {
-  return [p.source, p.level, p.observedAt ? "관측 " + p.observedAt : "관측일 미확인", p.level === "표본 없음" ? "가격 미확인" : p.estimated ? "추정" : "수집 참고가",
+  return [p.source, p.level, p.observedAt ? "관측 " + p.observedAt : "관측일 미확인", p.level === "표본 없음" ? "가격 미확인" : p.estimated ? "참고가" : "수집 참고가",
     p.taxIncluded == null ? "세금 포함 미확인" : p.taxIncluded ? "세금 포함" : "세금 별도",
     p.expired ? "기간 만료" : ""].filter(Boolean).join(" · ");
 }

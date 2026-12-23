@@ -412,7 +412,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
                         )}
                         {!isLast && nextP && (
                           <div className="tl-move-row">
-                            <span className="tl-move-pill">이동 약 {nextLeg!.minutes}분{nextLeg!.estimated ? " · 좌표 미확인 추정" : ""}</span>
+                            <span className="tl-move-pill">이동 약 {nextLeg!.minutes}분{nextLeg!.estimated ? " · 좌표 미확인" : ""}</span>
                           </div>
                         )}
                       </div>
@@ -534,14 +534,14 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
         {list.length === 0 && <div className="choice-empty"><b>{meal ? "이 종류의 후보가 아직 부족해요" : "조건에 맞는 후보가 없어요"}</b><p className="small muted">{meal ? "전체를 선택해 다른 식당을 보거나, 나중에 정할 수 있어요." : "검색어를 줄이거나 휴식 시간으로 남겨보세요."}</p></div>}
         {list.slice(0, shown).map(({ p, e, allDay, distance }) => {
           const selected = cur.v === p.id;
-          const location = meal ? distance?.km == null ? "위치 확인 필요" : `${distance.from} 기준 직선 약 ${distance.km < 1 ? Math.round(distance.km * 1000) + "m" : distance.km.toFixed(1) + "km"}` : `${hasCheckedPoint(p) ? `거점에서 이동 약 ${travelMin(p)}분` : "좌표 미확인 · 이동시간 추정"} · ${isNearbyCourse(p) ? "근교 코스 · 종일" : allDay ? "종일" : p.tags.slice(0, 2).join("·")}`;
+          const location = meal ? distance?.km == null ? "위치 확인 필요" : `${distance.from} 기준 직선 약 ${distance.km < 1 ? Math.round(distance.km * 1000) + "m" : distance.km.toFixed(1) + "km"}` : `${hasCheckedPoint(p) ? `거점에서 이동 약 ${travelMin(p)}분` : "좌표 미확인 · 이동시간 참고"} · ${isNearbyCourse(p) ? "근교 코스 · 종일" : allDay ? "종일" : p.tags.slice(0, 2).join("·")}`;
           return <ChoiceItem key={p.id} p={p} className={`choice-card ${selected ? "selected" : ""}`}>{(img) => <>
             <button type="button" className="choice-main" disabled={!!e.blockedBy} onClick={() => onPick(p.id, true)}><PlaceThumb p={p} img={img} size={60} /><span className="choice-copy"><b>{p.name}</b>{meal && p.dining?.mapRecord && <span><DiningStatusBadge place={p} /></span>}{p.wikiBoost && <span className="xs" style={{ color: "var(--teal, #0f8b8d)", fontWeight: 700 }}>🔥 위키 조회수 상위</span>}<span className="small muted">{meal ? p.dining?.cuisine ?? (slot === "디저트" ? "카페·디저트" : "식당") : [e.label, whyLine(p, q, d)].filter(Boolean).join(" · ")}</span><span className="xs muted">{location}</span></span><span className="choice-select">{selected ? "선택됨" : "선택"}</span></button>
             <details className="choice-detail"><summary>정보·출처</summary><div className="xs muted">
               {meal && e.parts.filter(part => /가격대|고가/.test(part)).map(part => <p key={part}>{part}</p>)}
               {meal && p.dining?.mapRecord ? <DiningMapDetails place={p} /> : <>
                 {p.dining?.address && <p>{p.dining.address}</p>}
-                <p>{meal ? "영업시간·가격·아기의자·키즈메뉴는 방문 전에 확인해 주세요." : e.parts.join(" · ") || "이동·체류시간과 적합도는 추정이에요."}</p>
+                <p>{meal ? "영업시간·가격·아기의자·키즈메뉴는 방문 전에 확인해 주세요." : e.parts.join(" · ") || "이동·체류시간과 적합도는 참고용이에요."}</p>
                 {p.dining?.sourceUrl ? <><p>가이드 등록 자료 · 조회 {p.dining.checkedAt}. 음식 종류는 설명에 따른 분류예요.</p><a href={p.dining.sourceUrl} target="_blank" rel="noopener noreferrer">{p.dining.source} 원문</a><span> · CC BY-SA 4.0</span></> : <p>기존 후보 자료 · 현장 정보 확인 필요</p>}
                 <ThumbCredit img={img} />
               </>}

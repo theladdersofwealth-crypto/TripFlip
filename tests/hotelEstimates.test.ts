@@ -26,7 +26,7 @@ test("추정 권역은 1박 값이 나오고, 미확인 감점은 그대로 받�
   assert.ok(stay.hotelNightUsd != null && stay.hotelNightUsd > 10 && stay.hotelNightUsd < 1500);
   const r = scoreRegions(q).find((x) => x.region.id === id);
   assert.equal(r?.status, "ranked");
-  assert.ok(r!.flags.some((f) => f.includes("숙소") && f.includes("추정값")));
+  assert.ok(r!.flags.some((f) => f.includes("숙소") && f.includes("실측 자료가 없어")));
 });
 
 test("추정가는 상식 범위(USD 20~600)", () => {

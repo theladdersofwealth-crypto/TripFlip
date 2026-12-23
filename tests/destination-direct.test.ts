@@ -134,7 +134,7 @@ test("총액에 넣을 항공 표본이 없는 권역은 항공 미확인 감점
   const noFlightTotal = ranked.filter((r) => r.stay.flightBasis !== "date" && r.stay.flightBasis !== "month");
   assert.ok(noFlightTotal.length > 0);
   for (const r of noFlightTotal) {
-    assert.ok(r.flags.some((f) => /항공.*자료가 없어 추정값/.test(f)), `${r.region.name}: 항공 미확인 감점 없음`);
+    assert.ok(r.flags.some((f) => /항공.*실측 자료가 없어/.test(f)), `${r.region.name}: 항공 미확인 감점 없음`);
     assert.equal(r.stay.partyTotalKrw, null);
     assert.ok(r.flags.some((f) => f.startsWith("예상 총경비 미확인")), `${r.region.name}: 총경비 미확인 표시 없음`);
   }
