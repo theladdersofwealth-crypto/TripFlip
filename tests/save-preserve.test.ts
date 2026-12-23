@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_PREFS, DEFAULT_QUERY, loadLegacyTrips, loadPlans, loadPrefs, loadQuery, parsePlanFile, resetStorageFallback, savePlan, savePrefs, saveQuery } from "../src/lib/flow";
+import { DEFAULT_PREFS, DEFAULT_QUERY, legacyTripToPlan, loadLegacyTrips, loadPlans, migrateLegacyTrips, loadPrefs, loadQuery, parsePlanFile, resetStorageFallback, savePlan, savePrefs, saveQuery } from "../src/lib/flow";
 import type { SavedPlan } from "../src/lib/flow";
 import { weatherMonth } from "../src/services/regionScore";
 
@@ -51,6 +51,23 @@ test("예전 형식(tripflip:v1) 계획도 원본 그대로 목록에 나온다"
   values.set("tripflip:v1", raw);
   assert.deepEqual(loadLegacyTrips().map((t) => t.title), ["다낭 가족여행"]);
   assert.equal(values.get("tripflip:v1"), raw);
+});
+
+test("첫 MVP 여행(tripflip:v1)은 지금 내 여행으로 옮기고, 옮길 수 없는 것(제주)은 그대로 둔다", () => {
+  const cond = (startDate: string, endDate: string) => ({ conditions: { startDate, endDate, party: { adults: 2, children: 2, childAges: [4, 1] }, intensity: "relaxed", budget: "value" } });
+  const danang = { id: "old-dn", title: "다낭 4박 5일", destination: "da-nang", createdAt: "2026-10-27T00:00:00Z", profile: cond("2027-03-01", "2027-03-05") };
+  const jeju = { id: "old-jj", title: "제주", destination: "jeju", createdAt: "2026-10-27T00:00:00Z", profile: cond("2027-04-01", "2027-04-03") };
+  values.set("tripflip:v1", JSON.stringify({ conditions: null, trips: [danang, jeju], destinationFavorites: [] }));
+  const p = legacyTripToPlan(danang)!;
+  assert.equal(p.regionId, "DN");
+  assert.equal(p.query.adults, 2);
+  assert.deepEqual(p.query.children.map((c) => c.band), ["유아", "영아"]);
+  assert.equal(p.query.perDay, 1);
+  assert.equal(migrateLegacyTrips(), 1);
+  assert.deepEqual(loadPlans().map((x) => x.id), ["old-dn"]);
+  assert.deepEqual(loadLegacyTrips().map((t) => t.id), ["old-jj"]);
+  assert.equal(migrateLegacyTrips(), 0); // 두 번 돌려도 중복 없음
+  assert.equal(loadPlans().length, 1);
 });
 
 test("날씨 월은 시간대와 관계없이 달력 날짜로 센다", () => {

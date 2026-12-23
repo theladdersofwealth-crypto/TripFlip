@@ -149,6 +149,7 @@ function writeFlow(key: string, v: unknown): boolean {
 /** 이전 버전에서 폰 localStorage에 남겼던 검색 조건·초안·임시 일정·비회원 기록을 즉시 삭제한다 */
 export function purgeLegacyPhoneStorage() {
   if (!hasSession()) return;
+  migrateLegacyTrips(); // 첫 MVP 여행은 지우기 전에 계정의 내 여행으로 옮긴다
   for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", "tripflip:transplant-plan-backup"]) {
     removeKey(k);
   }
@@ -589,6 +590,66 @@ export function useFlowQuery(planId?: string | null) {
     return () => window.removeEventListener(QUERY_EVENT, update);
   }, [planId]);
   return q;
+}
+
+/** 첫 MVP(/trip)에서 쓰던 여행지 id → 지금 권역 id. 제주는 지금 권역에 없어 옮기지 않는다. */
+const LEGACY_REGION: Record<string, string> = { "nha-trang": "NT", "da-nang": "DN", "phu-quoc": "PQ", cebu: "phi-cebucity", okinawa: "jap-naha", bangkok: "tha-bangkok" };
+const LEGACY_REGION_NAME: Record<string, string> = { NT: "나트랑", DN: "다낭", PQ: "푸꾸옥", "phi-cebucity": "세부", "jap-naha": "오키나와", "tha-bangkok": "방콕" };
+const LEGACY_PER_DAY: Record<string, RegionQuery["perDay"]> = { relaxed: 1, normal: 2, packed: 3 };
+const LEGACY_PRICE: Record<string, RegionQuery["price"]> = { value: "저렴", balanced: "보통", premium: "높음" };
+const childBandOfAge = (age: number) => (age < 3 ? "영아" : age < 6 ? "유아" : age < 13 ? "초등" : "중고등") as RegionQuery["children"][number]["band"];
+
+interface LegacyTripRecord {
+  id?: unknown; title?: unknown; createdAt?: unknown; updatedAt?: unknown; destination?: unknown;
+  dates?: { start?: unknown; end?: unknown };
+  profile?: { conditions?: { startDate?: unknown; endDate?: unknown; party?: { adults?: unknown; childAges?: unknown }; intensity?: unknown; budget?: unknown } };
+}
+
+/** 첫 MVP 형식 여행 하나를 지금 계획 형식으로 바꾼다. 권역·날짜를 알 수 없으면 null(원본은 그대로 둔다). */
+export function legacyTripToPlan(t: LegacyTripRecord): SavedPlan | null {
+  if (!t || typeof t.id !== "string") return null;
+  const regionId = typeof t.destination === "string" ? LEGACY_REGION[t.destination] : undefined;
+  if (!regionId) return null;
+  const c = t.profile?.conditions;
+  const startDate = typeof c?.startDate === "string" ? c.startDate : typeof t.dates?.start === "string" ? t.dates.start : "";
+  const endDate = typeof c?.endDate === "string" ? c.endDate : typeof t.dates?.end === "string" ? t.dates.end : "";
+  const ages = Array.isArray(c?.party?.childAges) ? c.party.childAges.filter((a): a is number => typeof a === "number" && a >= 0) : [];
+  const grown = ages.filter((a) => a >= 18).length;
+  const adults = Math.max(1, (typeof c?.party?.adults === "number" ? c.party.adults : 2) + grown);
+  const query: RegionQuery = {
+    ...DEFAULT_QUERY, startDate, endDate, adults,
+    children: ages.filter((a) => a < 18).map((a) => ({ band: childBandOfAge(a), height: null, actualAge: a })),
+    perDay: LEGACY_PER_DAY[String(c?.intensity)] ?? DEFAULT_QUERY.perDay,
+    price: LEGACY_PRICE[String(c?.budget)] ?? DEFAULT_QUERY.price,
+  };
+  if (travelDateError(query)) return null;
+  const createdAt = typeof t.createdAt === "string" ? t.createdAt : new Date().toISOString();
+  return {
+    id: t.id, regionId, regionName: LEGACY_REGION_NAME[regionId], query: normalizeParty(query), display: 1,
+    booked: { flight: false, hotel: false }, createdAt, updatedAt: typeof t.updatedAt === "string" ? t.updatedAt : createdAt, schemaVersion: 2,
+  };
+}
+
+/** 첫 MVP 저장소(tripflip:v1)의 여행을 지금 '내 여행'으로 옮긴다. 옮긴 것만 원본에서 빼고, 못 옮긴 것은 그대로 둔다. 옮긴 개수를 돌려준다. */
+export function migrateLegacyTrips(): number {
+  const s = read<{ trips?: unknown } | null>("tripflip:v1", null);
+  const trips = Array.isArray(s?.trips) ? (s.trips as LegacyTripRecord[]) : [];
+  if (!trips.length) return 0;
+  const acct = currentAccount();
+  if (acct && !acct.uid) return 0; // 계정 확인 중이면 다음에
+  const have = new Set(loadPlans().map((p) => p.id));
+  const left: LegacyTripRecord[] = [];
+  let moved = 0;
+  for (const t of trips) {
+    const plan = legacyTripToPlan(t);
+    if (plan && (have.has(plan.id) || savePlan(plan))) moved++;
+    else left.push(t);
+  }
+  if (moved) {
+    if (left.length) write("tripflip:v1", { ...s, trips: left });
+    else removeKey("tripflip:v1");
+  }
+  return moved;
 }
 
 /** 예전 화면(/trips)에서 만든 계획. 변환·삭제하지 않고 목록에만 함께 보여준다. */
