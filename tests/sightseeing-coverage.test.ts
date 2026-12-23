@@ -122,10 +122,11 @@ test("6일·볼거리 3곳이면 테마 일치 1곳으로도 통과하고, 확�
   PLACE_FIT[place.id] = Array(9).fill(0);
   t.after(() => { delete PLACE_FIT[place.id]; });
   const estimated = result();
-  assert.equal(estimated.sightseeing.eligible, 3);
-  assert.equal(estimated.status, "ranked");
-  assert.equal(estimated.admissionNeedsCheck, true);
-  assert.ok(estimated.score < original.score);
+  // 구성원 8유형 판정이 모두 0점(불가)이면 후보에서 뺀다(12/23 형님 결정).
+  assert.equal(estimated.sightseeing.eligible, 2);
+  assert.ok(estimated.excluded.some(({ place: p, reason }) => p.id === place.id && reason.includes("동행 불가")));
+  assert.equal(estimated.status, "볼거리 부족");
+  delete PLACE_FIT[place.id];
 
   // 한 곳만 관광 테마에 맞는다. 다른 두 곳은 쇼핑 장소이고, 그중 하나는 등급도 없다.
   const nonMatching = ALL_PLACES[indices[1]];

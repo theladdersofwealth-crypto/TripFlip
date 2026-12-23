@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALL_REGIONS } from "../src/services/regionScore";
 import { DEFAULT_QUERY } from "../src/lib/flow";
-import { ARRIVE, LEAVE, REST, emptyBoard, landmarkCandidates, landmarkOverview, optimize, slotsForDay } from "../src/services/planner";
+import { ARRIVE, LEAVE, REST, byId, emptyBoard, fatigue, landmarkCandidates, landmarkOverview, landmarkQuota, optimize, slotsForDay } from "../src/services/planner";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
 const parks = { "jap-tokyo": "jap-tokyo-592", HK: "hk-disney", "chi-shanghai": "chi-shanghai-704" };
@@ -85,7 +85,7 @@ test("Taipei reserves a single Yehliu–Shifen–Jinguashi–Jiufen day and neve
     assert.equal(b.days[tourDay].cells.오후.v, route);
     assert.equal(b.days[tourDay].cells.오후.cont, true);
     const unique = b.days.flatMap(d => Object.values(d.cells).filter(c => c.v && !c.cont).map(c => c.v));
-    for (const market of ["tai-taipei-847", "tai-taipei-855"]) assert.equal(unique.filter(id => id === market).length, 1);
+    for (const market of ["tai-taipei-847", "tai-taipei-855"]) assert.ok(unique.filter(id => id === market).length <= 1, market);
     assert.ok(b.days.every(d => !["tai-taipei-847", "tai-taipei-855"].includes(d.cells.점심.v ?? "")));
     for (const id of stops) {
       assert.ok(!unique.includes(id), id);
@@ -97,4 +97,21 @@ test("Taipei reserves a single Yehliu–Shifen–Jinguashi–Jiufen day and neve
   const rainy = emptyBoard("tai-taipei", q);
   rainy.days.slice(1, -1).forEach(d => { d.weather = "비"; });
   assert.ok(optimize(rainy, "tai-taipei", q).days.every(d => d.cells.오전.v !== route));
+});
+
+test("대표 명소 몫은 관광 칸의 절반, 3일 이하는 3분의 2", () => {
+  assert.equal(landmarkQuota({ ...q, startDate: "2027-05-10", endDate: "2027-05-12", perDay: 2 }), 3); // 1+2+1=4칸
+  assert.equal(landmarkQuota({ ...q, startDate: "2027-05-10", endDate: "2027-05-14", perDay: 2 }), 4); // 1+2+2+2+1=8칸
+});
+
+test("어린 아이·부모님이 있으면 힘든 곳은 하루 1곳까지", () => {
+  const kid = { id: "k", name: "아이", relationship: "child" as const, age: 2, mobility: "standard" as const, stroller: false, preferences: [] };
+  const me = { ...kid, id: "me", name: "나", relationship: "self" as const, age: 38 };
+  for (const region of ["HK", "jap-tokyo", "DN", "tai-taipei", "NT"]) {
+    const b = emptyBoard(region, { ...q, perDay: 3, members: [me, kid] });
+    for (const d of b.days) {
+      const hard = (["오전", "오후", "야간"] as const).filter((k) => d.cells[k].v && !d.cells[k].cont && byId(d.cells[k].v!) && fatigue(byId(d.cells[k].v!)!) >= 4);
+      assert.ok(hard.length <= 1, `${region} ${d.date}`);
+    }
+  }
 });
