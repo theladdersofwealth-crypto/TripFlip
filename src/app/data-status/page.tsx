@@ -9,10 +9,10 @@ export default function DataStatusPage() {
   return <main className="container page" style={{ maxWidth: 680 }}>
     <Link href="/" className="back-btn">← 여행 조건으로</Link>
     <h1 style={{ fontSize: 24, fontWeight: 900 }}>데이터 출처와 확인 상태</h1>
-    <p className="small muted">추천에 사용하는 기존 자료에는 AI 추정값과 재확인이 필요한 정보가 포함돼 있어요. 아래는 별도로 출처와 이용 조건을 검토한 공개 자료예요.</p>
+    <p className="small muted">추천에 사용하는 기존 자료에는 AI 판정값과 재확인이 필요한 정보가 포함돼 있어요. 아래는 별도로 출처와 이용 조건을 검토한 공개 자료예요.</p>
     <div className="card-soft stack" style={{ marginTop: 16 }}>
       <b>출처 검토 자료 · 권역 {regions.length}곳, 장소 {places.length}곳</b>
-      <p className="small muted">이름·좌표를 확인한 사실과 취향·등급 추정은 구분해요. 이름이 확인됐어도 영업 여부·입장 제한·가격까지 확인됐다는 뜻은 아니에요.</p>
+      <p className="small muted">이름·좌표를 확인한 사실과 취향·등급 판정은 구분해요. 이름이 확인됐어도 영업 여부·입장 제한·가격까지 확인됐다는 뜻은 아니에요.</p>
       <p className="xs muted">데이터 버전 {manifest.dataVersion}</p>
     </div>
     <section className="card stack" style={{ marginTop: 16 }}>

@@ -9,7 +9,7 @@ export { isPendingDining, pendingDiningLast } from "./placeRules";
 export const DINING_PLACES: PlaceV1[] = catalog.places.map((row) => ({
   id: row.id, region: row.region, name: row.name, en: row.name,
   concepts: ["미식"], tags: row.kind === "cafe" ? ["카페·디저트"] : ["로컬푸드"],
-  travel: row.lat == null ? "위치 확인 필요" : "이동시간 추정", penalty: 0, grade: null,
+  travel: row.lat == null ? "위치 확인 필요" : "거점에서 직선거리 기준", penalty: 0, grade: null,
   ...(row.lat == null || row.lon == null ? {} : { lat: row.lat, lon: row.lon }),
   dining: { kind: row.kind as "restaurant" | "cafe", styles: row.styles, cuisine: row.cuisine, address: row.address,
     source: row.source, sourceUrl: row.sourceUrl, checkedAt: row.checkedAt, license: row.license, website: row.website },

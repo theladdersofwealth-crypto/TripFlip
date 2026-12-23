@@ -151,7 +151,7 @@ function BookInner() {
     <p className="small muted" style={{ marginTop: 12 }}>현재 조건 일행 전체 예상 경비: {estimate.partyTotalKrw == null ? "미확인" : `약 ${Math.round(estimate.partyTotalKrw / 10000).toLocaleString()}만원`}</p>
     {estimate.totalKrw == null && estimate.partialPerTravelerKrw != null && <p className="small muted">1인 숙소·식비 소계 약 {Math.round(estimate.partialPerTravelerKrw / 10000).toLocaleString()}만원 · 항공 미포함</p>}
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
-    {estimate.budgetStatus === "over" && <p role="status" className="small" style={{ color: "var(--danger)" }}>현재 선택은 입력한 전체 예산을 넘는 것으로 추정돼요.</p>}
+    {estimate.budgetStatus === "over" && <p role="status" className="small" style={{ color: "var(--danger)" }}>현재 선택은 입력한 전체 예산을 넘을 것으로 보여요.</p>}
     {budgetCheckNote(estimate) && <p role="status" className="small muted">{budgetCheckNote(estimate)}</p>}
     {error && <p role="alert" className="small" style={{ color: "var(--danger)" }}>{error}</p>}
     {failedPlan && <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => downloadPlan(failedPlan)}>계획 파일 내려받기 (JSON)</button>}

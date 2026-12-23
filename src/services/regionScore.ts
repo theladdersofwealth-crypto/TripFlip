@@ -486,7 +486,7 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
     }
     if (base.stay.budgetChecks.includes("flight-lower-bound")) base.flags.push("예산 확인 필요: 항공이 출발월 최저 참고가(하한)라 날짜별 요금으로 예산 초과를 확정하지 않았어요");
     if (base.stay.infantExcludedCount > 0) base.flags.push(`만 2세 미만 영아 ${base.stay.infantExcludedCount}명의 유아 항공 운임·이유식은 항공사·현지 기준에 따라 별도 확인이 필요해요`);
-    base.flags.push("경비는 항공·숙박·식비 추정 합계이며 현지 교통·입장료·보험은 별도예요");
+    base.flags.push("경비는 항공·숙박·식비 예상 합계이며 현지 교통·입장료·보험은 별도예요");
     // 비행 부담: 여행 기간 중 왕복 비행에 쓰는 시간 비율만큼 낮춘다 (형님 11/24, 짧은 일정에 장거리 1위 방지)
     const transit = flightHours != null ? Math.min(0.5, (flightHours * 2) / (tripDays(q.startDate, q.endDate) * 24)) : 0;
     if (transit >= 0.1) base.flags.push(`왕복 비행 약 ${Math.round(flightHours! * 2)}시간이 일정의 ${Math.round(transit * 100)}%라 적합도를 낮췄어요`);
@@ -505,7 +505,7 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
     if (unknown.length) {
       const penaltyPct = (flightMissing ? 10 : 0) + (hotelMissing ? 10 : hotelEstOnly ? 2 : 0) + (weather.judge === "미확인" ? 10 : 0);
       score *= Math.max(0.7, 1 - penaltyPct / 100);
-      base.flags.push(`${unknown.join("·")} 자료가 없어 추정값이라 적합도를 ${penaltyPct}% 낮췄어요`);
+      base.flags.push(`${unknown.join("·")} 실측 자료가 없어 적합도를 ${penaltyPct}% 낮췄어요`);
     }
     const reasons = buildReasons(q, region, top, scored, weather, N, flightHours, diningKnown);
     if (visitCoverage < 1 && top.length) reasons.push(`계획한 방문 ${N}회 중 선택한 취향에 맞춰 추천할 수 있는 장소는 ${top.length}곳이에요`);
@@ -552,8 +552,8 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
     if ((r.status !== "ranked" && r.status !== "예산 확인 필요") || maxH == null || r.flightHours == null || r.flightHours <= maxH) continue;
     r.overFlight = true;
     r.reasons.unshift(explicit
-      ? `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(추정) · 선택 지역 안에서는 점수순으로 비교해요`
-      : `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(추정)으로 희망 ${maxH}시간을 넘어 순위를 뒤로 내렸어요`);
+      ? `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(거리 기준) · 선택 지역 안에서는 점수순으로 비교해요`
+      : `희망 비행시간 초과: 편도 약 ${r.flightHours}시간(거리 기준)으로 희망 ${maxH}시간을 넘어 순위를 뒤로 내렸어요`);
   }
 
   // 명시 지역 안에서는 점수순. 비행시간 '상관없음'일 때 동점이면 먼 거리를 우선한다.
@@ -596,7 +596,7 @@ function buildReasons(q: RegionQuery, region: RegionV1, top: ScoredPlace[], scor
     const feel = w.adj > 0 ? "다니기 좋아요" : w.adj < 0 ? `${w.judge}라 감점했어요` : w.judge === "미확인" ? "기후 유형은 미확인이에요" : "무난해요";
     out.push(`${w.month}월 평균 최고 ${Math.round(w.tmax)}℃ · 강수일 약 ${Math.round(w.rainDays)}일 · ${feel}`);
   } else if (w.adj !== 0) out.push(`${w.month}월 ${w.judge}`);
-  if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리로 추정)`);
+  if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리 기준)`);
   if (top.length < N) out.push(`일정 ${N}칸에 비해 등록된 곳이 ${top.length}곳뿐이에요`);
   const far = top.filter((t) => effectivePenalty(t.place) > 0);
   if (far.length) out.push(`${far.map((t) => t.place.name).join("·")}은 거점에서 멀어 감점`);

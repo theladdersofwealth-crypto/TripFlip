@@ -154,7 +154,7 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
   let visitCount = 0;
   let previous: Stop = "base";
   const legNote = (leg: { minutes: number; km: number | null; estimated: boolean }) =>
-    leg.estimated ? `약 ${leg.minutes}분 (좌표 미확인 · 추정)` : `약 ${leg.minutes}분 (직선 약 ${leg.km! < 1 ? "1km 미만" : `${Math.round(leg.km!)}km`} 기준 예상)`;
+    leg.estimated ? `약 ${leg.minutes}분 (좌표 미확인 · 참고)` : `약 ${leg.minutes}분 (직선 약 ${leg.km! < 1 ? "1km 미만" : `${Math.round(leg.km!)}km`} 기준 예상)`;
   const isFood = (p: PlaceV1) => p.tags.includes("로컬푸드") || p.tags.includes("카페·디저트") || /레스토랑|식당|씨푸드|Restaurant|Seafood/i.test(p.name + p.en);
   const food = day.slots.filter((s) => isFood(s.place)).map((s) => s.place);
   const meal = (title: "점심" | "저녁", near = "동선 주변 식당 · 영업·메뉴 확인 필요") => {

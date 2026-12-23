@@ -188,7 +188,7 @@ function HomeInner() {
       <ol className="home-how">{HOW.map((h)=><li key={h.t}><span className="home-how-icon"><Icon name={h.icon} size={18}/></span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>
     </section>
     <section className="home-sec" aria-labelledby="home-dest">
-      <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">누르면 일정과 실시간 숙소 가격을 바로 확인해요 · 비행은 편도 추정</span></div>
+      <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">누르면 일정과 실시간 숙소 가격을 바로 확인해요 · 비행은 편도 기준</span></div>
       <div className="home-dest">{homeRegions.map(r=>{
         const h=estimateFlightHours(r.id);
         const photo=HERO_PHOTOS[r.id];

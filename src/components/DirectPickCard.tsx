@@ -20,7 +20,7 @@ export function DirectPickCard({ r, rank, budget, maxFlightHours, travelers, sel
       <div>
         <span className="rank-pill">직접 고른 여행지{rank ? ` · 추천 ${rank}위` : ""}</span>
         <h3 style={{ fontSize: 20, fontWeight: 900, margin: "6px 0 0" }}>{r.region.name}</h3>
-        <p className="small muted">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간(거리 추정)` : ""}</p>
+        <p className="small muted">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간(거리 기준)` : ""}</p>
       </div>
       {r.status !== "데이터 부족" && r.status !== "조건 충족 장소 없음" && Number.isFinite(r.display) && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 적합</span>}
     </div>

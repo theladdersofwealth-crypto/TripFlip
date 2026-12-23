@@ -16,7 +16,7 @@ export function directPickWarnings(r: RegionResult, budget: number | null | unde
   const out: string[] = [];
   const status = STATUS_NOTE[r.status];
   if (status) out.push(status);
-  if (r.flightHours != null && maxFlightHours != null && r.flightHours > maxFlightHours) out.push(`희망 비행시간 초과 · 편도 약 ${r.flightHours}시간(거리 추정)`);
+  if (r.flightHours != null && maxFlightHours != null && r.flightHours > maxFlightHours) out.push(`희망 비행시간 초과 · 편도 약 ${r.flightHours}시간(거리 기준)`);
   const check = budgetCheckNote(r.stay);
   if (check) out.push(check);
   else if (budget != null && r.stay.budgetStatus === "over" && r.status !== "예산 밖") out.push("예상 경비가 희망 예산을 넘어요");
