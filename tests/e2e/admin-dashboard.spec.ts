@@ -50,7 +50,7 @@ test("운영자 소셜 세션으로만 관리자 조회가 열리고 계정 전�
   await expect(page.getByRole("heading", { name: "관리자 로그인" })).toBeVisible();
   await expect(page.getByRole("link", { name: "운영자 구글 계정으로 로그인" })).toBeVisible();
   await setAccount("ordinary-member");
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("권한이 없거나");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("관리자 권한");
   await setAccount("fixture-admin");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("연결하지 못했어요");
   health = 200;
@@ -92,7 +92,7 @@ test("운영자 소셜 세션으로만 관리자 조회가 열리고 계정 전�
   await pendingStats;
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(page.getByRole("heading", { name: "트립플립 운영 현황" })).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("권한이 없거나");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("관리자 권한");
   memberStatus = 200;
   await page.reload();
   await expect(page.getByRole("heading", { name: "트립플립 운영 현황" })).toBeVisible();

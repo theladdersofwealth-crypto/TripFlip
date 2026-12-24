@@ -11,8 +11,10 @@ test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준
   await page.goto("/r/jap-tokyo");
   await page.getByRole("dialog").getByRole("button", { name: "안내 닫기" }).click();
   const header = page.getByRole("region", { name: "대표 명소", exact: true });
-  await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("도쿄 디즈니랜드")).toBeVisible();
+  // 12/23 결정: 아이·10대 없이 액티비티를 안 고른 어른 일행에는 종일 놀이공원을 자동 배치하지 않는다(미포함 목록에 보임).
+  await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("도쿄 타워")).toBeVisible();
   const remaining = header.getByRole("list", { name: "이번 일정에 미포함" });
+  await expect(remaining.getByText("도쿄 디즈니랜드")).toBeVisible();
   await expect(remaining.getByText("도쿄 디즈니씨")).toBeVisible();
   await expect(remaining.getByText("도쿄 스카이트리")).toBeVisible();
   await expect(header.getByText("시부야 스크램블 교차로")).toBeVisible();
