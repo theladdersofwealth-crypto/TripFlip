@@ -2392,6 +2392,13 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "OS-tc2": ["OS","가쓰오지",34.8656228,135.4922571,"https://www.openstreetmap.org/way/641161666","대표점","v11"],
   "OS-tc3": ["OS","팀랩 보태니컬 가든 오사카",34.612347,135.5239592,"https://www.openstreetmap.org/way/552291472","대표점","v25"],
   "OS-tc4": ["OS","산넨자카·니넨자카",34.9975294,135.7810621,"https://www.openstreetmap.org/way/526198271","대표점","v7"],
+  // 2026-12-24: North America review. Building/venue or visitor-side representative points, not entry guarantees.
+  "uni-chicago-3": ["uni-chicago","스카이데크(윌리스 타워)",41.878738,-87.635961,"https://www.openstreetmap.org/way/380868216","장소","v41"],
+  "uni-chicago-12": ["uni-chicago","360 시카고",41.898881,-87.623096,"https://www.openstreetmap.org/way/31064573","장소","v28"],
+  "uni-chicago-starbucks-reserve-roastery": ["uni-chicago","시카고 스타벅스 리저브 로스터리",41.893921,-87.624641,"https://www.openstreetmap.org/way/210680163","장소","v14"],
+  "can-jasper-2": ["can-jasper","멀린 호수·스피릿 아일랜드",52.7289537,-117.6400385,"https://www.openstreetmap.org/node/4336196151","장소","v6"],
+  "can-jasper-columbia-icefield-skywalk": ["can-jasper","컬럼비아 아이스필드 스카이워크",52.2587212,-117.2770115,"https://www.openstreetmap.org/node/8733102117","장소","v3"],
+  "can-whistler-tc1": ["can-whistler","로스트 레이크",50.1269724,-122.9352716,"https://www.openstreetmap.org/relation/2312611","대표점","v2"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
@@ -2475,4 +2482,6 @@ export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
   {"id":"arm-yerevan-tsitsernakaberd","region":"arm-yerevan","name":"치체르나카베르드","en":"Tsitsernakaberd","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"추모 단지 대표점. 박물관 입구는 아니에요."},
   {"id":"spa-mallorca-soller-town","region":"spa-mallorca","name":"소예르 마을","en":"Sóller town","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"소예르 마을 대표점. 소예르 항구나 빈티지 기차 탑승역과 달라요."},
   {"id":"pol-gdansk-shipyard-memorial","region":"pol-gdansk","name":"1970년 조선소 노동자 추모비","en":"Monument to the Fallen Shipyard Workers of 1970","concepts":["관광"],"tags":["역사·문화"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"유럽 연대 센터 인근의 야외 추모비. 박물관 입구가 아니에요."},
+  {"id":"uni-chicago-starbucks-reserve-roastery","region":"uni-chicago","name":"시카고 스타벅스 리저브 로스터리","en":"Starbucks Reserve Roastery Chicago","concepts":["관광","미식"],"tags":["체험","카페·디저트"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"646 N Michigan Avenue 로스터리 건물 대표점. 개별 매장 층 입구가 아니에요."},
+  {"id":"can-jasper-columbia-icefield-skywalk","region":"can-jasper","name":"컬럼비아 아이스필드 스카이워크","en":"Columbia Icefield Skywalk","concepts":["관광"],"tags":["전망대","자연경관"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"선왑타 계곡 전망 시설 위치. 글래시어 디스커버리 센터에서 셔틀을 타는 코스이며 차량 진입점이 아니에요."},
 ];

@@ -4996,7 +4996,7 @@ const WORLD_PLACES_RAW = [
 {"id":"can-victoria-10","region":"can-victoria","name":"차이나타운(팬탄 앨리)","en":"Fan Tan Alley","concepts":["관광"],"tags":["명소"],"travel":"2시간 이하(추정)","penalty":0,"grade":"C"},
 {"id":"can-victoria-11","region":"can-victoria","name":"레드 피시 블루 피시","en":"Red Fish Blue Fish","concepts":["미식"],"tags":["로컬푸드"],"travel":"2시간 이하(추정)","penalty":0,"grade":"B"},
 {"id":"can-jasper-1","region":"can-jasper","name":"재스퍼 국립공원","en":"Jasper National Park","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"S"},
-{"id":"can-jasper-2","region":"can-jasper","name":"멀린 호수·스피릿 아일랜드","en":"Maligne Lake & Spirit Island","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"S"},
+{"id":"can-jasper-2","region":"can-jasper","name":"멀린 호수·스피릿 아일랜드","en":"Maligne Lake & Spirit Island","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"S","note":"호수 북쪽 크루즈 시설 대표점. 스피릿 아일랜드는 배로 이동해요."},
 {"id":"can-jasper-3","region":"can-jasper","name":"멀린 캐니언","en":"Maligne Canyon","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"A"},
 {"id":"can-jasper-4","region":"can-jasper","name":"아이스필드 파크웨이","en":"Icefields Parkway","concepts":["관광"],"tags":["자연경관"],"travel":"2시간 이하(추정)","penalty":0,"grade":"S"},
 {"id":"can-jasper-5","region":"can-jasper","name":"컬럼비아 아이스필드","en":"Columbia Icefield","concepts":["액티비티"],"tags":["자연경관"],"travel":"2~3시간(추정)","penalty":0.5,"grade":"A"},
