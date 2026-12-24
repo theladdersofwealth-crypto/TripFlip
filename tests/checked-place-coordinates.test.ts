@@ -73,7 +73,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 60);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 62);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -448,4 +448,21 @@ test("December 23 Europe review keeps deduplicated visits and distinguishes the 
   assert.equal(CHECKED_PLACE_COORDINATES["mal-valletta-5"][4], "https://www.openstreetmap.org/node/295084956");
   assert.match(byId("mal-valletta-5")?.note ?? "", /전망대/);
   assert.equal(byId("spa-mallorca-soller-town")?.grade, null);
+});
+
+test("December 24 North America review preserves canonical IDs and visitor-side pin scopes", () => {
+  for (const id of ["uni-chicago-3","uni-chicago-12","uni-chicago-starbucks-reserve-roastery","can-jasper-2","can-jasper-columbia-icefield-skywalk","can-whistler-tc1"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.equal(CHECKED_PLACE_COORDINATES["can-jasper-2"][4], "https://www.openstreetmap.org/node/4336196151");
+  assert.equal(CHECKED_PLACE_COORDINATES["can-whistler-tc1"][4], "https://www.openstreetmap.org/relation/2312611");
+  assert.match(byId("can-jasper-2")?.note ?? "", /배로 이동/);
+  assert.match(byId("can-jasper-columbia-icefield-skywalk")?.note ?? "", /셔틀/);
+  assert.equal(byId("uni-chicago-starbucks-reserve-roastery")?.grade, null);
+  assert.deepEqual([byId("uni-losangeles-x7")?.lat, byId("uni-losangeles-x7")?.lon], [34.071775,-118.36084]);
+  assert.deepEqual([byId("can-whistler-1")?.lat, byId("can-whistler-1")?.lon], [50.0694,-122.946]);
 });
