@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
 import { ALL_PLACES } from "../src/services/regionScore";
-import { byId, emptyBoard, isDayMarket, isSpecial } from "../src/services/planner";
+import { byId, cellLabel, emptyBoard, isDayMarket, isSpecial, PARK_MEAL } from "../src/services/planner";
 import { GUIDE_FINE_DINING_IDS } from "../src/data/dining";
 
 // 12/23 내용 점검: 인기 권역 실제 일정에서 나온 어색한 배치가 다시 생기지 않게 한다.
@@ -50,4 +50,15 @@ test("우기와 더위가 겹친 달은 우기로 보여 준다(7월 방콕)", a
   assert.equal(july.judge, "스콜성 우기");
   assert.equal(july.hot, true);
   assert.equal(judgeWeather(WORLD_WEATHER["tha-bangkok"][4], 4, 2027).judge, "혹서기");
+});
+
+test("디즈니 종일 날 식사 칸은 '파크 안에서 식사'로 보여 준다(도쿄 아이 동반)", () => {
+  const q = normalizeParty({ ...kids, endDate: "2027-03-15", main: "휴양", subs: ["관광"], interests: ["휴양", "관광"] });
+  const day = emptyBoard("jap-tokyo", q).days.find((d) => /디즈니/.test(byId(d.cells["오전"].v ?? "")?.name ?? ""));
+  assert.ok(day, "디즈니 날 없음");
+  for (const k of ["점심", "저녁"] as const) {
+    const v: string | null = day.cells[k].v;
+    assert.ok(v === PARK_MEAL || (v && !isSpecial(v)), `${k}: ${v}`);
+  }
+  assert.equal(cellLabel(PARK_MEAL), "파크 안에서 식사");
 });
