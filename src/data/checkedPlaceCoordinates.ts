@@ -2886,6 +2886,20 @@ export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
   "vie-condao-1": ["vie-condao","꼰다오 감옥",8.6889,106.6148,"Q2879088","대표점"],
   "vie-condao-2": ["vie-condao","항즈엉 묘지",8.694444,106.613889,"Q5962923","대표점"],
   "vie-dalat-tc1": ["vie-dalat","클레이 터널(조각 공원)",11.88274,108.41102,"Q123631445","대표점"],
+  // 2026-12-24 · 대표 명소(S·A·패키지 필수) 빈 좌표: Wikidata P625(CC0) 한글·영문 이름표 일치, 권역 180km 안 한 항목만, 한 줄씩 확인. 대표점.
+  "arm-yerevan-7": ["arm-yerevan","타테브 수도원 케이블카",39.41637,46.296816,"Q1579175","대표점"],
+  "chi-changbaishan-1": ["chi-changbaishan","백두산 천지(북파)",42.006,128.057,"Q714023","대표점"],
+  "chi-changbaishan-2": ["chi-changbaishan","서파 천지",42.006,128.057,"Q714023","대표점"],
+  "egy-sharm-5": ["egy-sharm","다합 블루홀",28.572219,34.537375,"Q885734","대표점"],
+  "ind-goa-tc1": ["ind-goa","이마쿨레이트 콘셉션 성당",15.498333,73.829444,"Q7111015","대표점"],
+  "ita-sardinia-5": ["ita-sardinia","칼리아리 카스텔로 지구",39.218972,9.115944,"Q3662301","대표점"],
+  "kyr-karakol-2": ["kyr-karakol","제티 오구스 바위",42.3371,78.2309,"Q6189048","대표점"],
+  "mal-perhentian-1": ["mal-perhentian","롱 비치(케칠 섬)",5.918774,102.722066,"Q136643805","대표점"],
+  "pue-sanjuan-6": ["pue-sanjuan","비에케스 모스키토 만",18.098056,-65.441389,"Q49322096","대표점"],
+  "pue-sanjuan-7": ["pue-sanjuan","쿨레브라 플라멩코 해변",18.32801,-65.31627,"Q5457193","대표점"],
+  "ser-belgrade-tc1": ["ser-belgrade","공화국 광장",44.816444,20.460111,"Q2633804","대표점"],
+  "tan-zanzibar-5": ["tan-zanzibar","프리즌 아일랜드",-6.119392,39.165572,"Q1062156","대표점"],
+  "uni-zion-tc2": ["uni-zion","선라이즈 포인트",37.628611,-112.163333,"Q49470906","대표점"],
 };
 
 export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
