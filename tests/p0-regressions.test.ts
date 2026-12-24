@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { freshNhaTrang } from "./price-fixture";
 import assert from "node:assert/strict";
 import { ALL_REGIONS, estimateTripCost, scoreRegions, type RegionQuery } from "../src/services/regionScore";
-import { byId, emptyBoard, isAllDay, isSpecial, toDayPlan, type Board } from "../src/services/planner";
+import { byId, emptyBoard, isAllDay, isSpecial, landmarkCandidates, toDayPlan, type Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 import { DEPARTURE_RETURN_BY_MIN, REGION_CORE_RADIUS_KM, hasCheckedPoint, legMinutes, routeMinutes } from "../src/services/travelTime";
 import { distanceFromCenterKm } from "../src/lib/geo";
@@ -31,9 +31,11 @@ test("마이애미 1일차: 사우스비치→말로리 스퀘어(직선 약 210
   const leg = legMinutes(south, mallory);
   assert.ok(leg.km! > 200 && leg.minutes >= 300, `${leg.km}km ${leg.minutes}분`);
   const board = emptyBoard("uni-miami", base);
+  const landmarks = new Set(landmarkCandidates("uni-miami").map((p) => p.id));
   for (const [i] of board.days.entries()) {
     const visits = visitsOf(board, i);
-    assert.ok(visits.every((p) => hasCheckedPoint(p)), "좌표 미확인 후보는 자동 배정하지 않는다");
+    // 12/25 형님 결정: 좌표 미확인이어도 대표 명소(S·A·패키지 필수)는 자동 배정한다.
+    assert.ok(visits.every((p) => hasCheckedPoint(p) || landmarks.has(p.id)), "좌표 미확인 후보는 대표 명소만 자동 배정한다");
     assert.ok(!visits.some((p) => p.id === mallory.id || p.id === "uni-miami-8"), "하루 왕복이 불가능한 원거리 후보는 자동 배정하지 않는다");
   }
   // 사용자가 직접 고른 원거리 배치는 시간표가 같은 함수로 이동시간을 계산해 30분으로 줄이지 않는다.

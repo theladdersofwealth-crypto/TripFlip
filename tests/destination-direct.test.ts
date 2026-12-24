@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_QUERY, loadPlans, loadQuery, resetStorageFallback, saveBoard, savePlan, saveQuery, type SavedPlan } from "../src/lib/flow";
 import { loadBoard } from "../src/lib/boards";
 import { boardKey, emptyBoard } from "../src/services/planner";
-import { ALL_PLACES, ALL_REGIONS, displayScore, scoreRegions } from "../src/services/regionScore";
+import { ALL_PLACES, ALL_REGIONS, TOP_COUNTRY_WINDOW, displayScore, scoreRegions } from "../src/services/regionScore";
 import { buildDestinationIndex, chosung, nearbyRegionsForPlace, normalizeDestination, searchDestinations, withDirectDestination, withRecommendMode, withoutSearchFields, type DestinationPlaceRow } from "../src/lib/destinationSearch";
 import { decodeShare, encodeShare } from "../src/lib/shareLink";
 import { directRegionOf, resolveRegion } from "../src/lib/resolveRegion";
@@ -124,6 +124,8 @@ test("화면 점수는 정렬 점수의 단조 변환이라 같은 비행시간 
   for (const r of ranked) assert.equal(r.display, displayScore(r.score));
   for (let i = 1; i < ranked.length; i++) {
     if (ranked[i].overFlight !== ranked[i - 1].overFlight) continue;
+    // 10위 안 같은 나라 3곳 제한으로 10위 경계에서는 점수가 뒤집힐 수 있다.
+    if (!ranked[i].overFlight && i === TOP_COUNTRY_WINDOW) continue;
     assert.ok(ranked[i - 1].display >= ranked[i].display, `${ranked[i - 1].region.name} ${ranked[i - 1].display} < ${ranked[i].region.name} ${ranked[i].display}`);
   }
 });

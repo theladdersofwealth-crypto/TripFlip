@@ -76,3 +76,18 @@ test("야간 일정 뒤 숙소 복귀: 부모님·어린 아이 일행 22시, �
   }
   assert.ok(visits("DN", query("관광", couple)).includes("호이안 올드타운"));
 });
+
+test("12/25 좌표 미확인이어도 대표 명소는 일정에 들어간다(아소산·발레타 구시가)", () => {
+  assert.ok(visits("jap-kumamoto", query("관광", couple)).includes("아소산 나카다케 분화구"));
+  assert.ok(visits("mal-valletta", query("관광", couple)).includes("발레타 구시가"));
+});
+
+test("12/25 추천 10위 안에 같은 나라는 3곳까지", async () => {
+  const { scoreRegions, TOP_COUNTRY_CAP, TOP_COUNTRY_WINDOW } = await import("../src/services/regionScore");
+  for (const theme of ["관광", "미식", "휴양", "액티비티", "쇼핑"]) for (const members of [couple, parents]) {
+    const ranked = scoreRegions(query(theme, members)).filter((r) => r.status === "ranked" && !r.overFlight);
+    const count = new Map<string, number>();
+    ranked.slice(0, TOP_COUNTRY_WINDOW).forEach((r) => count.set(r.region.country, (count.get(r.region.country) ?? 0) + 1));
+    assert.ok([...count.values()].every((n) => n <= TOP_COUNTRY_CAP), `${theme} ${JSON.stringify([...count])}`);
+  }
+});
