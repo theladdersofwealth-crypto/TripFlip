@@ -1,11 +1,13 @@
 "use client";
-// 관광지·음식점 카드 썸네일. 순서: 직접 넣은 이미지(PLACE_IMAGES) → 위키미디어 공용(S·A 명소만) → 카테고리 색 블록.
+// 관광지·음식점 카드 썸네일. 순서: 직접 넣은 이미지(PLACE_IMAGES) → 미리 찾은 명소 사진(/search/photos/<권역>.json, 전 등급)
+// → 위키미디어 공용 실시간 조회(S·A 명소만) → 카테고리 색 블록.
 import { useEffect, useRef, useState } from "react";
 import type { PlaceV1 } from "@/data/regionsV1";
 import { PLACE_IMAGES } from "@/data/placeImages";
 import { REGIONS_V1 } from "@/data/regionsV1";
 import { WORLD_REGIONS } from "@/data/worldV1";
 import { cachedCommons, commonsPhoto, type CommonsPhoto } from "@/lib/commonsPhoto";
+import catalogVersion from "../../data/generated/client/version.json";
 
 export interface ThumbInfo { src: string; credit: string; link?: string; licenseUrl?: string }
 
@@ -22,6 +24,26 @@ const REGION_SEARCH_NAME = new Map<string, string>([
 ]);
 export const areaOf = (p: Pick<PlaceV1, "region">) => REGION_SEARCH_NAME.get(p.region) ?? "";
 
+type PhotoRow = [src: string, artist: string, license: string, page: string];
+// 권역별 명소 사진 주소(빌드 때 scripts/build-destination-index.ts가 만듦). 권역마다 한 번만 받는다.
+const regionPhotos = new Map<string, Record<string, PhotoRow>>();
+const regionPhotoJobs = new Map<string, Promise<Record<string, PhotoRow>>>();
+function loadRegionPhotos(region: string): Promise<Record<string, PhotoRow>> {
+  const done = regionPhotos.get(region);
+  if (done) return Promise.resolve(done);
+  if (!/^[a-zA-Z0-9-]+$/.test(region)) return Promise.resolve({});
+  let job = regionPhotoJobs.get(region);
+  if (!job) {
+    job = fetch(`/search/photos/${region}.json?v=${catalogVersion.version}`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((rows: Record<string, PhotoRow>) => { regionPhotos.set(region, rows); return rows; });
+    regionPhotoJobs.set(region, job);
+  }
+  return job;
+}
+const fromRow = ([src, artist, license, page]: PhotoRow): ThumbInfo => ({ src, credit: `사진: ${artist} · ${license} · 위키미디어 공용`, link: page || undefined });
+
 const fromCommons = (c: CommonsPhoto): ThumbInfo => ({ src: c.src, credit: `사진: ${c.artist} · ${c.license} · 위키미디어 공용`, link: c.page, licenseUrl: c.licenseUrl });
 // 사진이 실제로 안 뜬(로드 실패) 경우 출처 줄도 숨기려고 기억해 둔다
 const brokenSrc = new Set<string>();
@@ -30,6 +52,8 @@ function fixed(p: PlaceV1): ThumbInfo | null {
   if (p.dining?.mapRecord) return null;
   const f = PLACE_IMAGES[p.id];
   if (f) return { src: f.src, credit: f.credit ?? "", link: f.link };
+  const row = p.dining ? undefined : regionPhotos.get(p.region)?.[p.id];
+  if (row) return fromRow(row);
   const c = autoTarget(p) ? cachedCommons(p.id) : null;
   return c ? fromCommons(c) : null;
 }
@@ -39,9 +63,16 @@ export function usePlaceImage(p: PlaceV1, el: React.RefObject<HTMLElement | null
   useEffect(() => {
     const now = fixed(p);
     setImg(now);
-    if (now || !autoTarget(p) || cachedCommons(p.id) === null) return;
+    if (now || p.dining) return;
     let alive = true;
-    const go = () => commonsPhoto(p.id, p.en, areaOf(p)).then((c) => { if (alive && c) setImg(fromCommons(c)); });
+    // 미리 찾은 사진 → 없으면 S·A 명소만 실시간 조회
+    const go = () => loadRegionPhotos(p.region).then((rows) => {
+      if (!alive) return;
+      const row = rows[p.id];
+      if (row) { setImg(fromRow(row)); return; }
+      if (!autoTarget(p) || cachedCommons(p.id) === null) return;
+      return commonsPhoto(p.id, p.en, areaOf(p)).then((c) => { if (alive && c) setImg(fromCommons(c)); });
+    });
     const node = el.current;
     if (!node || typeof IntersectionObserver === "undefined") { go(); return () => { alive = false; }; }
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: "200px" });
