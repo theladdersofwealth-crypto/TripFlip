@@ -20,10 +20,11 @@ import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, placeFatigue, plannedVisitCount } from "@/lib/travelParty";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
+import { wikiViewsK } from "@/data/wikiBoost";
 import { sameDiningVenue } from "@/services/diningIdentity";
 import { isSeaPlace, sightScore } from "@/services/placeScore";
 export { isSeaPlace };
-import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, travelMin } from "@/services/travelTime";
+import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, stayMinutes, travelMin } from "@/services/travelTime";
 import { km as kmBetween, regionCenter } from "@/lib/geo";
 import { withoutSearchFields } from "@/lib/destinationSearch";
 
@@ -271,6 +272,15 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
     - edgeCost;
 }
 
+/**
+ * 야간 칸을 쓰지 않는 일정(하루 1~2곳)에서도 낮에 가도 되는 저녁 명소(도톤보리·신세카이·전망대 등)는 오후 칸 후보로 둔다.
+ * 야시장·쇼·크루즈·야경 투어처럼 밤에만 의미 있는 곳은 그대로 야간 전용이다.
+ */
+const NIGHT_ONLY = /야시장|나이트|야경|불꽃|조명|빛의|라이트|크루즈|카바레|쇼\b|쇼$|바\b|클럽|night|market|bar\b|club|cabaret|show|cruise|light|firework|lantern/i;
+function daytimeOkNight(p: PlaceV1) {
+  return !NIGHT_ONLY.test(`${p.name} ${p.en}`) && !p.tags.includes("시장");
+}
+
 export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, context: SightOrderContext = {}) {
   const meal = slot === "점심" || slot === "저녁" || slot === "디저트";
   const edge = day.date === q.startDate || day.date === q.endDate || day.cells["오전"]?.v === ARRIVE || day.cells["오후"]?.v === LEAVE;
@@ -300,7 +310,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
     .filter((p) => meal || !isAllDay(p) || (fullDayFits && (!day.cells["오후"]?.lock || day.cells["오후"].v === p.id)) || day.cells[slot]?.v === p.id)
-    .filter((p) => meal || (slot === "야간" ? isNight(p) || PLACE_ATTRS[p.id]?.[0] === "아무때나" : !isNight(p)))
+    .filter((p) => meal || (slot === "야간" ? isNight(p) || PLACE_ATTRS[p.id]?.[0] === "아무때나" : !isNight(p) || (slot === "오후" && q.perDay !== 3 && daytimeOkNight(p))))
     .map((p) => {
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day, { seasonJudge, slot });
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
@@ -313,7 +323,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
       const priority = meal ? e.total : sightPriority(p, e.total, regionId, slot, q, day, edge, dayNo, anchors, comps, context);
       return { p, e, priority, allDay: isAllDay(p), distance: meal ? diningDistance(p, day, slot) : undefined };
     })
-    .sort((a, b) => (meal ? pendingDiningLast(a.p, b.p) || Number(a.distance?.km == null) - Number(b.distance?.km == null) : 0) || b.priority - a.priority || (meal ? 0 : a.p.id.localeCompare(b.p.id)));
+    .sort((a, b) => (meal ? pendingDiningLast(a.p, b.p) || Number(a.distance?.km == null) - Number(b.distance?.km == null) : 0) || b.priority - a.priority || (meal ? 0 : wikiViewsK(b.p.id) - wikiViewsK(a.p.id) || a.p.id.localeCompare(b.p.id)));
 }
 
 // ---------- 일정판 만들기·재최적화 (나트랑앱 smartOptimize 이식) ----------
@@ -398,6 +408,19 @@ function dayRouteFits(d: BoardDay, dayIndex: number, totalDays: number, p: Place
   const visits = [...dayVisits(d).filter((x) => x.id !== p.id), p];
   return start + meals + routeMinutes(visits, { fullDay }) <= end;
 }
+/** 가운데 날이 통째로 빌 때만 쓰는 종일 코스 최소 점수(평소 기준은 70점) */
+const EMPTY_DAY_FULL_MIN = 50;
+/** 시간표 기준 저녁 식사(17:30~18:30) 뒤 야간 관광 시작 시각 */
+const NIGHT_START_MIN = 18 * 60 + 30;
+/**
+ * 야간 칸 후보가 저녁 식사 뒤 시간 창(18:30~22:30)에 들어가는지.
+ * 시간표(buildTimetable)는 이 창을 넘는 야간 장소를 "시간 재조정 필요"로 빼므로, 일정판도 같은 기준으로 거른다.
+ */
+function nightFits(d: BoardDay, p: PlaceV1): boolean {
+  const night = d.cells["야간"]?.v;
+  const prev = dayVisits(d).filter((x) => x.id !== p.id && x.id !== night).at(-1) ?? "base";
+  return NIGHT_START_MIN + legMinutes(prev, p).minutes + stayMinutes(p, false) <= DAY_END_MIN;
+}
 /** 기본 설정(07:30 기상, 08:00 조식 45분, 30분 준비) 기준 첫 출발 시각 */
 const DEFAULT_DAY_START_MIN = 9 * 60 + 15;
 
@@ -433,7 +456,7 @@ function rankedLandmarks(regionId: string, q: RegionQuery): PlaceV1[] {
   // S·A가 점수상 먼저 오고, 부족하면 다른 패키지 필수 코스가 뒤를 잇는다.
   return pool
     .map((p) => ({ p, score: evaluate(p, q, { condition: "보통", weather: "맑음" }, { seasonJudge }).total }))
-    .sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id))
+    .sort((a, b) => b.score - a.score || wikiViewsK(b.p.id) - wikiViewsK(a.p.id) || a.p.id.localeCompare(b.p.id))
     .map((x) => x.p);
 }
 
@@ -484,6 +507,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (!slot) continue;
       if (!staminaFits(days, i, slot, p, sensitive)) continue;
       if (!dayRouteFits(d, i, days.length, p, all)) continue;
+      if (slot === "야간" && !nightFits(d, p)) continue;
       c[slot] = { v: p.id, lock: false };
       if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays++; }
       cover(p);
@@ -552,6 +576,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
         dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
+        (slot !== "야간" || nightFits(days[di], x.p)) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
@@ -624,6 +649,20 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         if (p) (usePlace(p.p), anchors.push(p.p));
       }
     }
+    // 가운데 날이 통째로 비면(반나절 후보가 다 떨어진 자연·섬 권역) 70점 기준 아래 종일 코스라도 50점 이상이면 넣는다.
+    // 종일 최대 2번·연속 금지·피곤/강풍 제외 규칙은 그대로다.
+    if (middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition === "보통" && d.weather !== "강풍" &&
+        !c["야간"].v && (["오전", "오후"] as const).every((k) => free(c[k]) && c[k].v === REST)) {
+      const best = sightOptions(di, "오전", []).find((x) => x.allDay && x.e.total >= EMPTY_DAY_FULL_MIN);
+      if (best) {
+        c["오전"] = { v: best.p.id, lock: false };
+        c["오후"] = { v: best.p.id, lock: false, cont: true };
+        usePlace(best.p);
+        anchors.push(best.p);
+        allDayOn[di] = true;
+        allCount++;
+      }
+    }
     // 저녁 식사와 분리한 세 번째 관광 칸. 첫날은 오후+야간, 마지막 날은 오전만 쓴다.
     if (free(c["야간"]) && !c["야간"].v) {
       const selected = new Set(anchors.map((p) => p.id)).size;
@@ -658,6 +697,7 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
   const needsRepair = (d: BoardDay, k: typeof daytime[number]) => {
     const cell = d.cells[k];
     const p = cell?.v ? byId(cell.v) : undefined;
+    if (p && k === "오후" && scheduleQuery(query, board.order).perDay !== 3 && daytimeOkNight(p)) return false;
     return !!(p && !cell.lock && isNight(p) && !daytime.some((other) => other !== k && d.cells[other]?.lock && d.cells[other]?.v === cell.v));
   };
   if (!board.days.some((d) => daytime.some((k) => needsRepair(d, k)))) return board;

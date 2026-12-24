@@ -175,3 +175,11 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 - Retained 17 existing pins: all five Los Angeles candidates, Navy Pier, Buckingham Fountain, all five San Diego candidates, Athabasca Falls, Maligne Canyon, Peak 2 Peak Gondola, Sea to Sky Gondola, and Joffre Lakes. The Farmers Market was already available in the final catalogue, so no duplicate or replacement.
 - Held seven: Athabasca Glacier (ice geometry, not a visitor arrival point; broad Columbia Icefield entry already exists), Stawamus Chief (submitted OSM way is a gravel track, not a confirmed peak or named trailhead; [BC Parks](https://bcparks.ca/stawamus-chief-park/) distinguishes multiple access routes), and five unresolved rechecks (17END, Cudugnon Cave, Tibetan refugee settlement, Kandyan dance venue and Napoleon Square). The existing independently verified Cudugnon Cave pin is not removed.
 - Verified OSM feature identities, tagged addresses, geometry and source versions; map data © [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright). No changes to existing verified coordinates.
+
+## 2026-12-24 Overture·위키데이터로 남은 빈 좌표 대조
+
+- 앱 전체 일정 시뮬(358권역×4동행)에서 4박5일 가운데 날이 통째로 비는 경우가 151건이었고, 원인은 좌표가 없어 자동 배치에서 빠지는 명소(식당 제외 1,715곳)였다.
+- [Overture Maps](https://docs.overturemaps.org/attribution) 장소 자료 2026-12-16.0(공개 S3, 무료)에서 권역 중심 ±1.4° 안 이름을 대조해 321곳을 넣었다. 기준: 영문명(괄호·쉼표 뒤 지명 뗀 형태 포함)이 Overture 이름과 정확히 같을 것, 같은 이름 후보가 3km 넘게 흩어지면 제외, 신뢰도 0.6 미만·영업 종료 제외, 여행사·전문 서비스·행사업체·부동산 등 업체 분류 제외, 같은 이름의 위키데이터 항목이 권역 500km 안에 있는데 5km 넘게 떨어지면(동명 다른 장소) 제외. 레코드는 출처 URL과 `GERS ID@배포판`을 남겼다. 범위 중심 대표점이며 입구가 아니다. 출처 표기: Meta·Microsoft 등 CDLA Permissive 2.0, Foursquare Apache 2.0, AllThePlaces CC0.
+- [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) P625(CC0)로 164곳을 더 넣었다. 영문 위키백과 문서명 또는 영문 이름표가 같은 항목 중 권역 중심 150km 안이고 후보가 3km 안에 모일 때만. 도시·마을·강·호수·길·국립공원·군도·열차 노선처럼 한 점으로 찍기 어려운 분류는 뺐다. 레코드에 QID를 남겼다.
+- 한 줄씩 한글명·영문명·자료 이름을 확인했다. 한글명과 영문명이 다른 곳(타옹 블루 라군/Taktak Falls, 쿠쿠사이 데크/Cunca Wulang 등), 이전 검수 보류(프리덤 트레일·트롤퉁가·스보르노스티 광장·키린디 숲·옥룡설산·불로그 도스 섬), 피오르·큰 호수·강 유람은 넣지 않았다.
+- 결과: 식당 제외 빈 좌표 1,715 → 1,230곳. 남은 곳은 미확인.

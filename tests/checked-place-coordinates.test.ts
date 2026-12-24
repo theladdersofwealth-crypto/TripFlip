@@ -21,9 +21,10 @@ test("verified coordinate records match the original names and IDs", () => {
       assert.ok([
         "whc.unesco.org", "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
         "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
-        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org", "commons.wikimedia.org",
+        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org", "commons.wikimedia.org", "docs.overturemaps.org",
       ].includes(url.hostname), id);
       if (url.hostname === "www.openstreetmap.org") assert.match(revision ?? "", /^v[1-9]\d*$/, id);
+      if (url.hostname === "docs.overturemaps.org") assert.match(revision ?? "", /^[0-9a-f-]{16,}@\d{4}-\d{2}-\d{2}\.\d+$/, id);
       if (url.hostname === "commons.wikimedia.org") {
         assert.ok(url.pathname.startsWith("/wiki/File:"), id);
         assert.match(revision ?? "", /^[1-9]\d*$/, id);
