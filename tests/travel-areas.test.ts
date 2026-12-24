@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ALL_REGIONS, scoreRegions } from "../src/services/regionScore";
+import { ALL_REGIONS, TOP_COUNTRY_CAP, TOP_COUNTRY_WINDOW, scoreRegions } from "../src/services/regionScore";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 import { TRAVEL_AREAS, normalizeTravelAreas, travelAreaOf } from "../src/data/travelAreas";
 import type { RegionQuery } from "../src/services/regionScore";
@@ -37,8 +37,11 @@ test("선택 지역만 남고 12시간 초과 권역도 점수순으로 경쟁�
   const ranked = selected.filter((r) => r.status === "ranked");
   const expected = all.filter((r) => r.status === "ranked" && travelAreaOf(r.region.country) === "central-eastern-europe");
   assert.deepEqual(ranked.map((r) => r.region.id).sort(), expected.map((r) => r.region.id).sort());
-  assert.deepEqual(ranked.map((r) => r.score), expected.map((r) => r.score).sort((a, b) => b - a));
-  assert.ok(ranked.every((r, i) => i === 0 || ranked[i - 1].score >= r.score));
+  // 점수순, 단 10위 안은 같은 나라 3곳까지라 10위 경계에서만 뒤집힐 수 있다.
+  assert.ok(ranked.every((r, i) => i === 0 || i === TOP_COUNTRY_WINDOW || ranked[i - 1].score >= r.score));
+  const topCountries = new Map<string, number>();
+  ranked.slice(0, TOP_COUNTRY_WINDOW).forEach((r) => topCountries.set(r.region.country, (topCountries.get(r.region.country) ?? 0) + 1));
+  assert.ok([...topCountries.values()].every((n) => n <= TOP_COUNTRY_CAP), JSON.stringify([...topCountries]));
   assert.ok(ranked.some((r, i) => r.overFlight && ranked.slice(i + 1).some((x) => !x.overFlight)));
   for (const r of selected) {
     const original = all.find((x) => x.region.id === r.region.id)!;

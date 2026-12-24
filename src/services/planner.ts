@@ -114,6 +114,11 @@ function administrativeArea(p: PlaceV1) {
  * 좌표 미확인·왕복 불가 후보는 수동 선택 목록에만 남긴다.
  */
 export const autoAssignable = (p: PlaceV1) => !administrativeArea(p) && hasCheckedPoint(p) && roundTripFeasible(p);
+/**
+ * 대표 명소(S·A·패키지 필수)는 좌표가 미확인이어도 자동 배정한다(12/25 형님 결정).
+ * 이동시간은 원본 거리 감점으로 잡고 화면에 "좌표 미확인"으로 표시한다. 좌표상 왕복 불가는 그대로 뺀다.
+ */
+export const landmarkAssignable = (p: PlaceV1) => !administrativeArea(p) && roundTripFeasible(p);
 
 /** 예전 4칸 저장본도 읽는다. 추가된 칸은 비어 있는 상태로 시작한다. */
 export function completeBoard(board: Board): Board {
@@ -316,7 +321,7 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
       if (slot === "야간") e.parts.push("야간 운영시간 확인 필요");
       if (!meal) {
-        if (!hasCheckedPoint(p)) e.parts.push("좌표 미확인 · 자동 배정 제외(직접 선택 가능)");
+        if (!hasCheckedPoint(p)) e.parts.push(isLandmark(p) ? "좌표 미확인 · 대표 명소라 일정에 넣음(이동시간 참고)" : "좌표 미확인 · 자동 배정 제외(직접 선택 가능)");
         else if (!roundTripFeasible(p)) e.parts.push("직선거리상 하루 왕복이 어려워 자동 배정 제외");
         else if (isDayTripPlace(p)) e.parts.push(`근교 코스 · 권역 중심에서 직선 약 ${Math.round(dayTripDistanceKm(p) ?? 0)}km`);
       }
@@ -348,6 +353,12 @@ export function emptyBoard(regionId: string, q: RegionQuery): Board {
 const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_MEAL]);
 
 /** Core editorial candidates precede routine ranking. Explicit orders refine the shared catalogue. */
+const landmarkIdCache = new Map<string, Set<string>>();
+function isLandmark(p: PlaceV1) {
+  let ids = landmarkIdCache.get(p.region);
+  if (!ids) { ids = new Set(landmarkCandidates(p.region).map((x) => x.id)); landmarkIdCache.set(p.region, ids); }
+  return ids.has(p.id);
+}
 export function landmarkCandidates(regionId: string): PlaceV1[] {
   const pool = new Map(placesOf(regionId).filter((p) => !isFood(p) && !p.dining).map((p) => [p.id, p]));
   const curated = LANDMARK_ORDER[regionId];
@@ -488,7 +499,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     if (scored.blockedBy) continue;
     if (used.has(p.id)) { count++; continue; }
     if (!themeParkFits(p, q)) continue;
-    if (!autoAssignable(p)) continue;
+    if (!landmarkAssignable(p)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);

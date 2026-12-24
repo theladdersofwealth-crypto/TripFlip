@@ -373,6 +373,34 @@ export function scoreRegion(input: RegionQuery, id: string): RegionResult | unde
   return result;
 }
 
+/** 추천 10위 안에 같은 나라는 3곳까지(12/25 형님 결정). 넘친 곳은 점수순을 지키며 10위 뒤로 민다. */
+export const TOP_COUNTRY_WINDOW = 10;
+export const TOP_COUNTRY_CAP = 3;
+function spreadCountries(ranked: RegionResult[], explicit: boolean) {
+  // 비행시간 초과 묶음은 따로 뒤에 있으므로, 희망 비행시간 안 묶음에만 적용한다.
+  const group = explicit ? ranked : ranked.filter((r) => !r.overFlight);
+  if (group.length <= TOP_COUNTRY_WINDOW) return;
+  const top: RegionResult[] = [], later: RegionResult[] = [];
+  const count = new Map<string, number>();
+  for (const r of group) {
+    const n = count.get(r.region.country) ?? 0;
+    if (top.length < TOP_COUNTRY_WINDOW && n < TOP_COUNTRY_CAP) { top.push(r); count.set(r.region.country, n + 1); }
+    else later.push(r);
+  }
+  for (const r of later) {
+    if (top.length >= TOP_COUNTRY_WINDOW) break;
+    top.push(r);
+  }
+  // 나라 수가 모자라 채운 경우에도 10위 안은 점수순을 유지한다.
+  top.sort((a, b) => group.indexOf(a) - group.indexOf(b));
+  const rest = group.filter((r) => !top.includes(r));
+  for (const r of rest) {
+    const higher = top.some((t) => t.score < r.score);
+    if (higher) r.reasons.splice(r.overFlight ? 1 : 0, 0, `같은 나라(${r.region.country}) 추천이 10위 안에 ${TOP_COUNTRY_CAP}곳 있어 다른 나라를 먼저 보여 드려요`);
+  }
+  ranked.splice(0, group.length, ...top, ...rest);
+}
+
 function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutsideAreas: boolean): RegionResult[] {
   const q = normalizeParty(input);
   const N = plannedVisitCount(q);
@@ -568,6 +596,7 @@ function evaluateRegions(input: RegionQuery, regions: RegionV1[], includeOutside
       || b.score - a.score
       || (maxH == null ? (b.flightHours ?? 0) - (a.flightHours ?? 0) : 0)
     );
+  spreadCountries(ranked, explicit);
   ranked.forEach((r, i) => (r.rank = i > 0 && r.score === ranked[i - 1].score && (explicit || r.overFlight === ranked[i - 1].overFlight) && (maxH != null || r.flightHours === ranked[i - 1].flightHours) ? ranked[i - 1].rank : i + 1));
   // 예약/일정의 직접 링크는 현재 검색 지역 밖이어도 열 수 있도록 허용.
   const outside = explicit && includeOutsideAreas ? results.filter((r) => !candidates.includes(r)) : [];

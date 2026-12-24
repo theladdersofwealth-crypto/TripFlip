@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ALL_PLACES, scoreRegions, withConcepts, type RegionQuery } from "../src/services/regionScore";
+import { ALL_PLACES, TOP_COUNTRY_WINDOW, scoreRegions, withConcepts, type RegionQuery } from "../src/services/regionScore";
 import type { PlaceV1 } from "../src/data/regionsV1";
 import { DINING_SCORE, scoreVerifiedDining } from "../src/services/diningScore";
 
@@ -194,6 +194,6 @@ test("복원된 미식 점수와 PR #78 희망 지역 필터가 함께 동작한
   assert.ok(!selected.some((r) => r.region.id === "chi-shanghai"));
   assert.equal(paris.score, all.find((r) => r.region.id === paris.region.id)!.score);
   const ranked = selected.filter((r) => r.status === "ranked");
-  assert.ok(ranked.every((r, i) => i === 0 || ranked[i - 1].score >= r.score));
+  assert.ok(ranked.every((r, i) => i === 0 || i === TOP_COUNTRY_WINDOW || ranked[i - 1].score >= r.score));
   assert.deepEqual(scoreRegions({ ...input, preferredAreas: [] }), all);
 });
