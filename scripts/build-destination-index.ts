@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { WORLD_REGIONS, WORLD_PLACES } from "@/data/worldV1";
 import { APPROVED_RECORDS } from "@/data/approvedCatalog";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
+import PLACE_PHOTOS from "@/data/placePhotos.json";
 // 목적지 직접 선택용 정적 색인을 만든다(빌드·개발 서버 시작 전 실행).
 //   public/search/destinations.json        권역 358곳(시범 5곳과 세계 권역 중복 제거)
 //   public/search/destination-places.json  등록 장소 이름 → 권역(미지원 도시의 '근처 권역' 안내용)
@@ -64,13 +65,27 @@ for (const region of ALL_REGIONS) {
     scopes.set(key, [...(scopes.get(key) ?? []), region.id]);
   }
 }
-const version = createHash("sha256").update(JSON.stringify([ALL_PLACES, PLACE_ATTRS, [...scopes]])).digest("hex").slice(0, 16);
+const version = createHash("sha256").update(JSON.stringify([ALL_PLACES, PLACE_ATTRS, [...scopes], PLACE_PHOTOS])).digest("hex").slice(0, 16);
 for (const [id, regionIds] of scopes) {
   const groups = Object.fromEntries(regionIds.map(key => [key, byRegion.get(key) ?? []]));
   const rows = Object.values(groups).flat();
   const attrs = Object.fromEntries(rows.filter(p => PLACE_ATTRS[p.id]).map(p => [p.id, PLACE_ATTRS[p.id]]));
   writeFileSync(join(folder, id + ".json"), JSON.stringify({ version, id, groups, attrs }));
 }
+
+// 명소 사진 주소(scripts/photos/collect-place-photos.py로 미리 찾은 위키미디어 공용 사진)를 권역별로 나눠 둔다.
+// 권역 화면에서 사진이 필요할 때만 받는다(전체·지역 묶음 장소 파일은 가볍게 유지). 식당은 넣지 않는다.
+const photoFolder = join(out, "photos");
+mkdirSync(photoFolder, { recursive: true });
+const photoMap = PLACE_PHOTOS as unknown as Record<string, [string, string, string, string]>;
+let photoCount = 0;
+for (const [region, rows] of byRegion) {
+  const entries = rows.filter(p => !p.dining && photoMap[p.id]).map(p => [p.id, photoMap[p.id]] as const);
+  if (!entries.length) continue;
+  photoCount += entries.length;
+  writeFileSync(join(photoFolder, region + ".json"), JSON.stringify(Object.fromEntries(entries)));
+}
+console.log(`place photos: ${photoCount} places`);
 
 // The browser needs legacy names only for exact approved aliases.
 const aliasesInUse = new Set(APPROVED_RECORDS.flatMap(r => [r.id, ...r.aliases]));
