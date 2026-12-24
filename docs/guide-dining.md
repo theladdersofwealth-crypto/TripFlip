@@ -1,6 +1,6 @@
 # 가이드 식당(위키보이지 + Overture 영업 확인)
 
-2026-12-24 추가. `src/data/guideDining.json`(2,565곳, 254개 권역), 출처 상세 `data/imports/sources/guide-dining/provenance.json`.
+2026-12-24 추가. `src/data/guideDining.json`(2,683곳, 277개 권역), 출처 상세 `data/imports/sources/guide-dining/provenance.json`.
 
 ## 왜
 권역당 검증 식당이 약 11곳이라 5일 일정의 점심·저녁 칸을 다 채우지 못했다(PR #169 시뮬: 72권역 2,880칸 중 853칸 빈칸). 식당이 아예 없는 권역도 280곳 넘게 있었다.
@@ -24,3 +24,6 @@
 - 음식 종류는 가이드 설명·Overture 분류에 나온 단어(ramen, Italian 등)로만 붙이고, 없으면 비운다.
 - 평점·후기·사진·영업시간·전화는 저장하지 않는다. 출처 표기는 `/data-status`.
 - 남은 빈칸: 위키보이지 문서명이 권역 이름과 다르거나(예: Washington), 식당 항목이 적은 곳(후쿠오카 16건 등).
+
+## 2차(12/24): 문서명이 다른 권역
+위키보이지 문서명이 권역 검색명과 달라 빠졌던 권역을 다시 잡았다. 넘겨주기 문서를 따라가고(예: Reykjavik → Reykjavík), 이름이 겹치는 곳은 문서를 직접 지정했다(예: Washington → Washington, D.C., Victoria → Victoria (British Columbia), Queenstown → Queenstown (New Zealand)). 기준은 1차와 같다. 118곳 추가, 기존 명소와 이름이 같은 3곳(Fergburger, 야시장 2곳)은 뺐다.
