@@ -62,3 +62,28 @@ test("디즈니 종일 날 식사 칸은 '파크 안에서 식사'로 보여 준
   }
   assert.equal(cellLabel(PARK_MEAL), "파크 안에서 식사");
 });
+
+test("가이드 식당은 위키보이지 판 링크·Overture 영업 확인 기록이 있고 좌표가 있다", async () => {
+  const { GUIDE_OPEN_PLACES } = await import("../src/data/dining");
+  const prov = (await import("../data/imports/sources/guide-dining/provenance.json")).default as { id: string; open: { id: string; license: string } }[];
+  const byProv = new Map(prov.map((r) => [r.id, r]));
+  assert.ok(GUIDE_OPEN_PLACES.length > 2000);
+  for (const p of GUIDE_OPEN_PLACES) {
+    assert.ok(p.lat != null && p.lon != null, p.id);
+    assert.match(p.dining!.sourceUrl!, /^https:\/\/en\.wikivoyage\.org\/w\/index\.php\?title=.+&oldid=\d+$/);
+    assert.ok(byProv.get(p.id)?.open.id, p.id);
+  }
+});
+
+test("가이드 식당으로 도쿄·방콕·홍콩 5일 일정 점심·저녁이 채워진다", () => {
+  for (const r of ["jap-tokyo", "tha-bangkok", "HK"]) {
+    const q = normalizeParty({ ...couple, endDate: "2027-03-14" });
+    const cells = emptyBoard(r, q).days.flatMap((d) => [d.cells["점심"].v, d.cells["저녁"].v]);
+    assert.ok(!cells.includes("meal"), `${r}: ${cells.filter((v) => v === "meal").length}칸 빈칸`);
+  }
+});
+
+test("어린 자녀 동반 일정에는 가이드 고가(Splurge) 식당을 넣지 않는다", () => {
+  for (const r of ["jap-tokyo", "tha-bangkok", "uni-london"]) for (const d of emptyBoard(r, kids).days)
+    for (const k of ["점심", "저녁"] as const) assert.ok(!GUIDE_FINE_DINING_IDS.has(d.cells[k].v ?? ""), `${r} ${k}`);
+});
