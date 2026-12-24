@@ -105,6 +105,8 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
       await route.fulfill({ json: { updatedAt: "2026-11-10T02:15:00Z", windowDays: 14, days: { flight: 3, hotel: 3 }, counts: { flightSnapshots: 9, hotelBatches: 66 }, flights: { NHA: { "2027-05": [298000, 3] } }, hotels: {} }, headers: { "access-control-allow-origin": "*" } });
     }
     // 최근 수집 항공편 표본(e04d2e8)은 표본 없음으로 응답한다.
+    // 미리 연결한 명소 사진(위키미디어 썸네일, PR #173)은 1×1 이미지로 응답한다.
+    else if (url.hostname === "upload.wikimedia.org" || url.hostname === "thumb.wikimedia.org") await route.fulfill({ body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"), contentType: "image/png" });
     else if (url.href === "https://tripflip-collector.ohysky0127.workers.dev/flight-latest") await route.fulfill({ json: { routes: {}, world: {} }, headers: { "access-control-allow-origin": "*" } });
     else { externalRequests.push(url.href); await route.abort(); }
   });

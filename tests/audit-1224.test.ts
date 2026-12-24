@@ -57,3 +57,22 @@ test("야간 칸 없는 하루 2곳 일정에도 낮에 가도 되는 저녁 명
     }
   }
 });
+
+test("야간 일정 뒤 숙소 복귀: 부모님·어린 아이 일행 22시, 그 외 23시를 넘기지 않는다", () => {
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  for (const [regionId, theme] of [["DN", "쇼핑"], ["uni-honolulu", "미식"], ["tur-antalya", "관광"], ["spa-mlaga", "휴양"], ["PQ", "관광"]] as const) {
+    for (const [members, limit] of [[couple, 23 * 60], [parents, 22 * 60]] as const) {
+      const q = query(theme, members, 3);
+      emptyBoard(regionId, q).days.forEach((d, i, all) => {
+        const plan = toDayPlan(d, i + 1);
+        plan.arrival = i === 0;
+        plan.departure = i === all.length - 1;
+        const rows = buildTimetable(plan, DEFAULT_PREFS, q);
+        const last = rows[rows.length - 1];
+        assert.ok(toMin(last.end ?? last.time) <= limit, `${regionId} ${i + 1}일차 ${last.end ?? last.time}`);
+        assert.ok(!rows.some((r) => r.title.includes("시간 재조정")), `${regionId} ${i + 1}일차`);
+      });
+    }
+  }
+  assert.ok(visits("DN", query("관광", couple)).includes("호이안 올드타운"));
+});

@@ -273,7 +273,7 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
 }
 
 /**
- * 야간 칸을 쓰지 않는 일정(하루 1~2곳)에서도 낮에 가도 되는 저녁 명소(도톤보리·신세카이·전망대 등)는 오후 칸 후보로 둔다.
+ * 낮에 가도 되는 저녁 명소(도톤보리·호이안 올드타운·전망대 등)는 오후 칸 후보로도 둔다(야간 칸이 없거나 밤 복귀가 너무 늦을 때).
  * 야시장·쇼·크루즈·야경 투어처럼 밤에만 의미 있는 곳은 그대로 야간 전용이다.
  */
 const NIGHT_ONLY = /야시장|나이트|야경|불꽃|조명|빛의|라이트|크루즈|카바레|쇼\b|쇼$|바\b|클럽|night|market|bar\b|club|cabaret|show|cruise|light|firework|lantern/i;
@@ -416,11 +416,23 @@ const NIGHT_START_MIN = 18 * 60 + 30;
  * 야간 칸 후보가 저녁 식사 뒤 시간 창(18:30~22:30)에 들어가는지.
  * 시간표(buildTimetable)는 이 창을 넘는 야간 장소를 "시간 재조정 필요"로 빼므로, 일정판도 같은 기준으로 거른다.
  */
-function nightFits(d: BoardDay, p: PlaceV1): boolean {
+function nightFits(d: BoardDay, p: PlaceV1, sensitive = false): boolean {
   const night = d.cells["야간"]?.v;
   const prev = dayVisits(d).filter((x) => x.id !== p.id && x.id !== night).at(-1) ?? "base";
-  return NIGHT_START_MIN + legMinutes(prev, p).minutes + stayMinutes(p, false) <= DAY_END_MIN;
+  const end = NIGHT_START_MIN + legMinutes(prev, p).minutes + stayMinutes(p, false);
+  // 숙소 복귀까지: 어린 아이·부모님·보행 불편 일행은 22:00, 그 외 23:00 안에 들어오게 한다.
+  return end <= DAY_END_MIN && end + legMinutes(p, "base").minutes <= (sensitive ? NIGHT_HOME_SENSITIVE_MIN : NIGHT_HOME_MIN);
 }
+/** 이미 정해진 야간 장소가 있을 때, 오후 후보를 넣어도 야간 시간 창이 지켜지는지 */
+function nightStillFits(d: BoardDay, afternoon: PlaceV1, sensitive: boolean): boolean {
+  const id = d.cells["야간"]?.v;
+  const night = id && !SPECIAL.has(id) ? byId(id) : undefined;
+  if (!night || night.id === afternoon.id) return true;
+  const end = NIGHT_START_MIN + legMinutes(afternoon, night).minutes + stayMinutes(night, false);
+  return end <= DAY_END_MIN && end + legMinutes(night, "base").minutes <= (sensitive ? NIGHT_HOME_SENSITIVE_MIN : NIGHT_HOME_MIN);
+}
+const NIGHT_HOME_MIN = 23 * 60;
+const NIGHT_HOME_SENSITIVE_MIN = 22 * 60;
 /** 기본 설정(07:30 기상, 08:00 조식 45분, 30분 준비) 기준 첫 출발 시각 */
 const DEFAULT_DAY_START_MIN = 9 * 60 + 15;
 
@@ -484,7 +496,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     // 편집 순서 권역의 묶음 코스(등급 없음)는 70점 기준 대신 편집 판단을 따른다.
     if (all && (fullDays >= 2 || (!LANDMARK_ORDER[regionId] && scored.total < 70))) continue;
     const hint = PLACE_ATTRS[p.id]?.[0];
-    const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? ["야간"] :
+    const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? (daytimeOkNight(p) ? ["야간", "오후"] : ["야간"]) :
       hint === "오전" ? ["오전"] : hint === "오후" ? ["오후"] : ["오전", "오후"];
     for (const i of dailyOrder) {
       const d = days[i], c = d.cells;
@@ -502,12 +514,11 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (all && [days[i - 1], days[i + 1]].some((x) => x?.cells["오후"].cont && !SPECIAL.has(x.cells["오후"].v ?? ""))) continue;
       if (d.condition !== "보통" && fatigue(p) >= 4) continue;
       const slot = slots.find((k) => free(c[k]) && !c[k].v &&
-        (k !== "오후" || d.condition === "보통") &&
-        (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont)));
+        (k !== "오후" || (d.condition === "보통" && nightStillFits(d, p, sensitive))) &&
+        (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont && nightFits(d, p, sensitive))));
       if (!slot) continue;
       if (!staminaFits(days, i, slot, p, sensitive)) continue;
       if (!dayRouteFits(d, i, days.length, p, all)) continue;
-      if (slot === "야간" && !nightFits(d, p)) continue;
       c[slot] = { v: p.id, lock: false };
       if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays++; }
       cover(p);
@@ -576,7 +587,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
         dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
-        (slot !== "야간" || nightFits(days[di], x.p)) &&
+        (slot !== "야간" || nightFits(days[di], x.p, sensitive)) &&
+        (slot !== "오후" || nightStillFits(days[di], x.p, sensitive)) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
@@ -697,7 +709,7 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
   const needsRepair = (d: BoardDay, k: typeof daytime[number]) => {
     const cell = d.cells[k];
     const p = cell?.v ? byId(cell.v) : undefined;
-    if (p && k === "오후" && scheduleQuery(query, board.order).perDay !== 3 && daytimeOkNight(p)) return false;
+    if (p && k === "오후" && daytimeOkNight(p)) return false;
     return !!(p && !cell.lock && isNight(p) && !daytime.some((other) => other !== k && d.cells[other]?.lock && d.cells[other]?.v === cell.v));
   };
   if (!board.days.some((d) => daytime.some((k) => needsRepair(d, k)))) return board;
