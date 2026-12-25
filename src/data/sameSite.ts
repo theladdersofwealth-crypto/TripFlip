@@ -13,4 +13,5 @@ export const SAME_SITE_GROUPS: readonly (readonly string[])[] = [
   ["phi-angelescity-188", "phi-angelescity-x10"], // 피나투보 화산 · 1991년 분화(같은 산)
   ["chi-zhangjiajie-726", "chi-zhangjiajie-x15"], // 천문산 · 천문동(천문산 안)
   ["chi-shanghai-700", "chi-shanghai-x17"], // 상하이 타워 · 상하이 세계금융센터(213m, 둘 다 전망대)
+  ["nt-vinwonders", "vie-nhatrang-x15", "vie-nhatrang-x16"], // 빈원더스 · 혼쩨섬(빈원더스가 있는 섬) · 빈펄 케이블카(빈원더스 가는 길)
 ];

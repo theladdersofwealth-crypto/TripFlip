@@ -24,6 +24,7 @@ import { SAME_SITE_GROUPS } from "@/data/sameSite";
 import { wikiViewsK } from "@/data/wikiBoost";
 import { sameDiningVenue } from "@/services/diningIdentity";
 import { isSeaPlace, sightScore } from "@/services/placeScore";
+import { kindCounter } from "@/services/visitKind";
 export { isSeaPlace };
 import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, stayMinutes, travelMin } from "@/services/travelTime";
 import { km as kmBetween, pointOf, regionCenter } from "@/lib/geo";
@@ -512,7 +513,7 @@ function rankedLandmarks(regionId: string, q: RegionQuery): PlaceV1[] {
     .map((x) => x.p);
 }
 
-function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void) {
+function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void, kinds: ReturnType<typeof kindCounter>) {
   const limit = days.length < 2 ? 0 : landmarkQuota(q);
   if (!limit) return;
   const last = days.length - 1;
@@ -529,6 +530,8 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     if (used.has(p.id)) { count++; continue; }
     if (!themeParkFits(p, q)) continue;
     if (!landmarkAssignable(p)) continue;
+    // 대표 명소라도 같은 종류(스파·온천·해변 등)가 이미 찼으면 넣지 않는다.
+    if (kinds.full(p)) continue;
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
@@ -590,6 +593,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const isRepeat = (p: PlaceV1, prior: PlaceV1[]) => prior.some(earlier => sameDiningVenue(p, earlier));
   const rememberMeal = (p: PlaceV1) => { usedFood.add(p.id); previousMeals.push(p); };
   const usedCuisine = new Set<string>();
+  const kinds = kindCounter(q, days.length);
   const allDayOn = days.map((d) => d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""));
   days.forEach((d) => SLOT_KEYS.forEach((k) => {
     const v = d.cells[k].v;
@@ -599,6 +603,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         if (p) rememberMeal(p);
         else usedFood.add(v);
       } else {
+        if (p && !used.has(v) && !(d.cells[k].cont)) kinds.add(p);
         used.add(v);
         if (p && diningLike(p)) previousVisits.push(p);
       }
@@ -612,12 +617,12 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const cover = (p: PlaceV1) => p.concepts.forEach((g) => { if (covered.has(g)) covered.set(g, covered.get(g)! + 1); });
   for (const id of used) { const p = byId(id); if (p) cover(p); }
   const usePlace = (p: PlaceV1) => {
-    if (!used.has(p.id)) { cover(p); if (diningLike(p)) previousVisits.push(p); }
+    if (!used.has(p.id)) { cover(p); kinds.add(p); if (diningLike(p)) previousVisits.push(p); }
     used.add(p.id);
     SIGHT_ROUTES[p.id]?.forEach(id => used.add(id));
     sameSiteIds(p).forEach(id => used.add(id));
   };
-  reserveLandmarks(days, regionId, q, free, used, usePlace);
+  reserveLandmarks(days, regionId, q, free, used, usePlace, kinds);
   days.forEach((d, i) => { allDayOn[i] = d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""); });
   let allCount = allDayOn.filter(Boolean).length;
   const last = days.length - 1;
@@ -627,14 +632,17 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
+        !kinds.blocked(x.p) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
         dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
         (slot !== "야간" || nightFits(days[di], x.p, sensitive)) &&
         (slot !== "오후" || nightStillFits(days[di], x.p, sensitive)) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
+  // 같은 종류(해변·쇼핑몰·시장)가 찬 곳은 다른 후보가 하나도 없을 때만 쓴다.
+  const preferVaried = <T extends { p: PlaceV1 }>(list: T[]) => list.find((x) => !kinds.full(x.p)) ?? list[0];
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
-    sightOptions(di, slot, anchors).find((x) => !x.allDay);
+    preferVaried(sightOptions(di, slot, anchors).filter((x) => !x.allDay));
   const young = hasYoungChild(q);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     candidates(regionId, slot, q, days[di])
@@ -683,7 +691,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     const nextAll = di < last && allDayOn[di + 1];
     if (free(c["오전"]) && !c["오전"].v && free(c["오후"]) && !c["오후"].v && !c["야간"].v && middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition !== "매우 피곤" && d.weather !== "강풍") {
       // 종일 일정도 짧은 후보와 같은 기준으로 경쟁한다.
-      const best = sightOptions(di, "오전", anchors).find((x) => !x.allDay || x.e.total >= 70);
+      const best = preferVaried(sightOptions(di, "오전", anchors).filter((x) => !x.allDay || x.e.total >= 70));
       if (best?.allDay) {
         c["오전"] = { v: best.p.id, lock: false };
         c["오후"] = { v: best.p.id, lock: false, cont: true };
@@ -715,7 +723,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     // 종일 최대 2번·연속 금지·피곤/강풍 제외 규칙은 그대로다.
     if (middle && !light && allCount < 2 && !prevAll && !nextAll && d.condition === "보통" && d.weather !== "강풍" &&
         !c["야간"].v && (["오전", "오후"] as const).every((k) => free(c[k]) && c[k].v === REST)) {
-      const best = sightOptions(di, "오전", []).find((x) => x.allDay && x.e.total >= EMPTY_DAY_FULL_MIN);
+      const best = preferVaried(sightOptions(di, "오전", []).filter((x) => x.allDay && x.e.total >= EMPTY_DAY_FULL_MIN));
       if (best) {
         c["오전"] = { v: best.p.id, lock: false };
         c["오후"] = { v: best.p.id, lock: false, cont: true };
@@ -823,4 +831,29 @@ export function toDayPlan(d: BoardDay, dayNo: number): DayPlan {
   const night = pl(d.cells["야간"]?.v ?? null);
   if (night) slots.push({ label: "저녁", place: night });
   return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: d.cells["오후"].v === LEAVE, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, dessert: pl(d.cells["디저트"]?.v ?? null) };
+}
+
+/**
+ * 저장된 일정을 열 때 "알 수 없는 장소"(지금 자료에서 빠진 장소)와 "근처 식당 자유식" 칸만 새 자료로 다시 채운다.
+ * 나머지 칸은 직접 고른 것이든 자동이든 그대로 두고, 고정 여부도 원래대로 돌려놓는다.
+ * 권역 장소 자료가 아직 안 들어온 상태(브라우저 지연 로딩)면 아무것도 바꾸지 않는다.
+ */
+export function refillMissingCells(board: Board, regionId: string, query: RegionQuery): Board {
+  if (!Array.isArray(board.days) || !placesOf(regionId).length) return board;
+  const meal = (k: SlotKey) => k === "점심" || k === "저녁";
+  const isHole = (k: SlotKey, c: Cell | undefined) => !!c?.v && ((!SPECIAL.has(c.v) && !byId(c.v)) || (meal(k) && c.v === NEARBY_MEAL));
+  const full = completeBoard(board);
+  const holes = full.days.map((d) => new Set(SLOT_KEYS.filter((k) => isHole(k, d.cells[k]))));
+  full.days.forEach((d, i) => {
+    // 빠진 종일 장소는 오전·오후 두 칸을 함께 비운다.
+    if (holes[i].has("오전") && d.cells["오후"].cont && d.cells["오후"].v === d.cells["오전"].v) holes[i].add("오후");
+    if (holes[i].has("오후") && d.cells["오후"].cont && d.cells["오전"].v === d.cells["오후"].v) holes[i].add("오전");
+  });
+  if (!holes.some((h) => h.size)) return board;
+  const locks = full.days.map((d) => Object.fromEntries(SLOT_KEYS.map((k) => [k, d.cells[k].lock])) as Record<SlotKey, boolean>);
+  const draft: Board = { ...full, days: full.days.map((d, i) => ({ ...d, cells: Object.fromEntries(SLOT_KEYS.map((k) =>
+    [k, holes[i].has(k) ? { v: null, lock: false } : { ...d.cells[k], lock: true }])) as Record<SlotKey, Cell> })) };
+  const filled = optimize(draft, regionId, query);
+  return { ...filled, revision: board.revision, days: filled.days.map((d, i) => ({ ...d, cells: Object.fromEntries(SLOT_KEYS.map((k) =>
+    [k, { ...d.cells[k], lock: holes[i].has(k) ? false : locks[i][k] }])) as Record<SlotKey, Cell> })) };
 }
