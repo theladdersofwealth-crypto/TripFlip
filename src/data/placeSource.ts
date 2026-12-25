@@ -6,6 +6,7 @@ import { applyWikiBoost } from "./wikiBoost";
 import { applyApprovedFacts } from "./approvedCatalog";
 import { CHECKED_SUPPLEMENTAL_SIGHTS } from "./checkedPlaceCoordinates";
 import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "./extraSights";
+import { NHATRANG_SUPPLEMENT, NHATRANG_SUPPLEMENT_ATTRS } from "./nhatrangSupplement";
 import { DINING_PLACES, GUIDE_OPEN_PLACES, MAP_ONLY_PLACES, withMapDining } from "./dining";
 import { PLACE_ATTRS } from "./placeAttrs";
 import { withConcepts } from "./placeConcepts";
@@ -36,5 +37,5 @@ const TAIPEI_ROUTE: PlaceV1 = {
   penalty: 0, grade: null,
 };
 
-Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
-ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].filter((p) => !isExcludedPlace(p)).map(withConcepts));
+Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, NHATRANG_SUPPLEMENT_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
+ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, ...NHATRANG_SUPPLEMENT, TAIPEI_ROUTE].filter((p) => !isExcludedPlace(p)).map(withConcepts));
