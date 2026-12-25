@@ -1,5 +1,5 @@
 // 목적지 직접 선택(P1): 빌드 때 만드는 정적 색인(public/search/destinations.json)과 검색 함수.
-// 색인 값은 앱에 이미 있는 권역 자료(이름·국가·영문 검색명·공항 코드)만 쓴다. 별칭을 손으로 지어내지 않는다.
+// 색인 값은 앱에 이미 있는 권역 자료(이름·국가·영문 검색명·공항 코드)와 널리 쓰는 줄임말·표기 차이(src/data/destinationAliases.ts)만 쓴다.
 import type { RegionQuery } from "@/services/regionScore";
 
 export const DESTINATION_INDEX_VERSION = 1;
@@ -17,7 +17,7 @@ export interface DestinationEntry {
   countryEn: string | null;
   /** 항공 검색에 쓰는 공항(또는 도시) 코드. 도시 고유 공항이 아닐 수 있다(예: 교토 → KIX) */
   airport: string | null;
-  /** 앱 자료에 이미 있는 다른 표기(세계 권역 조회명 등). 지어낸 별칭은 넣지 않는다 */
+  /** 다른 표기: 세계 권역 조회명과 널리 쓰는 줄임말·표기 차이(LA, 라스베가스 등) */
   aliases: string[];
   /** 화면 표시명. 같은 이름의 도시가 여러 나라에 있으면 나라를 붙인다 */
   label: string;

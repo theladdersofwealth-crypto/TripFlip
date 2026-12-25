@@ -7,12 +7,13 @@ import PLACE_PHOTOS from "@/data/placePhotos.json";
 // 목적지 직접 선택용 정적 색인을 만든다(빌드·개발 서버 시작 전 실행).
 //   public/search/destinations.json        권역 358곳(시범 5곳과 세계 권역 중복 제거)
 //   public/search/destination-places.json  등록 장소 이름 → 권역(미지원 도시의 '근처 권역' 안내용)
-// 앱 자료에 있는 값만 쓴다. 별칭·공항을 손으로 지어내지 않는다.
+// 앱 자료에 있는 값과 널리 쓰는 줄임말·표기 차이(src/data/destinationAliases.ts)만 쓴다. 공항을 손으로 지어내지 않는다.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALL_PLACES, ALL_REGIONS, PILOT_TWIN_OF, isMealPlace } from "@/services/regionScore";
 import { buildDestinationIndex, type DestinationPlaceRow } from "@/lib/destinationSearch";
+import { DESTINATION_ALIASES } from "@/data/destinationAliases";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const world = JSON.parse(readFileSync(join(root, "scripts/world-regions.json"), "utf8")) as { id: string; country: string; countryEn?: string; name: string; query?: string }[];
@@ -24,7 +25,8 @@ const worldById = new Map(world.map((w) => [w.id, w]));
 for (const r of ALL_REGIONS) {
   const w = worldById.get(PILOT_TWIN_OF[r.id] ?? r.id);
   const city = w?.query?.split(",")[0]?.trim();
-  if (city) aliases[r.id] = [city];
+  const list = [...(city ? [city] : []), ...(DESTINATION_ALIASES[r.id] ?? [])];
+  if (list.length) aliases[r.id] = list;
 }
 
 const index = buildDestinationIndex(ALL_REGIONS, countryEn, aliases);
