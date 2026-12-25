@@ -6,6 +6,7 @@ import type { RegionQuery, RegionResult } from "@/services/regionScore";
 import { regionPlaces, tripDays } from "@/services/regionScore";
 import type { DayPrefs, Transport } from "@/lib/flow";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
+import { isDawnOnly, placeSlot } from "@/data/placeTiming";
 import { openDuring } from "@/data/seasonal";
 import { dayVisitCapacity, hasYoungChild, needsYoungChildConfirmation } from "@/lib/travelParty";
 import { addCalendarDays } from "@/lib/travelDates";
@@ -30,8 +31,10 @@ export interface DayPlan {
 }
 
 // 시간대·체류·아이친화는 GPT·제미나이 추정값(PLACE_ATTRS). 없으면 태그로 판단한다.
-const slotOf = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0];
+const slotOf = (p: PlaceV1) => placeSlot(p.id);
 export const kidFit = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[2];
+/** 일출·열기구·탁발·아침시장: 표 시각보다 일찍 나가야 하는 곳 */
+const dawnNote = (p: PlaceV1) => isDawnOnly(p.id) ? " · 일출·이른 아침 일정이라 시작 시각을 앞당겨 확인" : "";
 export const isNight = (p: PlaceV1) => slotOf(p) === "저녁" || p.tags.includes("야경·야시장");
 const ORDER = { 오전: 0, 아무때나: 1, 오후: 2, 저녁: 3, 종일: 1 } as const;
 /** 테마파크·먼 당일 명소는 하루를 통째로 쓴다 */
@@ -207,7 +210,7 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     }
     rows.push({ time: toTime(t), end: toTime(t + move), kind: "move", title: `이동 · ${prefs.transport}`, sub: legNote(leg) });
     t += move;
-    const details = `${slot.label} · ${slot.place.tags.join(" · ")} · 체류 ${stay}분 (예상) · 운영시간 미확인`;
+    const details = `${slot.label} · ${slot.place.tags.join(" · ")} · 체류 ${stay}분 (예상) · 운영시간 미확인${dawnNote(slot.place)}`;
     if (day.fullDay && !lunch && t < 12 * 60) {
       const morning = Math.min(stay, 12 * 60 - t);
       rows.push({ time: toTime(t), end: toTime(t + morning), kind: "visit", title: slot.place.name, sub: details });
@@ -320,7 +323,7 @@ function familyTimetable(day: DayPlan, prefs: DayPrefs, rows: TimeRow[], ready: 
     });
     if (out) move(start, out, "이동");
     rows.push({ time: toTime(start + before), end: toTime(end - after), kind: fixed || title === "디저트" ? "meal" : "visit",
-      title: name, sub: "영업시간·유아 편의시설 미확인" });
+      title: name, sub: `영업시간·유아 편의시설 미확인${place ? dawnNote(place) : ""}` });
     if (back) move(end - after, back, "숙소 복귀");
   }
   reserve("점심", day.meals?.점심, 60, lunch, deadline, true);
