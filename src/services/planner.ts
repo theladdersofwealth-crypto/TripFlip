@@ -5,7 +5,7 @@ import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
-import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS } from "@/data/dining";
+import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, isMapOnlyDining } from "@/data/dining";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
@@ -645,10 +645,13 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       .filter((x) => !x.area || !young || familyDiningPrice(x.p) !== "고")
       // 만 5세 미만 동반: 미쉐린 스타 고급 레스토랑(공개 가이드 항목)은 자동으로 넣지 않는다.
       .filter((x) => !young || !GUIDE_FINE_DINING_IDS.has(x.p.id))
+      .filter((x) => slot !== "디저트" || !isMapOnlyDining(x.p))
       .map((x) => {
         // 같은 동네 식당은 1km 안쪽과 같은 동선 점수로 본다(좌표는 만들지 않음).
         let adj = x.area ? 80 : x.e.total;
         if (x.p.dining?.mapRecord?.status === "confirmed") adj += 8 * diningWeight;
+        // 지도 등록 식당(맛·평판 근거 없음)은 아래에서 가이드·확인 식당이 없을 때만 고른다.
+        else if (isMapOnlyDining(x.p)) adj -= 10;
         // 공개 가이드에만 있고 구글 지도 영업 확인이 없는 곳은 확인된 곳 뒤로.
         else if (x.p.dining) adj -= 10;
         const cuisine = x.p.dining?.cuisine ?? x.p.tags[0] ?? "";
@@ -659,7 +662,12 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         else if (a?.lat != null && b.lat != null && a.lon != null && b.lon != null) adj += km(a.lat, a.lon, b.lat, b.lon) <= 3 ? 15 : km(a.lat, a.lon, b.lat, b.lon) <= 8 ? 6 : 0;
         return { ...x, adj, cuisine };
       })
-      .sort((a, b) => (young ? Number(familyDiningPrice(a.p) === "고") - Number(familyDiningPrice(b.p) === "고") : 0) || b.adj - a.adj)[0];
+      .sort((a, b) => (young ? Number(familyDiningPrice(a.p) === "고") - Number(familyDiningPrice(b.p) === "고") : 0) || b.adj - a.adj);
+  const pickMeal = (di: number, slot: SlotKey, anchors: PlaceV1[]) => {
+    const list = mealPick(di, slot, anchors);
+    const best = list.find((x) => !isMapOnlyDining(x.p));
+    return best && best.adj >= 40 ? best : list.find((x) => isMapOnlyDining(x.p)) ?? best;
+  };
 
   for (let di = 0; di < days.length; di++) {
     const d = days[di];
@@ -729,7 +737,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     (["점심", "저녁"] as SlotKey[]).forEach((k) => {
       if (!free(c[k]) || c[k].v) return;
       if (di === last && k === "저녁") return;
-      const p = mealPick(di, k, anchors);
+      const p = pickMeal(di, k, anchors);
       if (p && p.adj >= 40) {
         c[k] = { v: p.p.id, lock: false };
         rememberMeal(p.p);
@@ -737,7 +745,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       } else c[k] = { v: noMealCell(anchors, allDayOn[di]), lock: false };
     });
     if (d.dessert && di < last && free(c["디저트"])) {
-      const p = mealPick(di, "디저트", anchors);
+      const p = pickMeal(di, "디저트", anchors);
       c["디저트"] = { v: p && p.adj >= 40 ? p.p.id : null, lock: false };
       if (p && p.adj >= 40) rememberMeal(p.p);
     }
@@ -797,7 +805,9 @@ export function cellLabel(v: string | null): string {
   if (v === NEARBY_MEAL) return "근처 식당 자유식";
   if (v === PARK_MEAL) return "파크 안에서 식사";
   if (v === TRIP_MEAL) return "근교 현지에서 식사";
-  return byId(v)?.name ?? "알 수 없는 장소";
+  const p = byId(v);
+  if (p && isMapOnlyDining(p)) return `${p.name} (지도 등록 식당)`;
+  return p?.name ?? "알 수 없는 장소";
 }
 export const isSpecial = (v: string | null) => !v || SPECIAL.has(v);
 

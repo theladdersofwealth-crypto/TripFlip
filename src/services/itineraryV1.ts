@@ -11,6 +11,7 @@ import { dayVisitCapacity, hasYoungChild, needsYoungChildConfirmation } from "@/
 import { addCalendarDays } from "@/lib/travelDates";
 import { effectivePenalty } from "@/lib/geo";
 import { DEPARTURE_RETURN_BY_MIN, DAY_END_MIN, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
+import { isMapOnlyDining } from "@/data/dining";
 
 export { stayMinutes };
 
@@ -165,7 +166,9 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
         ? restaurant.dining.mapRecord
           ? `${restaurant.dining.mapRecord.area ? `${restaurant.dining.mapRecord.area} · ` : ""}좌표 미등록 후보 · 위치·이동시간·영업 확인 필요`
           : "주소만 등록된 후보 · 위치·이동시간·영업 확인 필요"
-        : "추천 후보 · 운영시간·편의시설 확인 필요";
+        : isMapOnlyDining(restaurant)
+          ? "지도 등록 식당 · 맛·평판 근거 없음, 영업·메뉴 확인 필요"
+          : "추천 후보 · 운영시간·편의시설 확인 필요";
     rows.push({ time: toTime(t), end: toTime(t + 60), kind: "meal", title: restaurant ? `${title} · ${restaurant.name}` : `${title} · 식당 미정`, sub: mealSub });
     t += 60;
     if (title === "점심") lunch = true;

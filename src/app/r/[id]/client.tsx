@@ -29,6 +29,7 @@ import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
 import { directPickWarnings } from "@/components/DirectPickCard";
+import { isMapOnlyDining } from "@/data/dining";
 import { gatewayNote } from "@/services/regions";
 
 const CONDITIONS: Condition[] = ["보통", "피곤", "매우 피곤"];
@@ -567,7 +568,7 @@ function PickSheet({ regionId, board, di, slot, q, onClose, onPick, onToggleLock
               {meal && p.dining?.mapRecord ? <DiningMapDetails place={p} /> : <>
                 {p.dining?.address && <p>{p.dining.address}</p>}
                 <p>{meal ? "영업시간·가격·아기의자·키즈메뉴는 방문 전에 확인해 주세요." : e.parts.join(" · ") || "이동·체류시간과 적합도는 참고용이에요."}</p>
-                {p.dining?.sourceUrl ? <><p>가이드 등록 자료 · 조회 {p.dining.checkedAt}. 음식 종류는 설명에 따른 분류예요.</p><a href={p.dining.sourceUrl} target="_blank" rel="noopener noreferrer">{p.dining.source} 원문</a><span> · CC BY-SA 4.0</span></> : <p>기존 후보 자료 · 현장 정보 확인 필요</p>}
+                {isMapOnlyDining(p) ? <><p>지도 등록 식당 · 조회 {p.dining!.checkedAt}. Overture Maps에 영업 중으로 등록된 곳이고 맛·평판 근거는 없어요.</p><a href={p.dining!.sourceUrl!} target="_blank" rel="noopener noreferrer">Overture Maps 출처</a></> : p.dining?.sourceUrl ? <><p>가이드 등록 자료 · 조회 {p.dining.checkedAt}. 음식 종류는 설명에 따른 분류예요.</p><a href={p.dining.sourceUrl} target="_blank" rel="noopener noreferrer">{p.dining.source} 원문</a><span> · CC BY-SA 4.0</span></> : <p>기존 후보 자료 · 현장 정보 확인 필요</p>}
                 <ThumbCredit img={img} />
               </>}
             </div></details>

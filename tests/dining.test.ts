@@ -448,3 +448,20 @@ test("12/25 인기 권역 보강: 언어판별 위키보이지 판 링크와 확
     assert.equal(free.length, 0, regionId);
   }
 });
+
+test("지도 등록 식당은 가이드·확인 식당이 없을 때만 식사 칸에 들어가고 표시·미식 점수에서 구분된다", async () => {
+  const { MAP_ONLY_PLACES, isMapOnlyDining } = await import("../src/data/dining");
+  const { scoreVerifiedDining } = await import("../src/services/diningScore");
+  assert.ok(MAP_ONLY_PLACES.length >= 500);
+  assert.equal(scoreVerifiedDining(MAP_ONLY_PLACES.filter((p) => p.region === "PQ"), 5).verifiedCount, null);
+  const couple = [{ id: "1", name: "1", relationship: "self" as const, age: 33, mobility: "standard" as const, stroller: false, preferences: [] }, { id: "2", name: "2", relationship: "spouse" as const, age: 32, mobility: "standard" as const, stroller: false, preferences: [] }];
+  const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-14", perDay: 2, main: "관광", subs: [], interests: ["관광"], members: couple } as never;
+  const pq = emptyBoard("PQ", q).days.flatMap((d) => (["점심", "저녁"] as const).map((k) => d.cells[k]?.v));
+  assert.ok(!pq.includes("meal"));
+  const mapCell = pq.find((v) => v && isMapOnlyDining(byId(v)));
+  assert.ok(mapCell);
+  assert.match(cellLabel(mapCell!), /\(지도 등록 식당\)$/);
+  // 가이드 식당이 충분한 다낭은(지도 등록 식당도 있음) 지도 등록 식당을 쓰지 않는다.
+  const hk = emptyBoard("DN", q).days.flatMap((d) => (["점심", "저녁"] as const).map((k) => d.cells[k]?.v));
+  assert.ok(!hk.some((v) => v && isMapOnlyDining(byId(v))));
+});

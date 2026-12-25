@@ -6,7 +6,7 @@ import { applyWikiBoost } from "./wikiBoost";
 import { applyApprovedFacts } from "./approvedCatalog";
 import { CHECKED_SUPPLEMENTAL_SIGHTS } from "./checkedPlaceCoordinates";
 import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "./extraSights";
-import { DINING_PLACES, GUIDE_OPEN_PLACES, withMapDining } from "./dining";
+import { DINING_PLACES, GUIDE_OPEN_PLACES, MAP_ONLY_PLACES, withMapDining } from "./dining";
 import { PLACE_ATTRS } from "./placeAttrs";
 import { withConcepts } from "./placeConcepts";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF } from "./placeRules";
@@ -26,6 +26,7 @@ export const ALL_PLACES: PlaceV1[] = withMapDining([
   }),
   ...DINING_PLACES,
   ...GUIDE_OPEN_PLACES,
+  ...MAP_ONLY_PLACES,
 ]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).filter(p=>!MACAU_DAY_TRIP_PLACES.some((m) => m.id === p.id) && !isExcludedPlace(p));
 
 const TAIPEI_ROUTE: PlaceV1 = {
