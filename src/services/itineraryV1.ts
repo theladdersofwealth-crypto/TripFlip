@@ -11,7 +11,7 @@ import { dayVisitCapacity, hasYoungChild, needsYoungChildConfirmation } from "@/
 import { addCalendarDays } from "@/lib/travelDates";
 import { effectivePenalty } from "@/lib/geo";
 import { DEPARTURE_RETURN_BY_MIN, DAY_END_MIN, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
-import { isMapOnlyDining } from "@/data/dining";
+import { isMapOnlyDining, isMealNote } from "@/data/dining";
 
 export { stayMinutes };
 
@@ -162,6 +162,8 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     const restaurant = day.meals ? day.meals[title] : food.shift();
     const mealSub = !restaurant
       ? near
+      : isMealNote(restaurant)
+        ? "현지 식사 안내 · 위키보이지 등 여행 안내 문서 기준, 영업·메뉴 확인 필요"
       : restaurant.dining && restaurant.lat == null
         ? restaurant.dining.mapRecord
           ? `${restaurant.dining.mapRecord.area ? `${restaurant.dining.mapRecord.area} · ` : ""}좌표 미등록 후보 · 위치·이동시간·영업 확인 필요`

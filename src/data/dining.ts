@@ -4,6 +4,7 @@ import pendingDining from "./pendingDining.json";
 import diningCoordinates from "./diningCoordinates.json";
 import guideDining from "./guideDining.json";
 import mapDining from "./mapDining.json";
+import { REGION_MEAL_NOTES } from "./regionMealNotes";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
@@ -61,6 +62,20 @@ export const MAP_ONLY_PLACES: PlaceV1[] = (mapDining as MapRow[]).map(([id, regi
     sourceUrl: "https://docs.overturemaps.org/attribution/", checkedAt: "2026-12-25", license: "Overture Maps 출처별 라이선스", website: null },
 }));
 export const isMapOnlyDining = (p: PlaceV1 | undefined): boolean => p?.dining?.source === MAP_ONLY_SOURCE;
+
+
+/** 식당 자료가 없는 권역의 식사 칸 안내(현지에서 실제로 먹는 방법, 출처 문서 그대로). 장소 목록에는 넣지 않고 식사 칸에만 쓴다. */
+export const MEAL_NOTE_PREFIX = "mealnote-";
+export const MEAL_NOTE_PLACES: ReadonlyMap<string, PlaceV1> = new Map(Object.entries(REGION_MEAL_NOTES).map(([region, note]) => {
+  const id = MEAL_NOTE_PREFIX + region;
+  return [id, {
+    id, region, name: note.text, en: note.text, concepts: ["미식"], tags: ["로컬푸드"],
+    travel: "현지 식사 안내", penalty: 0, grade: null,
+    dining: { kind: "restaurant", styles: [], cuisine: null, address: null, source: "현지 식사 안내 · Wikivoyage",
+      sourceUrl: note.sources[0] ?? null, checkedAt: "2026-12-25", license: "CC-BY-SA-4.0", website: null },
+  } satisfies PlaceV1];
+}));
+export const isMealNote = (p: PlaceV1 | undefined): boolean => !!p?.id.startsWith(MEAL_NOTE_PREFIX);
 
 export function withMapDining(places: PlaceV1[]): PlaceV1[] {
   const merged = [...places];

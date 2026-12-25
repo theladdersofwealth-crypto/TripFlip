@@ -465,3 +465,16 @@ test("지도 등록 식당은 가이드·확인 식당이 없을 때만 식사 �
   const hk = emptyBoard("DN", q).days.flatMap((d) => (["점심", "저녁"] as const).map((k) => d.cells[k]?.v));
   assert.ok(!hk.some((v) => v && isMapOnlyDining(byId(v))));
 });
+
+test("식당 자료가 없는 홉스골은 자유식 대신 출처 있는 현지 식사 안내를 넣는다", async () => {
+  const { MEAL_NOTE_PLACES, isMealNote } = await import("../src/data/dining");
+  for (const p of MEAL_NOTE_PLACES.values()) assert.match(p.dining!.sourceUrl!, /^https:\/\//);
+  const couple = [{ id: "1", name: "1", relationship: "self" as const, age: 33, mobility: "standard" as const, stroller: false, preferences: [] }, { id: "2", name: "2", relationship: "spouse" as const, age: 32, mobility: "standard" as const, stroller: false, preferences: [] }];
+  const q = { ...DEFAULT_QUERY, startDate: "2027-07-10", endDate: "2027-07-14", perDay: 2, main: "관광", subs: [], interests: ["관광"], members: couple } as never;
+  const cells = emptyBoard("mon-khatgal", q).days.flatMap((d) => (["점심", "저녁"] as const).map((k) => d.cells[k]?.v)).filter((v): v is string => !!v && v !== "leave");
+  assert.ok(cells.length > 0);
+  assert.ok(!cells.includes("meal"));
+  const notes = cells.filter((v) => isMealNote(byId(v)));
+  assert.ok(notes.length >= cells.length / 2, cells.join(","));
+  assert.match(cellLabel(notes[0]), /게르 캠프/);
+});
