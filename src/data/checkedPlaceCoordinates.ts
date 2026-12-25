@@ -7,6 +7,15 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-25: individual Oceania source checks. Visitor facility or representative points, not entrance guarantees.
+  "aus-sydney-mrs-macquaries-point": ["aus-sydney","미세스 맥콰리 포인트",-33.859032,151.222162,"https://www.openstreetmap.org/node/13816944","대표점","v9"],
+  "aus-melbourne-st-pauls-cathedral": ["aus-melbourne","세인트 폴 대성당",-37.816874,144.96765,"https://www.openstreetmap.org/way/13127644","장소","v25"],
+  "aus-melbourne-fitzroy-gardens": ["aus-melbourne","피츠로이 가든",-37.812684,144.980505,"https://www.openstreetmap.org/way/4817020","대표점","v23"],
+  "aus-melbourne-985": ["aus-melbourne","필립 아일랜드 펭귄 퍼레이드",-38.507619,145.14813,"https://www.openstreetmap.org/way/732954688","대표점","v5"],
+  "aus-cairns-281": ["aus-cairns","케언스 에스플러네이드 라군",-16.91964,145.777976,"https://www.openstreetmap.org/way/55293523","장소","v17"],
+  "aus-cairns-kuranda-scenic-railway": ["aus-cairns","쿠란다 관광열차(케언즈역)",-16.925738,145.771165,"https://www.openstreetmap.org/way/473359114","대표점","v1"],
+  "new-auckland-tc1": ["new-auckland","마이클 조셉 새비지 기념공원",-36.846642,174.826254,"https://www.openstreetmap.org/way/13713754","대표점","v13"],
+  "new-queenstown-x13": ["new-queenstown","월터 피크 하이컨트리 팜",-45.112285,168.543814,"https://www.openstreetmap.org/way/256277788","대표점","v3"],
   // 2026-12-19 · Phu Quoc, Wikivoyage contributors, CC BY-SA 4.0 · map markers (lon,lat → lat,lon)
   "pq-sao": ["PQ","사오 해변",10.056788,104.036246,"https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433","대표점","5448433"],
   "pq-prison": ["PQ","푸꾸옥 감옥",10.04329,104.01865,"https://en.wikivoyage.org/w/index.php?title=Phu_Quoc&oldid=5448433","대표점","5448433"],
@@ -2916,13 +2925,19 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const supersededLakeLouisePin = p.id === "can-banff-342" && p.lat === 51.42528 && p.lon === -116.18056;
   // Legacy Blue Lagoon pin is the Vang Vieng city point, not the named lagoon.
   const supersededBlueLagoon = p.id === "lao-vangvieng-515" && p.lat === 18.92667 && p.lon === 102.44944;
-  const superseded = supersededBlueLagoon || supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
+  // Existing named visitor attractions had generic island, promenade, or mountain pins.
+  const supersededOceaniaPin = (p.id === "aus-melbourne-985" && p.lat === -38.48333 && p.lon === 145.23333) || (p.id === "aus-cairns-281" && p.lat === -16.91301 && p.lon === 145.76977) || (p.id === "new-queenstown-x13" && p.lat === -45.1286 && p.lon === 168.56);
+  const superseded = supersededOceaniaPin || supersededBlueLagoon || supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
   if (!superseded && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"aus-sydney-mrs-macquaries-point","region":"aus-sydney","name":"미세스 맥콰리 포인트","en":"Mrs Macquarie's Point","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"항만을 조망하는 곶 대표점. 입구 아님."},
+  {"id":"aus-melbourne-st-pauls-cathedral","region":"aus-melbourne","name":"세인트 폴 대성당","en":"St Paul's Cathedral, Melbourne","concepts":["관광"],"tags":["역사·문화"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"성당 건물 대표점."},
+  {"id":"aus-melbourne-fitzroy-gardens","region":"aus-melbourne","name":"피츠로이 가든","en":"Fitzroy Gardens","concepts":["관광"],"tags":["자연경관"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"공원 대표점. 방문자센터 입구 아님."},
+  {"id":"aus-cairns-kuranda-scenic-railway","region":"aus-cairns","name":"쿠란다 관광열차(케언즈역)","en":"Kuranda Scenic Railway (Cairns Station)","concepts":["액티비티"],"tags":["체험"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"케언즈 출발역의 관광열차 시설. 역 건물 대표점이며 열차 승차 입구는 별도 안내 확인."},
   {"id":"nor-bergen-floyen-viewpoint","region":"nor-bergen","name":"플뢰이엔 산 전망대","en":"Fløyen Viewpoint","concepts":["관광"],"tags":["전망대","사진촬영"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"플뢰이엔 정상 조망 지점. 푸니쿨라 하부 탑승장이 아니에요."},
   {"id":"nor-bergen-voss-gondol","region":"nor-bergen","name":"보스 곤돌라","en":"Voss Gondol","concepts":["관광"],"tags":["체험","전망대"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"베르겐 시내가 아닌 보스역 옆 하부 승강장 건물 위치."},
   {"id":"swi-geneva-mont-blanc-pier","region":"swi-geneva","name":"레만 호수 몽블랑 선착장","en":"CGN Genève-Mont-Blanc Pier","concepts":["관광"],"tags":["명소","체험"],"travel":"거점에서 직선거리 기준","penalty":0,"grade":null,"note":"제네바 몽블랑 부두의 승선 플랫폼. 레만 호수 전체나 다른 선착장과 달라요."},

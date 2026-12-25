@@ -74,7 +74,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 62);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 66);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -466,4 +466,25 @@ test("December 24 North America review preserves canonical IDs and visitor-side 
   assert.equal(byId("uni-chicago-starbucks-reserve-roastery")?.grade, null);
   assert.deepEqual([byId("uni-losangeles-x7")?.lat, byId("uni-losangeles-x7")?.lon], [34.071775,-118.36084]);
   assert.deepEqual([byId("can-whistler-1")?.lat, byId("can-whistler-1")?.lon], [50.0694,-122.946]);
+});
+
+test("December 25 Oceania review applies only verified unique pins and exact legacy corrections", () => {
+  for (const id of ["aus-sydney-mrs-macquaries-point","aus-melbourne-st-pauls-cathedral","aus-melbourne-fitzroy-gardens","aus-melbourne-985","aus-cairns-281","aus-cairns-kuranda-scenic-railway","new-auckland-tc1","new-queenstown-x13"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  for (const id of ["aus-melbourne-985","aus-cairns-281","new-queenstown-x13"]) {
+    const base = WORLD_PLACES.find(p => p.id === id);
+    assert.ok(base, id);
+    assert.notDeepEqual([base.lat, base.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    const other = {...base, lat: base.lat! + 0.01};
+    assert.equal(applyCheckedPlaceCoordinates(other), other, id);
+  }
+  assert.equal(CHECKED_PLACE_COORDINATES["new-queenstown-x13"][5], "대표점");
+  assert.equal(CHECKED_PLACE_COORDINATES["aus-cairns-kuranda-scenic-railway"][5], "대표점");
+  assert.equal(byId("aus-cairns-kuranda-scenic-railway")?.grade, null);
+  assert.deepEqual([byId("aus-sydney-970")?.lat, byId("aus-sydney-970")?.lon], [-33.85706,151.2149]);
 });
