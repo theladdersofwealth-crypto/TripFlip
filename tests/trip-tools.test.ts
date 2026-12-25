@@ -51,3 +51,35 @@ test("준비물은 동행·날씨 근거가 있을 때만 해당 항목을 넣�
   for (const id of ["stroller", "diaper", "kid-meds", "rain", "heat"]) assert.ok(kid.includes(id), id);
   assert.ok(!buildChecklist(q, { judge: "미확인", tmax: 35 }).some((i) => i.id === "heat"), "미확인 날씨는 쓰지 않음");
 });
+
+import { settle, payerNames } from "../src/lib/tripTools";
+import { cheaperDates, flightCodes, setLiveSummary } from "../src/lib/livePrices";
+
+test("N빵 정산은 1/N 기준 최소 송금으로 나눈다", () => {
+  const r = settle(3, [{ id: "1", title: "저녁", krw: 90000, payer: 0 }, { id: "2", title: "택시", krw: 30000, payer: 1 }]);
+  assert.equal(r.total, 120000);
+  assert.equal(r.share, 40000);
+  assert.deepEqual(r.transfers.sort((a, b) => a.from - b.from), [{ from: 1, to: 0, krw: 10000 }, { from: 2, to: 0, krw: 40000 }]);
+  assert.deepEqual(settle(2, []).transfers, []);
+  assert.deepEqual(payerNames({ ...q, adults: 3, members: [] }), ["나", "동행1", "동행2"]);
+});
+
+test("더 싼 출발일은 같은 박수·앞뒤 10일·15%와 3만원 이상 쌀 때만 최근 수집 표본으로 보여 준다", () => {
+  const codes = flightCodes("jap-tokyo")!;
+  assert.ok(codes);
+  setLiveSummary({
+    v: 2, flightMode: "nonstop", updatedAt: "2026-12-25T00:00:00Z", windowDays: 14, days: { flight: 14, hotel: 14 }, counts: { flightSnapshots: 1, hotelBatches: 1 },
+    flights: { [codes.city]: { "2027-01": [300000, 50] } }, hotels: {},
+    flightDates: { [codes.city]: {
+      "2027-01-12/2027-01-15": [220000, 6], // 3박, 8만원 싸다 → 표시
+      "2027-01-13/2027-01-16": [280000, 6], // 2만원만 싸다 → 제외
+      "2027-01-12/2027-01-16": [150000, 6], // 4박 → 제외
+      "2027-01-30/2027-02-02": [150000, 6], // 10일 넘게 떨어짐 → 제외
+      "2026-12-24/2026-12-27": [100000, 6], // 이미 지난 날짜 → 제외
+    } },
+  });
+  const r = cheaperDates("jap-tokyo", "2027-01-15", "2027-01-18", "2026-12-25");
+  assert.deepEqual(r.map((c) => [c.start, c.krw, c.saveKrw, c.refBasis]), [["2027-01-12", 220000, 80000, "month"]]);
+  setLiveSummary(null);
+  assert.deepEqual(cheaperDates("jap-tokyo", "2027-01-15", "2027-01-18", "2026-12-25"), []);
+});

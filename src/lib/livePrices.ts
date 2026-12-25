@@ -138,6 +138,35 @@ export function bestFlightReference(regionKey: string, startDate: string, endDat
   return recent ? { info: recent, source: "live" as const } : { info: stored, source: "static" as const };
 }
 
+export interface CheaperDate { start: string; end: string; krw: number; samples: number; saveKrw: number; refBasis: "date" | "month" }
+/**
+ * 같은 박수로 출발일만 앞뒤 windowDays 안에서 옮겼을 때 최근 수집 직항 왕복 표본이 더 싼 날짜(싼 순, 최대 limit개).
+ * 비교 기준은 내 날짜 표본(있으면) 또는 출발월 참고가(하한)이고, 15% 이상·3만원 이상 쌀 때만 보여 준다. 최근 수집본이 없으면 빈 배열.
+ */
+export function cheaperDates(regionKey: string, startDate: string, endDate: string, today: string, windowDays = 10, limit = 2): CheaperDate[] {
+  const codes = flightCodes(regionKey);
+  const dates = live?.flightMode === "nonstop" ? live.flightDates : undefined;
+  if (!codes || !dates) return [];
+  const ref = liveFlightInfo(regionKey, startDate, endDate);
+  if (!ref || (ref.basis !== "date" && ref.basis !== "month")) return [];
+  const dayNo = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10))) / 86400000;
+  const nights = dayNo(endDate) - dayNo(startDate);
+  const best = new Map<string, CheaperDate>();
+  for (const code of [codes.airport, codes.city]) {
+    for (const [key, row] of Object.entries(dates[code] ?? {})) {
+      if (!validSample(row)) continue;
+      const [s, e] = key.split("/");
+      if (!s || !e || s === startDate || dayNo(e) - dayNo(s) !== nights) continue;
+      if (dayNo(s) <= dayNo(today) || Math.abs(dayNo(s) - dayNo(startDate)) > windowDays) continue;
+      const krw = Number(row[0]);
+      const saveKrw = ref.krw - krw;
+      if (saveKrw < 30000 || krw > ref.krw * 0.85) continue;
+      if (!best.has(key) || best.get(key)!.krw > krw) best.set(key, { start: s, end: e, krw, samples: Number(row[1]), saveKrw, refBasis: ref.basis });
+    }
+  }
+  return [...best.values()].sort((a, b) => a.krw - b.krw).slice(0, limit);
+}
+
 /** 결과에 남기는 항공 표본 수준 */
 export interface FlightSampleLevel {
   level: "date" | "month" | "other-month" | "none";
