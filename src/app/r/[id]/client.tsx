@@ -22,6 +22,7 @@ import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
 import { scoreRegion, tripDays } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
+import { TripTools } from "@/components/TripTools";
 import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip, isTicketPlace } from "@/components/RegionTabs";
 import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
@@ -425,6 +426,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
         })}
       </div>
       <p className="xs faint" style={{ marginTop: 8 }}>사진: 위키미디어 공용(작가·라이선스는 관광지 탭 &gt; 상세 보기). 사진 없는 곳은 색 블록으로 보여요.</p>
+      {!preview && <TripTools regionId={id} regionName={r.region.name} board={board} query={schedule} prefs={loadPrefs(id, plan)} weather={r.weather} storageKey={plan ?? board.key} />}
       </>}
 
       {tab !== "예약" && !plan && (

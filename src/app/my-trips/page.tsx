@@ -10,6 +10,7 @@ import { fmtDate } from "@/lib/travelDates";
 import { tripDays } from "@/services/regions";
 import { PLANS_SYNCED_EVENT, syncPlans } from "@/lib/planSync";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
+import { localToday, tripCountdown } from "@/lib/tripTools";
 
 export default function MyTripsPage() {
   const router = useRouter();
@@ -94,6 +95,7 @@ export default function MyTripsPage() {
                       {pending?.puts[p.id]?.conflict ? <span className="badge badge-warn">이 기기의 수정본</span>
                         : p.copyOf ? <span className="badge badge-free">수정본</span>
                         : originals.has(p.id) ? <span className="badge badge-muted">원본</span> : null}
+                      <CountdownBadge plan={p} />
                     </div>
                     <div className="small muted">{fmtDate(p.query.startDate)} ~ {fmtDate(p.query.endDate)} · {d - 1}박 {d}일 · {p.query.adults + p.query.children.length}명</div>
                     <PlanTime plan={p} pending={!!pending?.puts[p.id]} />
@@ -145,4 +147,12 @@ function SyncBadge({ id }: { id: string }) {
   if (st.state === "waiting") return <span className="chip chip-unknown xs" style={{ marginTop: 4 }}>⏳ 동기화 대기 · 연결되면 자동 저장</span>;
   if (st.state === "failed") return <span className="chip chip-no xs" style={{ marginTop: 4, color: "var(--danger)" }} onClick={(e) => { e.preventDefault(); void syncPlans(); }}>⚠ 저장 실패{st.error ? ` · ${st.error}` : ""} (눌러서 다시)</span>;
   return null;
+}
+
+function CountdownBadge({ plan }: { plan: SavedPlan }) {
+  const [today, setToday] = useState<string | null>(null);
+  useEffect(() => setToday(localToday()), []);
+  if (!today) return null;
+  const c = tripCountdown(plan.query.startDate, plan.query.endDate, today);
+  return <span className={`badge ${c.kind === "before" ? "badge-free" : c.kind === "during" ? "badge-ok" : "badge-muted"}`}>{c.label}</span>;
 }
