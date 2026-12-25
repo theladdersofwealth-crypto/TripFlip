@@ -23,11 +23,12 @@ import { normalizeTravelAreas, travelAreaOf, TRAVEL_AREAS, type TravelArea } fro
 import { retryLivePrices, useLivePriceStatus } from "@/lib/livePrices";
 import { useTripStore } from "@/store/TripStore";
 import { DirectPickCard } from "@/components/DirectPickCard";
+import { alignCardLandmarks } from "@/lib/cardLandmark";
 import { directRegionOf, resolveRegion } from "@/lib/resolveRegion";
 
 export default function ResultsPage() {
   const router = useRouter();
-  // 비회원: 1~3위는 실제로 보여 주고 4위부터 흐린 가짜 카드+가입 안내(형님 11/25). 로그인하면 전체 그대로
+  // 비회원도 10위까지 그대로 보여 준다(12/25 결정: 가입 전에 가치를 먼저 보게)
   const [member, setMember] = useState<boolean | null>(null);
   useEffect(() => {
     const on = () => setMember(!!loadAuth());
@@ -68,7 +69,7 @@ export default function ResultsPage() {
   if (areas.length && directRegion && (!pickedArea || !areas.includes(pickedArea))) scopes.push(directRegion.id);
   const waiting = usePlaceData(q ? scopes.join(",") : "");
   const ready = !waiting;
-  const results = useMemo(() => (q && ready ? scoreRegions(q) : []), [q, priceVersion, ready]);
+  const results = useMemo(() => (q && ready ? alignCardLandmarks(scoreRegions(q), q) : []), [q, priceVersion, ready]);
   // 직접 고른 여행지: 추천 순위·지역 필터와 무관하게 따로 계산해 맨 위 카드로 보여 준다(순위 대체 아님).
   const direct = useMemo(() => {
     if (!ready || !q || !directRegion) return null;

@@ -138,12 +138,55 @@ function writeFlow(key: string, v: unknown): boolean {
   try {
     sessionStorage.setItem(key, JSON.stringify(v));
     mem.delete(memKey);
+    keepGuestSnapshot();
     return true;
   } catch {
     mem.set(memKey, JSON.parse(JSON.stringify(v)));
     if (typeof window !== "undefined") window.dispatchEvent(new Event(STORAGE_FAIL_EVENT));
     return false;
   }
+}
+
+/**
+ * 비회원 기록 7일 보관(12/25 결정): 낮에 검색하고 저녁에 가족과 다시 보는 경우를 위해,
+ * 같은 기기·브라우저에서는 마지막 사용 뒤 7일 동안 검색 조건·일정판을 남긴다.
+ * 탭 세션 값을 localStorage 한 칸(GUEST_KEEP_KEY)에 복사해 두고, 새 탭에서 7일 안이면 되살린다.
+ * 7일이 지나거나 로그아웃·탈퇴(resetGuestState)하면 지운다. 로그인한 회원은 계정에 저장하니 복사하지 않는다.
+ */
+export const GUEST_KEEP_KEY = "tripflip:guest-keep";
+export const GUEST_KEEP_DAYS = 7;
+const GUEST_KEEP_MS = GUEST_KEEP_DAYS * 86400000;
+const GUEST_KEEP_KEYS = [K.query, K.homeDraft, "tripflip.flow.confirmed-defaults", K.prefs, K.boards, GUEST_LIVE_DRAFT_KEY];
+type GuestKeep = { savedAt: number; items: Record<string, string> };
+const signedIn = () => { try { return !!localStorage.getItem("tripflip:auth"); } catch { return false; } };
+
+function keepGuestSnapshot(now = Date.now()) {
+  if (!hasSession() || signedIn()) return;
+  try {
+    const items: Record<string, string> = {};
+    for (const k of GUEST_KEEP_KEYS) { const v = sessionStorage.getItem(k); if (v) items[k] = v; }
+    localStorage.setItem(GUEST_KEEP_KEY, JSON.stringify({ savedAt: now, items } satisfies GuestKeep));
+  } catch {}
+}
+
+/** 새 탭에서 비회원이 처음 들어올 때: 7일 안의 기록이면 되살리고(true), 아니면 모두 지운다(false). */
+export function resumeGuestState(now = Date.now()): boolean {
+  let keep: GuestKeep | null = null;
+  try { keep = JSON.parse(localStorage.getItem(GUEST_KEEP_KEY) || "null"); } catch {}
+  const fresh = !!keep && typeof keep.savedAt === "number" && now - keep.savedAt >= 0 && now - keep.savedAt <= GUEST_KEEP_MS && !!keep.items && typeof keep.items === "object";
+  if (!fresh || !hasSession()) { resetGuestState(); return false; }
+  try {
+    for (const k of GUEST_KEEP_KEYS) {
+      const v = keep!.items[k];
+      if (typeof v === "string") sessionStorage.setItem(k, v);
+    }
+  } catch { resetGuestState(); return false; }
+  liveDraftMemory = null;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(QUERY_EVENT));
+    window.dispatchEvent(new Event(PLANS_CHANGED_EVENT));
+  }
+  return true;
 }
 
 /** 이전 버전에서 폰 localStorage에 남겼던 검색 조건·초안·임시 일정·비회원 기록을 즉시 삭제한다 */
@@ -422,6 +465,7 @@ export function moveGuestPlansToAccount(ids?: string[]): number {
 
 /** 로그아웃 시 또는 새 게스트 세션 진입 시 기기에 남은 검색 조건·일정판·비회원 저장 기록을 모두 초기화한다 */
 export function resetGuestState() {
+  removeKey(GUEST_KEEP_KEY);
   for (const k of [K.query, K.homeDraft, CONFIRMED_DEFAULTS, K.prefs, K.boards, K.plans, GUEST_PLANS_KEY, "tripflip:v1", "tripflip:transplant-plan-backup"]) {
     removeKey(k);
     removeSessionKey(k);
@@ -455,6 +499,7 @@ export function saveGuestScheduleDraft(plan: SavedPlan) {
   liveDraftMemory = valid;
   try {
     if (hasSession()) sessionStorage.setItem(GUEST_LIVE_DRAFT_KEY, JSON.stringify(valid));
+    keepGuestSnapshot();
   } catch {}
 }
 

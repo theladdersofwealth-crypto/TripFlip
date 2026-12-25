@@ -11,6 +11,7 @@ import { recommendationCardReasons } from "@/lib/recommendationCard";
 import type { Concept } from "@/data/regionsV1";
 import { PILOT_TWIN_OF, type RegionResult } from "@/services/regionScore";
 import { verifiedRegionCenter } from "@/data/approvedCatalog";
+import { gatewayNote } from "@/services/regions";
 
 const HERO = [
   "#173b2d,#2f604b",
@@ -35,8 +36,6 @@ function budgetLine(total: number | null, budget: number | null | undefined, tra
   return `1인 기준 ${amount} ${delta > 0 ? "여유" : "초과"}`;
 }
 
-/** 비회원에게 실제로 공개하는 순위 수(형님 결정 11/25: 1~3위 공개, 4위부터 가입) */
-export const GUEST_OPEN = 3;
 
 /** 비회원용 흐린 결과: 공개분 이후(4위부터) 실제 여행지 이름·점수·경비는 화면(DOM)에 넣지 않고 모양만 같은 가짜 카드를 흐리게 보여 준다.
  *  count = 가려진 곳 수, startRank = 가짜 카드의 첫 순위 번호 */
@@ -108,7 +107,8 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
                 </div>
               </div>
               <div className="rank-hero-name">{r.region.name}</div>
-              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 직항 약 ${r.flightHours}시간` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
+              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 비행 약 ${r.flightHours}시간(거리 기준)` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
+              {gatewayNote(r.region.id) && <div className="rank-hero-sub">✈ {gatewayNote(r.region.id)}</div>}
               {summary && <div className="rank-summary">
                 <span title="최근 5년의 월별 기후를 여행일수로 환산한 값이며 예보가 아니에요.">{summary.weather}</span>
                 <span title={summary.landmark}>{summary.landmark}</span>

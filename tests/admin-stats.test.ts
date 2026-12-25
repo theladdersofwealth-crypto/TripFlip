@@ -56,11 +56,21 @@ test("관리자 통계는 소셜 회원 가입 후에도 퍼널과 회원 수를
       assert.deepEqual(await denied.json(), { ok: false, error: "admin_not_configured" });
     }
 
+    // 운영 사이트 밖에서 온 이벤트는 세지 않는다.
+    for (const origin of [undefined, "https://evil.example.test"]) {
+      const foreign = await worker.fetch(new Request("https://worker.example.test/e", {
+        method: "POST", headers: { "user-agent": "Synthetic browser", ...(origin ? { origin } : {}) },
+        body: JSON.stringify({ v: vid, s: "visit" }),
+      }), env);
+      assert.equal(foreign.status, 403);
+      assert.equal(foreign.headers.get("access-control-allow-origin"), null);
+    }
     const event = await worker.fetch(new Request("https://worker.example.test/e", {
-      method: "POST", headers: { "user-agent": "Synthetic browser" },
+      method: "POST", headers: { "user-agent": "Synthetic browser", origin: "https://tripflip.co.kr" },
       body: JSON.stringify({ v: vid, s: "visit" }),
     }), env);
     assert.equal(event.status, 200);
+    assert.equal(event.headers.get("access-control-allow-origin"), "https://tripflip.co.kr");
 
     const response = await worker.fetch(statsRequest(adminKey), env);
     assert.equal(response.status, 200);

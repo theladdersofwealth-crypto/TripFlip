@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ALL_REGIONS } from "@/services/regionScore";
 import Client from "./client";
+import { RegionGuide } from "./RegionGuide";
 
 export function generateStaticParams() {
   return ALL_REGIONS.map((r) => ({ id: r.id }));
@@ -18,6 +19,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title, description, alternates: { canonical: `/r/${r.id}` }, openGraph: { type: "website", siteName: "트립플립 TripFlip", locale: "ko_KR", title, description, url: `/r/${r.id}`, images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "트립플립 TripFlip 로고" }] } };
 }
 
-export default function Page() {
-  return <Suspense><Client /></Suspense>;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <>
+    <Suspense><Client /></Suspense>
+    <RegionGuide id={id} />
+  </>;
 }

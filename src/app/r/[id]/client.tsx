@@ -29,6 +29,7 @@ import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
 import { directPickWarnings } from "@/components/DirectPickCard";
+import { gatewayNote } from "@/services/regions";
 
 const CONDITIONS: Condition[] = ["보통", "피곤", "매우 피곤"];
 const WEATHERS: DayWeather[] = ["맑음", "비", "강풍"];
@@ -109,14 +110,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
     });
   }, [isMember, plan, preview, id, q, board, r]);
 
-  useEffect(() => {
-    if (isMember !== false || plan || preview || tab !== "일정" || !q || !board || !r) return;
-    try {
-      if (!sessionStorage.getItem(GUEST_PROMPTED_KEY)) setGuestPromptOpen(true);
-    } catch {
-      setGuestPromptOpen(true);
-    }
-  }, [isMember, plan, preview, tab, q, board, r]);
+  // 가입 안내는 일정 화면에 들어오자마자 띄우지 않는다(예약 버튼을 가림). 게스트가 '저장'을 누를 때만 연다.
   if (preview && snapshot === null) return <>
     <BackButton href="/" label="조건 선택" />
     <p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p>
@@ -261,7 +255,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
         </div>
       </div>
       <div className="region-quick-chips" aria-label="여행지 핵심 요약">
-        {r.flightHours != null && <span className="region-quick-chip">✈ 편도 약 {r.flightHours}시간</span>}
+        {r.flightHours != null && <span className="region-quick-chip">✈ 편도 약 {r.flightHours}시간(거리 기준)</span>}
+        {gatewayNote(r.region.id) && <span className="region-quick-chip">🚌 {gatewayNote(r.region.id)}</span>}
         {r.weather.judge !== "미확인" && <span className="region-quick-chip">☀ {r.weather.month}월 {r.weather.judge}</span>}
         <span className="region-quick-chip accent">
           💰 1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
@@ -315,8 +310,8 @@ function BoardInner({ regionId }: { regionId?: string }) {
       </section>}
       {isMember === false && !plan && !preview && (
         <div className="guest-unsaved-strip" role="status">
-          <span>🔒 게스트는 기기에 기록이 남지 않고 창을 닫으면 초기화돼요</span>
-          <button type="button" className="guest-unsaved-btn" onClick={goTransplant}>가입하고 계정에 저장 ›</button>
+          <span>🔒 게스트 일정은 이 기기에만 7일 동안 남아요</span>
+          <button type="button" className="guest-unsaved-btn" onClick={() => setGuestPromptOpen(true)}>가입하고 계정에 저장 ›</button>
         </div>
       )}
       {isMember === true && !plan && !preview && (
@@ -502,21 +497,21 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <div className="center-modal-back" onClick={dismissGuestPrompt}>
           <div className="center-modal guest-transplant-modal" role="dialog" aria-modal="true" aria-labelledby="guest-prompt-title" onClick={(e) => e.stopPropagation()}>
             <div className="between">
-              <span className="step-badge">🔒 게스트 일정 초기화 안내</span>
+              <span className="step-badge">🔒 게스트 일정 보관 안내</span>
               <button type="button" className="icon-btn" aria-label="안내 닫기" onClick={dismissGuestPrompt}>×</button>
             </div>
             <h3 id="guest-prompt-title" style={{ fontSize: 19, fontWeight: 900, lineHeight: 1.35 }}>
-              방금 만든 {r.region.name} 일정표,<br />나가면 기록이 사라져요
+              방금 만든 {r.region.name} 일정표,<br />계정에 저장해 둘까요?
             </h3>
             <p className="small muted" style={{ lineHeight: 1.6 }}>
-              게스트(비회원) 상태에서는 추천 조건과 일정표가 저장되지 않고 모두 초기화돼요. 지금 간편 회원가입·로그인하시면 보고 계신 <b>{r.region.name} {tripDays(q.startDate, q.endDate) - 1}박 {tripDays(q.startDate, q.endDate)}일 일정표</b>를 내 계정에 그대로 이식해 드려요.
+              게스트(비회원) 일정은 이 기기·브라우저에만 7일 동안 남고, 다른 기기에서는 볼 수 없어요. 지금 간편 회원가입·로그인하시면 보고 계신 <b>{r.region.name} {tripDays(q.startDate, q.endDate) - 1}박 {tripDays(q.startDate, q.endDate)}일 일정표</b>를 내 계정에 그대로 이식해 드려요.
             </p>
             <div className="center-modal-foot" style={{ marginTop: 4 }}>
               <button type="button" className="btn btn-lime btn-lg btn-block" onClick={goTransplant}>
                 간편 가입하고 이 일정표 그대로 저장 →
               </button>
               <button type="button" className="btn btn-ghost btn-block small muted" onClick={dismissGuestPrompt}>
-                기록 없이 일정표만 먼저 볼게요
+                계정 없이 계속 볼게요
               </button>
             </div>
           </div>

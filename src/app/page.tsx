@@ -9,7 +9,7 @@ import { CONCEPTS } from "@/data/regionsV1";
 import { TRAVEL_AREAS, normalizeTravelAreas, type TravelArea } from "@/data/travelAreas";
 import { resultThemes, withResultThemes } from "@/lib/resultThemes";
 import type { Concept } from "@/data/regionsV1";
-import { DEFAULT_QUERY, GUEST_TAB_KEY, clearGuestPrompted, makeQuestionDraft, purgeLegacyPhoneStorage, resetGuestState, saveQuery } from "@/lib/flow";
+import { DEFAULT_QUERY, GUEST_TAB_KEY, clearGuestPrompted, makeQuestionDraft, purgeLegacyPhoneStorage, resetGuestState, resumeGuestState, saveQuery } from "@/lib/flow";
 import { recommendationDefaults, QUESTIONS, type Question } from "@/lib/questionFlow";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { membersOf, normalizeParty } from "@/lib/travelParty";
@@ -72,7 +72,7 @@ function HomeInner() {
       if (!auth) {
         try {
           if (!sessionStorage.getItem(GUEST_TAB_KEY)) {
-            resetGuestState();
+            resumeGuestState();
             sessionStorage.setItem(GUEST_TAB_KEY, "1");
           }
         } catch {

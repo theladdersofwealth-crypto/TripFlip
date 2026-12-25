@@ -9,7 +9,9 @@ test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준
   });
   await page.route("https://**/*", (route) => route.abort());
   await page.goto("/r/jap-tokyo");
-  await page.getByRole("dialog").getByRole("button", { name: "안내 닫기" }).click();
+  // 12/25: 가입 안내는 일정 화면에 들어오자마자 띄우지 않는다(저장을 누를 때만).
+  await expect(page.getByRole("region", { name: "대표 명소", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const header = page.getByRole("region", { name: "대표 명소", exact: true });
   // 12/23 결정: 아이·10대 없이 액티비티를 안 고른 어른 일행에는 종일 놀이공원을 자동 배치하지 않는다(미포함 목록에 보임).
   await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("도쿄 타워")).toBeVisible();
@@ -26,7 +28,6 @@ test("도쿄 일정 첫 화면은 일정에 없는 대표 명소까지 보여준
 test("타이베이 대표 명소에 타이베이 101과 단수이가 모두 표시된다", async ({ page }) => {
   await page.route("https://**/*", (route) => route.abort());
   await page.goto("/r/tai-taipei");
-  await page.getByRole("dialog").getByRole("button", { name: "안내 닫기" }).click();
   const header = page.getByRole("region", { name: "대표 명소", exact: true });
   await expect(header.getByRole("list", { name: "일정에 포함", exact: true }).getByText("타이베이 101")).toBeVisible();
   await expect(header.getByRole("list", { name: "이번 일정에 미포함", exact: true }).getByText("단수이")).toBeVisible();

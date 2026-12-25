@@ -4,7 +4,7 @@ import { addCalendarDays, calendarDays } from "@/lib/travelDates";
 import type { RegionQuery, ScoredPlace } from "@/services/regionScore";
 
 type MonthlyClimate = Record<number, { tmean: number; precipMm: number }>;
-export interface RecommendationSummary { weather: string; landmark: string }
+export interface RecommendationSummary { weather: string; landmark: string; /** 카드에 쓴 명소 ID(일정과 맞추는 데 씀) */ landmarkId?: string }
 
 export function tripClimate(start: string, end: string, climate?: MonthlyClimate) {
   const days = calendarDays(start, end);
@@ -22,7 +22,7 @@ export function tripClimate(start: string, end: string, climate?: MonthlyClimate
 }
 
 /** 짧은 분류만 쓴다. 실시간 개장 여부나 시설은 추정하지 않는다. */
-function describe(place: PlaceV1): string {
+export function describe(place: PlaceV1): string {
   if (place.id === "hk-peak") return "도시 야경";
   if (place.id === "os-castle") return "역사 명소";
   const tags = place.tags;
@@ -42,6 +42,7 @@ export function recommendationSummary({
   const stats = tripClimate(query.startDate, query.endDate, climate);
   const weather = stats ? `5년 평균 ${stats.temperature}℃ · 강수 약 ${stats.rain}mm` : "여행 기간 기후 미확인";
   let landmark = "랜드마크 미확인";
+  let landmarkId: string | undefined;
   const ordered = [
     ...[...scored].filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map(({ place }) => place),
     ...landmarkCandidates,
@@ -51,8 +52,9 @@ export function recommendationSummary({
     const name = verifiedPlaceName(place);
     if (name) {
       landmark = `${name} · ${describe(place)}`;
+      landmarkId = place.id;
       break;
     }
   }
-  return { weather, landmark };
+  return { weather, landmark, ...(landmarkId && { landmarkId }) };
 }

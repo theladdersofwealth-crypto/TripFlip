@@ -3,6 +3,7 @@ import { normalizeParty, type TravelMember } from "@/lib/travelParty";
 import { addCalendarDays } from "@/lib/travelDates";
 import { DEFAULT_QUERY } from "@/lib/flow";
 import { scoreRegions, type RegionQuery } from "@/services/regionScore";
+import { alignCardLandmark } from "@/lib/cardLandmark";
 import { cellLabel, emptyBoard, isSpecial, NEARBY_MEAL, PARK_MEAL, TRIP_MEAL, type SlotKey } from "@/services/planner";
 
 // 첫 화면 "이렇게 추천해 드려요" 예시 카드(12/25 형님 ㄱㄱ).
@@ -89,6 +90,7 @@ export function buildHomeExample(p: HomeExamplePersona, today: string): HomeExam
     if (isSpecial(cell.v) && !FREE.has(cell.v)) return [];
     return [{ slot, label: cellLabel(cell.v), meal, free: FREE.has(cell.v) }];
   });
+  alignCardLandmark(first, query);
   const summary = first.cardSummary;
   return {
     id: p.id, label: p.label, who: p.who,

@@ -8,6 +8,7 @@ import { directPickWarnings } from "@/lib/directPick";
 export { directPickWarnings };
 import { regionBookingHref } from "@/lib/regionRoutes";
 import type { RegionResult } from "@/services/regionScore";
+import { gatewayNote } from "@/services/regions";
 
 /** rank: 지금 보이는 추천 목록 안의 순위(없으면 순위 표시 없음). 지역 필터 밖에서 계산한 결과의 rank 값은 쓰지 않는다. */
 export function DirectPickCard({ r, rank, budget, maxFlightHours, travelers, selected = false, onSelect, onOpen, previewOnly = false, draftPreview = false }: { r: RegionResult; rank?: number | null; budget: number | null | undefined; maxFlightHours?: number | null; travelers: number; selected?: boolean; onSelect?: () => void; onOpen: (id: string) => void; previewOnly?: boolean; draftPreview?: boolean }) {
@@ -20,7 +21,7 @@ export function DirectPickCard({ r, rank, budget, maxFlightHours, travelers, sel
       <div>
         <span className="rank-pill">직접 고른 여행지{rank ? ` · 추천 ${rank}위` : ""}</span>
         <h3 style={{ fontSize: 20, fontWeight: 900, margin: "6px 0 0" }}>{r.region.name}</h3>
-        <p className="small muted">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간(거리 기준)` : ""}</p>
+        <p className="small muted">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간(거리 기준)` : ""}{gatewayNote(r.region.id) ? ` · ${gatewayNote(r.region.id)}` : ""}</p>
       </div>
       {r.status !== "데이터 부족" && r.status !== "조건 충족 장소 없음" && Number.isFinite(r.display) && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 적합</span>}
     </div>

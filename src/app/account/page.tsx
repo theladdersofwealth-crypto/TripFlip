@@ -83,7 +83,7 @@ export default function AccountPage() {
           <p className="xs muted">소셜 계정으로 가입·로그인을 완료하시면 방금 조회하신 일정표가 내 계정에 그대로 이식돼요.</p>
         </div>
       ) : (
-        <p className="small muted" style={{ marginTop: 10 }}>게스트 상태에서는 조회 기록이 남지 않아요. 소셜 계정으로 가입하고 일정표를 보관해 보세요.</p>
+        <p className="small muted" style={{ marginTop: 10 }}>게스트 상태에서는 조회 기록이 이 기기에만 7일 동안 남아요. 소셜 계정으로 가입하면 계속 보관할 수 있어요.</p>
       )}
       <SocialButtons intent="login" />
       <Link href="/" className="btn btn-ghost btn-block" style={{ marginTop: 12 }}>첫 화면으로</Link>

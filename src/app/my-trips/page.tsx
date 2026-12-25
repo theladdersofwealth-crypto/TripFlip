@@ -42,7 +42,7 @@ export default function MyTripsPage() {
     return (
       <main className="container page" style={{ maxWidth: 560 }}>
         <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
-        <p className="xs muted" style={{ marginTop: 4 }}>게스트 상태에서는 조회한 여행 조건과 일정표가 기록되지 않고 초기화돼요.</p>
+        <p className="xs muted" style={{ marginTop: 4 }}>게스트 상태에서는 조회한 여행 조건과 일정표가 이 기기에만 7일 동안 남아요. 계정에 저장하면 다른 기기에서도 볼 수 있어요.</p>
         {guestDraft ? (
           <div className="transplant-banner" style={{ marginTop: 16 }}>
             <span className="step-badge">🔒 아직 저장되지 않은 일정표</span>
