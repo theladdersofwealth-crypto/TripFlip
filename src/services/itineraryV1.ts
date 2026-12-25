@@ -11,7 +11,7 @@ import { dayVisitCapacity, hasYoungChild, needsYoungChildConfirmation } from "@/
 import { addCalendarDays } from "@/lib/travelDates";
 import { effectivePenalty } from "@/lib/geo";
 import { DEPARTURE_RETURN_BY_MIN, DAY_END_MIN, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
-import { isMapOnlyDining, isMealNote } from "@/data/dining";
+import { isMapOnlyDining, isMealNote } from "@/data/diningFlags";
 
 export { stayMinutes };
 

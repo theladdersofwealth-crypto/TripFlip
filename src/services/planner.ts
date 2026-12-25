@@ -5,7 +5,7 @@ import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
-import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, MEAL_NOTE_PLACES, MEAL_NOTE_PREFIX, isMapOnlyDining } from "@/data/dining";
+import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, MEAL_NOTE_PLACES, MEAL_NOTE_PREFIX, isMapOnlyDining } from "@/data/diningFlags";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
