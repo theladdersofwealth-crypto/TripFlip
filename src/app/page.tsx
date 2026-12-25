@@ -22,6 +22,7 @@ import type { RegionQuery } from "@/services/regionScore";
 import { DestinationSearch } from "@/components/DestinationSearch";
 import { withDirectDestination, withRecommendMode } from "@/lib/destinationSearch";
 import { resolveRegion } from "@/lib/resolveRegion";
+import { HomeExamples } from "@/components/HomeExamples";
 
 const PRICE_STEP = QUESTIONS.indexOf("price");
 const STAY_STEP = QUESTIONS.indexOf("stay");
@@ -183,6 +184,7 @@ function HomeInner() {
     <nav className="home-links" aria-label="바로가기">
       <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행</b><small>{memberNick ? "저장한 일정 보기" : "로그인하고 저장한 일정 보기"}</small></span><Icon name="next" size={16}/></Link>
     </nav>
+    <HomeExamples />
     <section className="home-sec" aria-labelledby="home-how">
       <h2 id="home-how">이렇게 추천해요</h2>
       <ol className="home-how">{HOW.map((h)=><li key={h.t}><span className="home-how-icon"><Icon name={h.icon} size={18}/></span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>

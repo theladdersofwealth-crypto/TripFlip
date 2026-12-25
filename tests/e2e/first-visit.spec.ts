@@ -11,8 +11,15 @@ for (const vp of [{ name: "모바일", width: 390, height: 844 }, { name: "PC", 
     // 1) 첫 화면은 홈. 질문 시트는 자동으로 뜨지 않는다.
     await expect(page.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    for (const h of ["이렇게 추천해요", "넘겨보며 발견하기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    for (const h of ["이렇게 추천해 드려요", "이렇게 추천해요", "넘겨보며 발견하기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
     await expect(page.locator(".home-dest-card")).toHaveCount(8);
+    // 예시 카드: 빌드 때 엔진으로 만든 실제 1위 여행지와 2일차 일정
+    const example = page.locator(".home-example-card");
+    await expect(example.locator(".home-example-name")).not.toBeEmpty();
+    await expect(example.locator(".home-example-day li").first()).toBeVisible();
+    await page.getByRole("tab", { name: "커플" }).click();
+    await expect(page.getByRole("tab", { name: "커플" })).toHaveAttribute("aria-selected", "true");
+    await expect(example).toContainText("커플 2명");
     await expect(page.locator(".home-dest-card .rank-flag").first()).toHaveAttribute("src", "/flags/vn.svg");
     await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
     const sheet = await openQuickSheet(page);
@@ -84,4 +91,17 @@ test("테마 카드를 누르면 그 테마가 고른 상태로 시트가 열리
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: /^다낭/ }).click();
   await expect(page).toHaveURL(/\/r\/DN$/);
+});
+
+test("첫 화면 예시 카드의 '이 예시 일정 전체 보기'는 그 조건으로 1위 여행지 일정판을 연다", async ({ page }, testInfo) => {
+  await page.route("https://**/*", (r) => r.abort());
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.reload();
+  const card = page.locator(".home-example-card");
+  const name = (await card.locator(".home-example-name").textContent())!.trim();
+  await card.screenshot({ path: testInfo.outputPath("home-example.png") });
+  await card.getByRole("button", { name: "이 예시 일정 전체 보기" }).click();
+  await expect(page).toHaveURL(/\/r\/[^/]+$/);
+  await expect(page.getByText(name).first()).toBeVisible();
 });
