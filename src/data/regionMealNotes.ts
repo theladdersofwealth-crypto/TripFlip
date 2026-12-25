@@ -70,4 +70,5 @@ export const REGION_MEAL_NOTES: Record<string, { text: string; sources: string[]
   "egy-sharm": { text: "다합 해변 안쪽 골목 식당 팔라펠·코샤리", sources: ["https://en.wikivoyage.org/w/index.php?title=Dahab&oldid=5434801"] },
   "mal-mal": { text: "숙소 리조트 식당 · 마푸시 섬 식당", sources: ["https://en.wikivoyage.org/w/index.php?title=Maafushi&oldid=5414671"] },
   "nor-garapan": { text: "가라판 빵집·아침 식당 · 시장 해산물", sources: ["https://en.wikivoyage.org/w/index.php?title=Saipan&oldid=5416761"] },
+  "cos-lafortuna": { text: "라포르투나 마을 식당(Don Rufino 등) · 호수 쪽 Que Rico Arenal", sources: ["https://en.wikivoyage.org/w/index.php?title=La+Fortuna&oldid=5436433"] },
 };
