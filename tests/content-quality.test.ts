@@ -70,7 +70,7 @@ test("가이드 식당은 위키보이지 판 링크·Overture 영업 확인 기
   assert.ok(GUIDE_OPEN_PLACES.length > 2000);
   for (const p of GUIDE_OPEN_PLACES) {
     assert.ok(p.lat != null && p.lon != null, p.id);
-    assert.match(p.dining!.sourceUrl!, /^https:\/\/en\.wikivoyage\.org\/w\/index\.php\?title=.+&oldid=\d+$/);
+    assert.match(p.dining!.sourceUrl!, /^https:\/\/(en|ja|de|fr|it|zh|ru|es|pl)\.wikivoyage\.org\/w\/index\.php\?title=.+&oldid=\d+$/);
     assert.ok(byProv.get(p.id)?.open.id, p.id);
   }
 });
