@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GUEST_TAB_KEY, PLANS_CHANGED_EVENT, STORAGE_FAIL_EVENT, resetGuestState } from "@/lib/flow";
+import { GUEST_TAB_KEY, PLANS_CHANGED_EVENT, STORAGE_FAIL_EVENT, resetGuestState, resumeGuestState } from "@/lib/flow";
 import { trackPage } from "@/lib/analytics";
 import { AUTH_EVENT, loadAuth, refreshAuth } from "@/lib/account";
 import { syncPlans } from "@/lib/planSync";
 import { Icon } from "./Icon";
 import { MemberUsageTracker } from "./MemberUsageTracker";
+import { AffiliateSubId } from "./AffiliateSubId";
 import { useTripStore } from "@/store/TripStore";
 
 const NAV = [
@@ -40,11 +41,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [blocked, path, router]);
 
   useEffect(() => {
-    // 비회원(게스트)이 새 창·탭으로 처음 진입할 때 이전 기록이 남아 있지 않도록 무조건 초기화한다.
+    // 비회원(게스트)이 새 창·탭으로 처음 진입할 때: 같은 기기에서 7일 안에 쓴 기록이면 되살리고, 아니면 초기화한다.
     if (!loadAuth()) {
       try {
         if (!sessionStorage.getItem(GUEST_TAB_KEY)) {
-          resetGuestState();
+          resumeGuestState();
           sessionStorage.setItem(GUEST_TAB_KEY, "1");
         }
       } catch {
@@ -75,6 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <MemberUsageTracker path={path} />
+      <AffiliateSubId />
       <header className="header">
         <div className="container header-inner">
           <Link href="/" className="header-logo" aria-label="TripFlip 홈">

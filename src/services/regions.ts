@@ -4,6 +4,7 @@ import { PILOT_TWIN_OF } from "@/data/placeRules";
 import { REGIONS_V1 } from "@/data/regionsV1";
 import type { RegionV1 } from "@/data/regionsV1";
 import { WORLD_REGIONS } from "@/data/worldV1";
+import { REGION_GATEWAYS } from "@/data/regionGateways";
 
 // 시범 5개 권역의 기본 정보는 regionsV1을 쓰되 기후는 같은 기간의 세계 권역 자료를 연결한다.
 const PILOT_TWINS = new Set(Object.values(PILOT_TWIN_OF));
@@ -27,7 +28,9 @@ export const ALL_REGIONS: RegionV1[] = [
 const ICN = { lat: 37.46, lon: 126.44 };
 const COORD = new Map(WORLD_REGIONS.map((r) => [r.id, { lat: r.lat, lon: r.lon }]));
 export function estimateFlightHours(regionId: string): number | null {
-  const c = COORD.get(PILOT_TWIN_OF[regionId] ?? regionId);
+  // 도착 공항이 권역에서 먼 곳(사파→하노이 등)은 비행시간을 그 공항까지로 잰다.
+  const id = PILOT_TWIN_OF[regionId] ?? regionId;
+  const c = REGION_GATEWAYS[id] ?? COORD.get(id);
   if (!c) return null;
   const rad = Math.PI / 180;
   const a = Math.sin(((c.lat - ICN.lat) * rad) / 2) ** 2 + Math.cos(ICN.lat * rad) * Math.cos(c.lat * rad) * Math.sin(((c.lon - ICN.lon) * rad) / 2) ** 2;
@@ -37,6 +40,12 @@ export function estimateFlightHours(regionId: string): number | null {
   return Math.round(h * 2) / 2;
 }
 
+
+/** 도착 공항이 권역에서 100km 이상 떨어진 경우 안내 문구. 예: "하노이 공항 도착 · 직선 약 237km 이동" */
+export function gatewayNote(regionId: string): string | null {
+  const g = REGION_GATEWAYS[PILOT_TWIN_OF[regionId] ?? regionId];
+  return g ? `${g.city} 공항 도착 · 직선 약 ${g.km.toLocaleString()}km 이동` : null;
+}
 
 /** 여행 일수(출발일·귀국일 포함). */
 export function tripDays(start: string, end: string) {

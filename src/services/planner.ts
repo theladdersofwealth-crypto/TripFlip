@@ -20,12 +20,13 @@ import { addDays, isNight, rainFit } from "@/services/itineraryV1";
 import type { DayPlan } from "@/services/itineraryV1";
 import { conceptWeight, coreInterests, dayVisitCapacity, membersOf, normalizeParty, placeFatigue, plannedVisitCount } from "@/lib/travelParty";
 import { LANDMARK_ORDER } from "@/data/landmarkOrder";
+import { SAME_SITE_GROUPS } from "@/data/sameSite";
 import { wikiViewsK } from "@/data/wikiBoost";
 import { sameDiningVenue } from "@/services/diningIdentity";
 import { isSeaPlace, sightScore } from "@/services/placeScore";
 export { isSeaPlace };
 import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, stayMinutes, travelMin } from "@/services/travelTime";
-import { km as kmBetween, regionCenter } from "@/lib/geo";
+import { km as kmBetween, pointOf, regionCenter } from "@/lib/geo";
 import { withoutSearchFields } from "@/lib/destinationSearch";
 
 export { SIGHT_ROUTES, travelMin };
@@ -103,6 +104,34 @@ const SPECIAL_IDS = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_M
  */
 export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p.tags.includes("테마파크") ||
   (hasCheckedPoint(p) && !SIGHT_ROUTES[p.id] ? isDayTripPlace(p) : p.penalty > 0);
+/** 이 거리 안의 관광지는 같은 곳으로 본다(레기스탄 광장과 그 광장을 둘러싼 마드라사 세 곳 등). */
+export const SAME_SITE_METERS = 150;
+const SAME_SITE_MANUAL = new Map<string, string[]>();
+for (const group of SAME_SITE_GROUPS) for (const id of group) SAME_SITE_MANUAL.set(id, [...(SAME_SITE_MANUAL.get(id) ?? []), ...group.filter((x) => x !== id)]);
+const sameSiteCache = new Map<string, Map<string, string[]>>();
+/** 같은 곳으로 묶여 하루 일정에 따로 넣지 않을 다른 장소 ID(직접 이웃만, 거리 사슬로 넓히지 않음). */
+export function sameSiteIds(p: PlaceV1): readonly string[] {
+  let map = sameSiteCache.get(p.region);
+  if (!map) {
+    map = new Map();
+    // 좌표가 확인된 반나절 관광지끼리만 본다. 종일·테마파크·야간·체험·식당은 붙어 있어도 따로 간다.
+    const pool = placesOf(p.region).filter((x) => !x.dining && !isFood(x) && hasCheckedPoint(x) && !SIGHT_ROUTES[x.id] &&
+      !isAllDay(x) && !isNight(x) && !x.concepts.includes("액티비티") && !x.concepts.includes("쇼핑"));
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
+      const a = pool[i], b = pool[j];
+      const pa = pointOf(a), pb = pointOf(b);
+      const meters = pa && pb ? kmBetween(pa, pb) * 1000 : Infinity;
+      // 좌표가 완전히 같은 쌍은 같은 대표 좌표를 나눠 쓴 경우가 많아(진짜 중복은 placeExclusions) 묶지 않는다.
+      if (meters < 1 || meters > SAME_SITE_METERS) continue;
+      map.set(a.id, [...(map.get(a.id) ?? []), b.id]);
+      map.set(b.id, [...(map.get(b.id) ?? []), a.id]);
+    }
+    sameSiteCache.set(p.region, map);
+  }
+  const auto = map.get(p.id) ?? [];
+  const manual = SAME_SITE_MANUAL.get(p.id) ?? [];
+  return manual.length ? [...new Set([...auto, ...manual])] : auto;
+}
 /** 근교 코스(좌표상 권역 반경 밖) */
 export const isNearbyCourse = (p: PlaceV1) => isDayTripPlace(p);
 function administrativeArea(p: PlaceV1) {
@@ -574,6 +603,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         if (p && diningLike(p)) previousVisits.push(p);
       }
       SIGHT_ROUTES[v]?.forEach(id => used.add(id));
+      if (p && k !== "점심" && k !== "저녁" && k !== "디저트") sameSiteIds(p).forEach(id => used.add(id));
     }
   }));
   const goals = coreInterests(q);
@@ -585,6 +615,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     if (!used.has(p.id)) { cover(p); if (diningLike(p)) previousVisits.push(p); }
     used.add(p.id);
     SIGHT_ROUTES[p.id]?.forEach(id => used.add(id));
+    sameSiteIds(p).forEach(id => used.add(id));
   };
   reserveLandmarks(days, regionId, q, free, used, usePlace);
   days.forEach((d, i) => { allDayOn[i] = d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""); });

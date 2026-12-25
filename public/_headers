@@ -1,6 +1,24 @@
+# 전체: 기본 보안 헤더(12/25). CSP는 외부 지도·사진·제휴 위젯을 막을 수 있어 틀(frame) 관련만 건다.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# 파일 이름에 해시가 붙는 빌드 결과물은 1년 캐시
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 국기·대표 사진은 이름이 고정이라 하루 캐시 + 일주일 동안은 옛것을 보여 주며 새로 받기
+/flags/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/hero/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /android/TripFlip-Android.apk
   Content-Type: application/vnd.android.package-archive
   Content-Disposition: attachment; filename="TripFlip-Android.apk"
   Cache-Control: no-cache
-  X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex

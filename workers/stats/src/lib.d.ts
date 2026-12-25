@@ -17,3 +17,7 @@ export function planOk(p: unknown): boolean;
 export function hiddenNickKeys(raw: unknown): string[];
 export function planWrite<T extends { syncRevision?: number }>(current: T | null, incoming: T):
   { state: "conflict" } | { state: "save" | "retry"; plan: T };
+export const ALLOWED_ORIGINS: readonly string[];
+export function allowedOrigin(origin: unknown): boolean;
+export const EVENT_IP_HOURLY: number;
+export const EVENT_VID_DAILY: number;

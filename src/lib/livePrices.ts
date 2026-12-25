@@ -127,6 +127,25 @@ export function staticFlightInfo(regionKey: string, startDate?: string, endDate?
   const info = dateInfo(staticReference.dates, regionKey, startDate, endDate) ?? nonstopInfo(staticReference.flights, regionKey, startDate);
   return info ? { ...info, observedAt: STATIC_FLIGHT_COLLECTED_AT } : null;
 }
+/**
+ * 출발월 항공 최저가 표본이 MIN_CODES곳 이상 있는 마지막 달(YYYY-MM). 수집이 몇 달 앞까지만 돼서
+ * 그 뒤 출발은 예산 비교가 "미확인"이 된다(12/25 점검: 6월 이후 0곳). 날짜 고르는 화면에서 미리 알리는 데 쓴다.
+ */
+export function flightCoverageMonth(minCodes = 10): string | null {
+  const count = new Map<string, Set<string>>();
+  const add = (data: FlightMonths | undefined) => {
+    for (const [code, months] of Object.entries(data ?? {})) for (const [month, row] of Object.entries(months)) {
+      if (!/^\d{4}-\d{2}$/.test(month) || !validSample(row)) continue;
+      if (!count.has(month)) count.set(month, new Set());
+      count.get(month)!.add(code);
+    }
+  };
+  add(staticReference.flights);
+  if (live?.flightMode === "nonstop") add(live.flights);
+  const months = [...count].filter(([, codes]) => codes.size >= minCodes).map(([m]) => m).sort();
+  return months.at(-1) ?? null;
+}
+
 /** 날짜 일치 표본 > 같은 출발월(최근 수집 > 정적) > 다른 달 순으로 고른다. */
 export function bestFlightReference(regionKey: string, startDate: string, endDate?: string) {
   const recent = liveFlightInfo(regionKey, startDate, endDate);

@@ -1,6 +1,12 @@
 // 순수 함수(테스트용으로 분리). Worker 전용 모듈을 쓰지 않는다.
 export const STEPS = ["visit", "search", "results", "region", "day", "book", "flight", "hotel", "tour", "pickup", "car", "esim", "save"];
 export const KEEP_DAYS = 400;
+// 이벤트(/e)를 받는 사이트. 운영 주소와 개발용 localhost만.
+export const ALLOWED_ORIGINS = Object.freeze(["https://tripflip.co.kr", "https://www.tripflip.co.kr"]);
+export const allowedOrigin = (origin) => typeof origin === "string" && (ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin));
+// 요청 제한: IP당 1시간, 기기 번호당 하루. 보통 사용(하루 수십 번)보다 넉넉하게 잡았다.
+export const EVENT_IP_HOURLY = 600;
+export const EVENT_VID_DAILY = 300;
 // 고정 허용 목록. 앱 TRAVEL_AREAS와 일치하는지 회귀 테스트로 확인한다.
 export const SEARCH_AREAS = ["east-asia", "southeast-asia", "south-asia", "central-asia", "middle-east", "western-europe", "southern-europe", "central-eastern-europe", "northern-europe", "north-america", "central-america", "south-america", "oceania", "africa"];
 

@@ -20,7 +20,7 @@ test("월 경계를 지나는 여행은 각 달에 머무는 일수로 평균 �
   const osaka = scoreRegions(query).find((r) => r.region.id === "OS")!;
   assert.equal(osaka.weather.month, 6); // 순위의 날씨 기준은 변경하지 않는다.
   assert.deepEqual(osaka.cardSummary, {
-    weather: `5년 평균 ${expected.temperature}℃ · 강수 약 ${expected.rain}mm`, landmark: "유니버설 스튜디오 재팬 · 테마파크",
+    weather: `5년 평균 ${expected.temperature}℃ · 강수 약 ${expected.rain}mm`, landmark: "유니버설 스튜디오 재팬 · 테마파크", landmarkId: "os-usj",
   });
 });
 

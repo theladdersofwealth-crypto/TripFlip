@@ -13,6 +13,8 @@ import {
   loadQuery,
   peekTransplantPlan,
   resetGuestState,
+  resumeGuestState,
+  GUEST_KEEP_KEY,
   resetStorageFallback,
   saveAccountCache,
   saveBoard,
@@ -165,4 +167,27 @@ test("게스트 상태에서 조회·수정한 일정표는 가입 직후 로그
   loginAs(UID_B);
   assert.equal(commitTransplantToAccount(), null);
   assert.equal(loadPlans().length, 0);
+});
+
+test("비회원 기록은 같은 기기에서 7일 안이면 새 탭에서 되살리고, 7일이 지나면 지운다", () => {
+  const customQuery = { ...DEFAULT_QUERY, startDate: "2027-06-10", endDate: "2027-06-14" };
+  saveQuery(customQuery);
+  assert.ok(localMap.has(GUEST_KEEP_KEY));
+  const savedAt = JSON.parse(localMap.get(GUEST_KEEP_KEY)!).savedAt as number;
+  // 새 탭: 세션 저장공간은 비어 있다
+  sessionMap.clear();
+  resetStorageFallback();
+  assert.equal(resumeGuestState(savedAt + 6 * 86400000), true);
+  assert.equal(loadQuery().startDate, "2027-06-10");
+  sessionMap.clear();
+  resetStorageFallback();
+  assert.equal(resumeGuestState(savedAt + 8 * 86400000), false);
+  assert.equal(localMap.has(GUEST_KEEP_KEY), false);
+  assert.equal(loadQuery().startDate, DEFAULT_QUERY.startDate);
+});
+
+test("로그인한 회원의 조건은 비회원 보관 칸에 복사하지 않는다", () => {
+  loginAs(UID_A);
+  saveQuery({ ...DEFAULT_QUERY, startDate: "2027-06-10", endDate: "2027-06-14" });
+  assert.equal(localMap.has(GUEST_KEEP_KEY), false);
 });

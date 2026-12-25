@@ -11,7 +11,7 @@ import { DurableObject } from "cloudflare:workers";
 import { PLANS_BODY_MAX, PLAN_MAX, PLANS_PER_USER, planOk, planWrite } from "./lib.js";
 import { hiddenNickKeys } from "./lib.js";
 import { validIdentity, resolveIdentity } from "./oauth.js";
-import { KEEP_DAYS, STEPS, kstDay, parseEvent, sha256, randomHex } from "./lib.js";
+import { KEEP_DAYS, STEPS, kstDay, parseEvent, sha256, randomHex, allowedOrigin, EVENT_IP_HOURLY, EVENT_VID_DAILY } from "./lib.js";
 
 import { DAY, reportRange, initUsage, usageAllowed, eraseUsage, purgeUsage, noteUsage, usageReport } from "./usage.js";
 
@@ -29,12 +29,14 @@ async function ownerEmailHash(env) {
 }
 const ADMIN_SESSION_MS = 7 * DAY;
 
-const CORS = {
-  "access-control-allow-origin": "*",
+// 운영 사이트(와 개발용 localhost)에서 온 요청만 브라우저가 응답을 읽을 수 있게 한다(12/25: 예전엔 "*").
+const CORS_BASE = {
   "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
   "access-control-allow-headers": "authorization, content-type",
   "access-control-max-age": "86400",
+  vary: "Origin",
 };
+const CORS = CORS_BASE;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } });
 
 function safeEqual(a, b) {
@@ -46,19 +48,30 @@ function safeEqual(a, b) {
 
 export default {
   async fetch(req, env) {
+    const res = await handle(req, env);
+    const origin = req.headers.get("origin");
+    if (allowedOrigin(origin)) res.headers.set("access-control-allow-origin", origin);
+    return res;
+  },
+};
+
+async function handle(req, env) {
     const url = new URL(req.url);
+    const origin = req.headers.get("origin");
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const stub = env.STATS.get(env.STATS.idFromName("main"));
 
     if (url.pathname === "/e" && req.method === "POST") {
+      // 브라우저는 POST에 항상 Origin을 붙인다. 운영 사이트 밖(다른 사이트·스크립트)에서 온 이벤트는 세지 않는다.
+      if (!allowedOrigin(origin)) return json({ ok: false }, 403);
       const text = (await req.text()).slice(0, 500);
       const e = parseEvent(text);
       if (!e) return json({ ok: false }, 400);
       // 자동 프로그램(검색 로봇 등)은 세지 않음
       const ua = req.headers.get("user-agent") || "";
       if (/bot|crawl|spider|headless|lighthouse/i.test(ua)) return json({ ok: true, skipped: true });
-      await stub.record(kstDay(), e.v, e.s, e.r, e.p ?? "", e.g);
-      return json({ ok: true });
+      const recorded = await stub.record(kstDay(), e.v, e.s, e.r, e.p ?? "", e.g, req.headers.get("cf-connecting-ip") || "");
+      return recorded === false ? json({ ok: false, error: "too_many" }, 429) : json({ ok: true });
     }
 
     if (url.pathname === "/usage" && req.method === "POST") {
@@ -113,8 +126,7 @@ export default {
     }
 
     return json({ ok: true, service: "tripflip-stats" });
-  },
-};
+}
 
 export class Stats extends DurableObject {
   constructor(ctx, env) {
@@ -174,7 +186,11 @@ export class Stats extends DurableObject {
     return ++h.n > limit;
   }
 
-  async record(day, vid, step, region, path = "", areas) {
+  async record(day, vid, step, region, path = "", areas, ip = "") {
+    // 요청 제한: IP당 1시간 EVENT_IP_HOURLY번, 기기 번호당 하루 EVENT_VID_DAILY번. 넘으면 저장하지 않는다(IP는 저장 안 함).
+    if (this.throttled("e", ip, EVENT_IP_HOURLY)) return false;
+    const today = this.sql.exec(`SELECT COALESCE(SUM(n), 0) AS n FROM hits WHERE day = ? AND vid = ?`, day, vid).toArray()[0]?.n ?? 0;
+    if (today >= EVENT_VID_DAILY) return false;
     this.sql.exec(`INSERT INTO hits (day, vid, step, region) VALUES (?, ?, ?, ?) ON CONFLICT (day, vid, step, region) DO UPDATE SET n = n + 1`, day, vid, step, region);
     this.sql.exec(`INSERT OR IGNORE INTO visitors (vid, first_day) VALUES (?, ?)`, vid, day);
     // 로그인한 기기면 계정 이용 기록에 남김

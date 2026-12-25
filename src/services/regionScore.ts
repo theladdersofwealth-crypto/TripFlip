@@ -24,7 +24,7 @@ import { effectivePenalty } from "@/lib/geo";
 import { sightScore } from "@/services/placeScore";
 
 export { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
-import { ALL_REGIONS, estimateFlightHours, tripDays } from "@/services/regions";
+import { ALL_REGIONS, estimateFlightHours, gatewayNote, tripDays } from "@/services/regions";
 export type ChildBand = "영아" | "유아" | "초등" | "중고등";
 export type IntensityV1 = 1 | 2 | 3;
 export type PriceLevel = "저렴" | "보통" | "높음" | "상관없음";
@@ -629,7 +629,7 @@ function buildReasons(q: RegionQuery, region: RegionV1, top: ScoredPlace[], scor
     const feel = w.adj > 0 ? "다니기 좋아요" : w.adj < 0 ? `${w.judge}${w.hot ? "에 더위(최고 33℃ 이상)도 겹쳐" : "라"} 감점했어요` : w.judge === "미확인" ? "기후 유형은 미확인이에요" : "무난해요";
     out.push(`${w.month}월 평균 최고 ${Math.round(w.tmax)}℃ · 강수일 약 ${Math.round(w.rainDays)}일 · ${feel}`);
   } else if (w.adj !== 0) out.push(`${w.month}월 ${w.judge}`);
-  if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리 기준)`);
+  if (flightHours != null) out.push(`인천에서 편도 약 ${flightHours}시간 (거리 기준)${gatewayNote(region.id) ? ` · ${gatewayNote(region.id)}` : ""}`);
   if (top.length < N) out.push(`일정 ${N}칸에 비해 등록된 곳이 ${top.length}곳뿐이에요`);
   const far = top.filter((t) => effectivePenalty(t.place) > 0);
   if (far.length) out.push(`${far.map((t) => t.place.name).join("·")}은 거점에서 멀어 감점`);
