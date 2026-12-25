@@ -12,6 +12,7 @@ import { DEFAULT_FAMILY_TIMES, buildTimetable, fmtDate } from "@/services/itiner
 import { boardKey, emptyBoard, toDayPlan } from "@/services/planner";
 import { scoreRegion } from "@/services/regionScore";
 import { useLivePrices } from "@/lib/livePrices";
+import { dayPlaceUrl, dayRouteUrl } from "@/lib/tripTools";
 
 const times = (from: string, to: string) => {
   const out: string[] = [];
@@ -62,6 +63,8 @@ function DayInner() {
   const canConfirm = needsYoungChildConfirmation(q);
   const rows = buildTimetable(day, prefs, q, confirmed);
   const suffix = plan ? `?plan=${plan}` : "";
+  const routeUrl = dayRouteUrl(day, prefs.transport);
+  const placeUrl = routeUrl ? null : dayPlaceUrl(day);
 
   return (
     <>
@@ -117,6 +120,8 @@ function DayInner() {
         <p className="xs muted">바꾼 설정은 {r.region.name} 모든 일차에 적용돼요.</p>
       </div>
 
+      {routeUrl && <a className="btn btn-block" style={{ marginTop: 12 }} href={routeUrl} target="_blank" rel="noopener noreferrer">구글 지도로 오늘 동선 열기 <Icon name="link" /></a>}
+      {placeUrl && <a className="btn btn-block" style={{ marginTop: 12 }} href={placeUrl} target="_blank" rel="noopener noreferrer">구글 지도로 오늘 장소 보기 <Icon name="link" /></a>}
       <div className="tt" style={{ marginTop: 18 }}>
         {rows.map((row, i) => (
           <div key={i} className={`tt-row ${row.kind}`}>
