@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "search:index": "node --import tsx scripts/build-destination-index.ts",
+    "search:index": "node --import tsx scripts/build-destination-index.ts && node --import tsx scripts/build-home-examples.ts",
     "predev": "npm run search:index",
     "dev": "next dev",
     "prebuild": "npm run search:index",

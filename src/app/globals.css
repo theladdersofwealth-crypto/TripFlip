@@ -847,6 +847,28 @@ article.rank-card { cursor: pointer; }
 .home-sec h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 12px; color: var(--navy); }
 .home-sec .between h2 { margin: 0; }
 .home-sec .between { margin-bottom: 12px; gap: 8px; align-items: baseline; }
+/* 첫 화면 예시 카드(실제 엔진 결과) */
+.home-example-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.home-example-card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 16px; display: grid; gap: 12px; box-shadow: 0 8px 26px rgba(23, 59, 45, 0.06); }
+.home-example-cond { margin: 0; font-size: 12px; font-weight: 700; color: var(--navy); background: var(--teal-50); border-radius: 12px; padding: 7px 10px; display: flex; gap: 6px; align-items: center; }
+.home-example-top { display: flex; gap: 12px; align-items: center; }
+.home-example-media { position: relative; width: 76px; height: 76px; flex: none; border-radius: 18px; overflow: hidden; background: var(--teal-50); }
+.home-example-media > img:first-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-example-media .home-example-flag { position: absolute; left: 6px; bottom: 6px; top: auto; right: auto; width: 24px; height: 16px; border-radius: 3px; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.home-example-head { display: grid; gap: 2px; min-width: 0; }
+.home-example-rank { justify-self: start; font-size: 11px; font-weight: 800; color: var(--navy); background: var(--lime); border-radius: 999px; padding: 2px 8px; }
+.home-example-name { font-size: 20px; font-weight: 900; color: var(--navy); letter-spacing: -0.02em; }
+.home-example-score { color: var(--navy); }
+.home-example-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--ink); }
+.home-example-why li { display: flex; gap: 6px; align-items: center; }
+.home-example-day { border-top: 1px dashed var(--line); padding-top: 10px; }
+.home-example-day-title { font-size: 12px; font-weight: 800; color: var(--muted); }
+.home-example-day ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+.home-example-day li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; font-size: 13px; align-items: baseline; }
+.home-example-slot { font-size: 11px; font-weight: 800; color: var(--muted); }
+.home-example-stop { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-example-day li.meal .home-example-stop { color: var(--teal-dark, var(--navy)); }
+.home-example-rest, .home-example-note { margin: 0; }
 .home-how { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .home-how li { min-width: 0; display: grid; justify-items: center; gap: 3px; }
 .home-how b { font-size: 13px; color: var(--navy); }
