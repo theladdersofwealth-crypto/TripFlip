@@ -3,6 +3,7 @@ import verifiedDining from "./verifiedDining.json";
 import pendingDining from "./pendingDining.json";
 import diningCoordinates from "./diningCoordinates.json";
 import guideDining from "./guideDining.json";
+import mapDining from "./mapDining.json";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
@@ -43,6 +44,23 @@ export const GUIDE_OPEN_PLACES: PlaceV1[] = (guideDining as GuideRow[]).map(([id
     sourceUrl: `https://${lang ?? "en"}.wikivoyage.org/w/index.php?` + new URLSearchParams({ title, oldid: String(oldid) }).toString(),
     checkedAt: lang ? "2026-12-25" : "2026-12-24", license: "CC-BY-SA-4.0", website: null },
 }));
+
+/**
+ * 지도 등록 식당(2026-12-25, 형님 결정): 가이드 식당이 모자란 인기 권역의 명소 1.5km 안에서
+ * Overture Maps places 2026-12-16.0에 영업 중·신뢰도 0.8 이상으로 등록된 식당. 맛·평판 근거는 없어
+ * 화면에 "지도 등록 식당"으로 표시하고, 일정에서는 가이드·확인 식당이 없을 때만 넣는다. 미식 점수에는 넣지 않는다.
+ * [Overture ID, 권역, 이름, 스타일, 음식 종류(Overture 분류), 위도, 경도]. 기준: docs/guide-dining.md 4차
+ */
+type MapRow = [string, string, string, string[], string | null, number, number];
+export const MAP_ONLY_SOURCE = "지도 등록 식당 · Overture Maps";
+export const MAP_ONLY_PLACES: PlaceV1[] = (mapDining as MapRow[]).map(([id, region, name, styles, cuisine, lat, lon]) => ({
+  id: "ovm-" + id, region, name, en: name,
+  concepts: ["미식"], tags: ["로컬푸드"],
+  travel: "거점에서 직선거리 기준", penalty: 0, grade: null, lat, lon,
+  dining: { kind: "restaurant", styles, cuisine, address: null, source: MAP_ONLY_SOURCE,
+    sourceUrl: "https://docs.overturemaps.org/attribution/", checkedAt: "2026-12-25", license: "Overture Maps 출처별 라이선스", website: null },
+}));
+export const isMapOnlyDining = (p: PlaceV1 | undefined): boolean => p?.dining?.source === MAP_ONLY_SOURCE;
 
 export function withMapDining(places: PlaceV1[]): PlaceV1[] {
   const merged = [...places];
