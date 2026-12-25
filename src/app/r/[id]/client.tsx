@@ -20,8 +20,9 @@ import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/ser
 import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, whyLine } from "@/services/planner";
 import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
-import { scoreRegion, tripDays } from "@/services/regionScore";
-import { useLivePrices } from "@/lib/livePrices";
+import { PILOT_TWIN_OF, scoreRegion, tripDays } from "@/services/regionScore";
+import { cheaperDates, useLivePrices } from "@/lib/livePrices";
+import { localToday } from "@/lib/tripTools";
 import { TripTools } from "@/components/TripTools";
 import { BookTab, FoodTab, REGION_TABS, SightsTab, TabBar, MacauDayTrip, isTicketPlace } from "@/components/RegionTabs";
 import { klookSearchUrl } from "@/services/affiliate";
@@ -157,6 +158,18 @@ function BoardInner({ regionId }: { regionId?: string }) {
     setToast("고정한 칸은 두고 나머지를 다시 짰어요");
     setTimeout(() => setToast(""), 2200);
   };
+  /** 비 오는 날 플랜 B: 그날 날씨만 바꾸고 그날의 고정 안 한 칸만 다시 짠다. 다른 날은 그대로 둔다. */
+  const swapWeather = (di: number, weather: DayWeather) => {
+    const held = { ...board, days: board.days.map((d, i) => i === di ? { ...d, weather }
+      : { ...d, cells: Object.fromEntries(Object.entries(d.cells).map(([k, c]) => [k, { ...c, lock: true }])) as typeof d.cells }) };
+    const next = optimize(held, id, q);
+    update({ ...board, days: board.days.map((d, i) => (i === di ? next.days[i] : d)) });
+    const changed = (Object.keys(next.days[di].cells) as SlotKey[]).filter((k) => next.days[di].cells[k]?.v !== board.days[di].cells[k]?.v).length;
+    setToast(weather === "비"
+      ? changed ? `${di + 1}일차 ${changed}칸을 비 와도 괜찮은 곳 위주로 바꿨어요` : `${di + 1}일차는 바꿀 실외 일정이 없어요 · 고정한 칸은 그대로예요`
+      : changed ? `${di + 1}일차를 맑은 날 기준으로 다시 짰어요` : `${di + 1}일차를 맑은 날로 되돌렸어요`);
+    setTimeout(() => setToast(""), 2200);
+  };
   const applyOrder = (patch: ScheduleOrder) => {
     update(optimize({ ...board, order: { ...board.order, ...patch } }, id, q));
   };
@@ -254,6 +267,16 @@ function BoardInner({ regionId }: { regionId?: string }) {
           💰 1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
         </span>
       </div>
+      {!preview && (() => {
+        const cheaper = cheaperDates(PILOT_TWIN_OF[id] ?? id, q.startDate, q.endDate, localToday());
+        if (!cheaper.length) return null;
+        const md = (d: string) => fmtDate(d);
+        return <div className="card-soft small" style={{ marginTop: 10 }} aria-label="더 싼 출발일">
+          <b>✈ 출발일만 옮기면 항공이 더 싸요</b>
+          {cheaper.map((c) => <div key={c.start}>같은 {tripDays(q.startDate, q.endDate) - 1}박 · <b>{md(c.start)} ~ {md(c.end)}</b> 1인 직항 왕복 약 {Math.round(c.krw / 10000).toLocaleString()}만원 <span className="muted">({Math.round(c.saveKrw / 10000).toLocaleString()}만원↓)</span></div>)}
+          <p className="xs muted" style={{ marginTop: 4 }}>최근 수집한 직항 왕복 표본과 {cheaper[0].refBasis === "date" ? "내 날짜 표본" : "출발월 참고가"}을 비교했어요. 예약 시점 가격은 달라질 수 있어요.</p>
+        </div>;
+      })()}
 
       {!embedded && q.destination?.regionId === id && (() => {
         const warnings = directPickWarnings(r, q.totalBudgetKrw, q.maxFlightHours ?? null);
@@ -348,7 +371,12 @@ function BoardInner({ regionId }: { regionId?: string }) {
             <div key={d.date} id={`day-${di + 1}`} className="day-card">
               <div className="between" style={{ width: "100%" }}>
                 <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
-                {!preview && <a href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></a>}
+                {!preview && <span className="row" style={{ gap: 10 }}>
+                  <button type="button" className="xs" style={{ background: "none", border: 0, padding: 0, color: "var(--navy)", fontWeight: 700, cursor: "pointer" }}
+                    aria-label={d.weather === "비" ? `${di + 1}일차 맑은 날 일정으로` : `${di + 1}일차 비 오면 실내 위주로`}
+                    onClick={() => swapWeather(di, d.weather === "비" ? "맑음" : "비")}>{d.weather === "비" ? "☀ 맑은 날로" : "☔ 비 오면?"}</button>
+                  <a href={`/r/${id}/day/${di + 1}${plan ? `?plan=${plan}` : ""}`} className="xs" style={{ color: "var(--teal-dark)", fontWeight: 700 }}>시간표 <Icon name="next" size={12} /></a>
+                </span>}
               </div>
               {!preview && <details className="day-options"><summary aria-label={`${di + 1}일차 하루 설정`}>하루 설정 <span className="xs muted">{d.condition} · {d.weather}</span></summary><div className="board-ctl">
                 <select aria-label="컨디션" value={d.condition} onChange={(e) => setDay(di, { condition: e.target.value as Condition })}>

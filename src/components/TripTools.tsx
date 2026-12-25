@@ -6,7 +6,7 @@ import type { RegionQuery } from "@/services/regionScore";
 import type { Board } from "@/services/planner";
 import { ARRIVE, LEAVE, toDayPlan } from "@/services/planner";
 import { buildTimetable, fmtDate } from "@/services/itineraryV1";
-import { CHECK_GROUP_ORDER, buildChecklist, buildIcs, type WeatherHint } from "@/lib/tripTools";
+import { CHECK_GROUP_ORDER, buildChecklist, buildIcs, payerNames, settle, type Expense, type WeatherHint } from "@/lib/tripTools";
 
 interface Props { regionId: string; regionName: string; board: Board; query: RegionQuery; prefs: DayPrefs; weather?: WeatherHint | null; storageKey: string }
 
@@ -166,6 +166,67 @@ export function TripTools({ regionId, regionName, board, query, prefs, weather, 
           <p className="xs faint">이 기기에만 체크 상태가 저장돼요.</p>
         </div>
       </details>
+      <ExpenseBook names={payerNames(query)} storageKey={storageKey} />
     </section>
+  );
+}
+
+const won = (n: number) => `${Math.round(n).toLocaleString()}원`;
+
+/** 여행 가계부·N빵(트리플·완더로그 벤치마킹). 이 기기에만 저장. */
+function ExpenseBook({ names, storageKey }: { names: string[]; storageKey: string }) {
+  const key = `tripflip:expenses:${storageKey}`;
+  const [list, setList] = useState<Expense[]>([]);
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [payer, setPayer] = useState(0);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(key) || "[]"); setList(Array.isArray(v) ? v : []); } catch { setList([]); }
+  }, [key]);
+  const save = (next: Expense[]) => {
+    setList(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* 저장 공간 없음: 화면에서만 유지 */ }
+  };
+  const krw = Number(amount.replace(/[^0-9]/g, ""));
+  const add = () => {
+    if (!krw) return;
+    save([...list, { id: `${Date.now()}`, title: title.trim() || "지출", krw, payer: Math.min(payer, names.length - 1) }]);
+    setTitle("");
+    setAmount("");
+  };
+  const r = settle(names.length, list);
+  const summary = [`[트립플립 정산] 총 ${won(r.total)} · 1인 ${won(r.share)}`, ...r.transfers.map((t) => `${names[t.from]} → ${names[t.to]} ${won(t.krw)}`)].join("\n");
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(summary); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 복사 권한 없음 */ }
+  };
+  return (
+    <details>
+      <summary>여행 가계부 · N빵 정산 <span className="xs muted">{list.length ? `총 ${won(r.total)}` : `${names.length}명`}</span></summary>
+      <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+        <div className="grid-2">
+          <input className="input" aria-label="지출 항목" placeholder="항목 (예: 저녁)" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input" aria-label="지출 금액" inputMode="numeric" placeholder="금액(원)" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
+        <div className="grid-2">
+          <select className="input" aria-label="낸 사람" value={payer} onChange={(e) => setPayer(Number(e.target.value))}>
+            {names.map((n, i) => <option key={i} value={i}>{n} 냄</option>)}
+          </select>
+          <button type="button" className="btn btn-teal" disabled={!krw} onClick={add}>추가</button>
+        </div>
+        {list.map((e) => (
+          <div key={e.id} className="between small">
+            <span>{e.title} <span className="xs muted">· {names[e.payer] ?? "?"}</span></span>
+            <span className="row" style={{ gap: 8 }}>{won(e.krw)}<button type="button" className="btn btn-sm btn-ghost" aria-label={`${e.title} 삭제`} onClick={() => save(list.filter((x) => x.id !== e.id))}>삭제</button></span>
+          </div>
+        ))}
+        {list.length > 0 && <div className="card stack" style={{ gap: 4 }}>
+          <b className="small">총 {won(r.total)} · 1인 {won(r.share)}</b>
+          {r.transfers.length ? r.transfers.map((t, i) => <span key={i} className="small">{names[t.from]} → {names[t.to]} <b>{won(t.krw)}</b></span>) : <span className="xs muted">보낼 돈이 없어요.</span>}
+          {names.length > 1 && <button type="button" className="btn btn-sm" onClick={() => void copy()}>{copied ? "복사했어요" : "정산 결과 복사 (카톡 붙여넣기)"}</button>}
+        </div>}
+        <p className="xs faint">원화로 적어 주세요. 이 기기에만 저장돼요.</p>
+      </div>
+    </details>
   );
 }

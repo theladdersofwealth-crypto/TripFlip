@@ -111,3 +111,34 @@ export function buildChecklist(q: RegionQuery, weather?: WeatherHint | null, _pr
 }
 
 export const CHECK_GROUP_ORDER: CheckItem["group"][] = ["출발 전 할 일", "서류·돈", "전자기기", "옷·날씨", "아이", "건강"];
+
+// ---------- 가계부·N빵 ----------
+export interface Expense { id: string; title: string; krw: number; payer: number }
+/** 누가 얼마를 냈는지로 1/N 정산. 보낼 사람 → 받을 사람 최소 송금 목록(원 단위 반올림). */
+export function settle(people: number, expenses: Expense[]): { total: number; share: number; paid: number[]; transfers: { from: number; to: number; krw: number }[] } {
+  const paid = Array.from({ length: people }, () => 0);
+  for (const e of expenses) if (e.payer >= 0 && e.payer < people && Number.isFinite(e.krw) && e.krw > 0) paid[e.payer] += e.krw;
+  const total = paid.reduce((a, b) => a + b, 0);
+  const share = people ? total / people : 0;
+  const bal = paid.map((p, i) => ({ i, v: p - share }));
+  const give = bal.filter((b) => b.v < -0.5).sort((a, b) => a.v - b.v);
+  const get = bal.filter((b) => b.v > 0.5).sort((a, b) => b.v - a.v);
+  const transfers: { from: number; to: number; krw: number }[] = [];
+  let gi = 0, ri = 0;
+  while (gi < give.length && ri < get.length) {
+    const amt = Math.min(-give[gi].v, get[ri].v);
+    if (Math.round(amt) > 0) transfers.push({ from: give[gi].i, to: get[ri].i, krw: Math.round(amt) });
+    give[gi].v += amt;
+    get[ri].v -= amt;
+    if (give[gi].v > -0.5) gi++;
+    if (get[ri].v < 0.5) ri++;
+  }
+  return { total, share: Math.round(share), paid, transfers };
+}
+/** 정산 참여자 이름: 입력한 구성원 이름(어른 우선), 없으면 "나·동행n" */
+export function payerNames(q: RegionQuery): string[] {
+  const named = (q.members ?? []).filter((m) => (m.age ?? 99) >= 19).map((m) => m.name?.trim()).filter((n): n is string => !!n);
+  if (named.length >= 2) return named;
+  const n = Math.max(1, q.adults || 1);
+  return Array.from({ length: n }, (_, i) => (i === 0 ? "나" : `동행${i}`));
+}
