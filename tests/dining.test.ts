@@ -428,3 +428,23 @@ test("retired dining remains resolvable on saved plans without becoming a candid
   assert.equal(toDayPlan(restored, 2).meals?.[lunch]?.name, row.name);
   assert.ok(!candidates(row.region, lunch, q, restored).some(({ p }) => p.id === id));
 });
+
+test("12/25 인기 권역 보강: 언어판별 위키보이지 판 링크와 확인일을 남기고, 다낭·싱가포르 식사 칸을 채운다", async () => {
+  const { GUIDE_OPEN_PLACES } = await import("../src/data/dining");
+  const added = GUIDE_OPEN_PLACES.filter((p) => p.dining?.checkedAt === "2026-12-25");
+  assert.ok(added.length >= 250);
+  assert.ok(added.some((p) => p.dining?.sourceUrl?.startsWith("https://ja.wikivoyage.org/")));
+  for (const p of added) {
+    assert.match(p.dining!.sourceUrl!, /^https:\/\/[a-z]{2}\.wikivoyage\.org\/w\/index\.php\?title=.+&oldid=\d+$/);
+    assert.ok(Number.isFinite((p as { lat?: number }).lat));
+  }
+  const old = GUIDE_OPEN_PLACES.find((p) => p.id === "wvo-345c08003143cafca9");
+  assert.equal(old?.dining?.sourceUrl?.startsWith("https://en.wikivoyage.org/"), true);
+  assert.equal(old?.dining?.checkedAt, "2026-12-24");
+  const couple = [{ id: "1", name: "1", relationship: "self" as const, age: 33, mobility: "standard" as const, stroller: false, preferences: [] }, { id: "2", name: "2", relationship: "spouse" as const, age: 32, mobility: "standard" as const, stroller: false, preferences: [] }];
+  for (const regionId of ["DN", "sin-singapore"]) {
+    const b = emptyBoard(regionId, { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-14", perDay: 2, main: "관광", subs: [], interests: ["관광"], members: couple } as never);
+    const free = b.days.flatMap((d) => (["점심", "저녁"] as const).map((k) => d.cells[k]?.v)).filter((v) => v === "meal");
+    assert.equal(free.length, 0, regionId);
+  }
+});

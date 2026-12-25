@@ -6,7 +6,7 @@ import guideDining from "./guideDining.json";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
-type GuideRow = [string, string, string, "r" | "c", string[], string | null, "저" | "중" | "고" | null, number, number, string, number];
+type GuideRow = [string, string, string, "r" | "c", string[], string | null, "저" | "중" | "고" | null, number, number, string, number, string?];
 export { isPendingDining, pendingDiningLast } from "./placeRules";
 /** 공개 가이드 분류 보정(2026-12-23): 커피·젤라토·빵집은 카페로 본다. */
 const GUIDE_CAFE_IDS = new Set(["wv-1c5c0acc904db28cda", "wv-d8808da466e0463c3d", "wv-3c6d366e5f9415e9b5"]);
@@ -34,14 +34,14 @@ export const DINING_PLACES: PlaceV1[] = catalog.places.map((row) => ({
  * 가이드 위치 300m 안(좌표 없는 항목은 권역 안 한 곳)에 영업 중으로 있는 곳만(2026-12-24, src/data/guideDining.json).
  * 좌표는 Overture 위치. 평점·후기·영업시간·가족 편의시설은 넣지 않는다. 기준: docs/guide-dining.md
  */
-/** [id 뒷부분, 권역, 이름, r=식당·c=카페, 스타일, 음식 종류, 가이드 가격대, 위도, 경도, 위키보이지 문서, 판 번호]. 출처 상세는 data/imports/sources/guide-dining/provenance.json */
-export const GUIDE_OPEN_PLACES: PlaceV1[] = (guideDining as GuideRow[]).map(([id, region, name, k, styles, cuisine, , lat, lon, title, oldid]) => ({
+/** [id 뒷부분, 권역, 이름, r=식당·c=카페, 스타일, 음식 종류, 가이드 가격대, 위도, 경도, 위키보이지 문서, 판 번호, 언어판(12/25 추가분부터, 없으면 12/24 영문판)]. 출처 상세는 data/imports/sources/guide-dining/provenance.json */
+export const GUIDE_OPEN_PLACES: PlaceV1[] = (guideDining as GuideRow[]).map(([id, region, name, k, styles, cuisine, , lat, lon, title, oldid, lang]) => ({
   id: "wvo-" + id, region, name, en: name,
   concepts: ["미식"], tags: k === "c" ? ["카페·디저트"] : ["로컬푸드"],
   travel: "거점에서 직선거리 기준", penalty: 0, grade: null, lat, lon,
   dining: { kind: k === "c" ? "cafe" : "restaurant", styles, cuisine, address: null, source: "Wikivoyage · Overture Maps 영업 확인",
-    sourceUrl: "https://en.wikivoyage.org/w/index.php?" + new URLSearchParams({ title, oldid: String(oldid) }).toString(),
-    checkedAt: "2026-12-24", license: "CC-BY-SA-4.0", website: null },
+    sourceUrl: `https://${lang ?? "en"}.wikivoyage.org/w/index.php?` + new URLSearchParams({ title, oldid: String(oldid) }).toString(),
+    checkedAt: lang ? "2026-12-25" : "2026-12-24", license: "CC-BY-SA-4.0", website: null },
 }));
 
 export function withMapDining(places: PlaceV1[]): PlaceV1[] {
