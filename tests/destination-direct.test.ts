@@ -9,6 +9,7 @@ import { buildDestinationIndex, chosung, nearbyRegionsForPlace, normalizeDestina
 import { decodeShare, encodeShare } from "../src/lib/shareLink";
 import { directRegionOf, resolveRegion } from "../src/lib/resolveRegion";
 import worldRegions from "../scripts/world-regions.json";
+import { DESTINATION_ALIASES } from "../src/data/destinationAliases";
 
 const values = new Map<string, string>();
 beforeEach(() => {
@@ -156,4 +157,20 @@ test("지역 필터 밖에서 직접 고른 곳도 비행시간 경고를 받고
   const nt = scoreRegions(infant as never, { includeOutsideAreas: true }).find((r) => r.region.id === "NT")!;
   assert.equal(nt.stay.infantExcludedCount, 1);
   assert.ok(directPickWarnings(nt, null, null).some((w) => w.includes("영아 1명")));
+});
+
+test("줄임말·표기 차이: LA·엘에이는 로스앤젤레스, 라스베가스는 라스베이거스가 맨 위", () => {
+  const ids = new Set(ALL_REGIONS.map((r) => r.id));
+  for (const id of Object.keys(DESTINATION_ALIASES)) assert.ok(ids.has(id), `없는 권역 ID: ${id}`);
+  const idx = buildDestinationIndex(ALL_REGIONS, countryEn, DESTINATION_ALIASES).entries;
+  const top = (q: string) => searchDestinations(idx, q).cities[0]?.id;
+  for (const q of ["la", "LA", "L.A.", "엘에이", "로스앤젤레스", "로스엔젤레스", "los angeles", "LAX"]) assert.equal(top(q), "uni-losangeles", q);
+  for (const q of ["라스베가스", "라스베이거스", "베가스", "vegas", "LAS"]) assert.equal(top(q), "uni-lasvegas", q);
+  for (const q of ["ny", "NYC", "뉴욕", "new york"]) assert.equal(top(q), "uni-newyorkcity", q);
+  assert.equal(top("sf"), "uni-sanfrancisco");
+  assert.equal(top("호찌민"), "vie-hochiminhcity");
+  assert.equal(top("싱가폴"), "sin-singapore");
+  assert.equal(top("타이페이"), "tai-taipei");
+  assert.equal(top("하와이"), "uni-honolulu");
+  assert.equal(top("비엔나"), "aus-vienna");
 });
