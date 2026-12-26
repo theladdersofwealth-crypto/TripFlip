@@ -54,7 +54,7 @@ function DayInner() {
   const days = useMemo(() => {
     if (!q) return [];
     const b = loadBoard(id, boardKey(id, q), plan) ?? emptyBoard(id, q);
-    return b.days.map((d, i) => toDayPlan(d, i + 1));
+    return b.days.map((d, i) => toDayPlan(d, i + 1, b.order));
   }, [q, id, plan]);
   if (!q) return null;
   const dayNo = Number(n);
