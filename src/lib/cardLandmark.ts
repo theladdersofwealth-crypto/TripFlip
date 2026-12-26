@@ -2,7 +2,7 @@
 // 상하이 카드는 "랜드마크 미확인"). 일정판 계산이 무거우니 화면에 보이는 상위 몇 곳만 맞춘다.
 import { verifiedPlaceName } from "@/data/approvedCatalog";
 import { describe } from "@/lib/recommendationSummary";
-import { byId, emptyBoard, isSpecial, landmarkCandidates } from "@/services/planner";
+import { byId, cellStops, emptyBoard, isSpecial, landmarkCandidates } from "@/services/planner";
 import type { RegionQuery, RegionResult } from "@/services/regionScore";
 
 const VISIT_SLOTS = ["오전", "오후", "야간"] as const;
@@ -11,8 +11,7 @@ const VISIT_SLOTS = ["오전", "오후", "야간"] as const;
 export function scheduledSightIds(regionId: string, q: RegionQuery): string[] {
   const out: string[] = [];
   for (const d of emptyBoard(regionId, q).days) for (const k of VISIT_SLOTS) {
-    const c = d.cells[k];
-    if (c?.v && !c.cont && !isSpecial(c.v) && !out.includes(c.v)) out.push(c.v);
+    for (const id of cellStops(d.cells[k])) if (!isSpecial(id) && !out.includes(id)) out.push(id);
   }
   return out;
 }

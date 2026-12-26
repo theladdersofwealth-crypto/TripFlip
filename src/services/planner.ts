@@ -26,8 +26,9 @@ import { wikiViewsK } from "@/data/wikiBoost";
 import { sameDiningVenue } from "@/services/diningIdentity";
 import { isSeaPlace, sightScore } from "@/services/placeScore";
 import { kindCounter } from "@/services/visitKind";
+import { dwellKind } from "@/services/dwell";
 export { isSeaPlace };
-import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, stayMinutes, travelMin } from "@/services/travelTime";
+import { ARRIVAL_READY_MIN, DAY_END_MIN, DEPARTURE_RETURN_BY_MIN, SIGHT_ROUTES, dayTripDistanceKm, hasCheckedPoint, isDayTripPlace, legMinutes, roundTripFeasible, routeMinutes, stayMinutes, travelMin, type Stop } from "@/services/travelTime";
 import { km as kmBetween, pointOf, regionCenter } from "@/lib/geo";
 import { withoutSearchFields } from "@/lib/destinationSearch";
 
@@ -49,11 +50,19 @@ export const MEAL_FAR_KM = 30;
 export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 export const PARK_MEAL = "parkmeal"; // 테마파크 종일: 파크 안에서 식사
 export const TRIP_MEAL = "tripmeal"; // 근교 당일치기: 현지에서 식사
+const SPECIAL_STOP = new Set(["rest", "arrive", "leave", "meal", "parkmeal", "tripmeal"]);
 
-export interface Cell { v: string | null; lock: boolean; cont?: boolean } // cont = 종일 장소의 오후 이어짐
+/** cont = 종일 장소의 오후 이어짐. more = 같은 반나절에 이어서 들르는 장소(동선 순서, v 다음). 예전 저장 일정에는 없다. */
+export interface Cell { v: string | null; lock: boolean; cont?: boolean; more?: string[] }
+/** 반나절 칸에 들어간 관광지 ID(동선 순서). 특수 칸·종일 이어짐은 빈 목록. */
+export function cellStops(c: Cell | undefined): string[] {
+  if (!c?.v || c.cont || SPECIAL_STOP.has(c.v)) return [];
+  return [c.v, ...(c.more ?? []).filter((id) => id && id !== c.v)];
+}
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
 export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"] }
-export const CURRENT_BOARD_REVISION = 3;
+// 4: 하루 동선(한 칸 여러 곳·성격별 체류, 12/26). 예전 자동 일정은 열 때 고정 칸을 두고 다시 짠다.
+export const CURRENT_BOARD_REVISION = 4;
 export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder; revision?: number }
 
 /** 일정 전용 변경. 원래 검색 조건(여행지 순위·경비·예약)은 바꾸지 않는다. */
@@ -91,9 +100,8 @@ export function sameAreaAnchor(p: PlaceV1, day: Partial<BoardDay>): PlaceV1 | un
   const tokens = [area, ...area.split(/[·,/\s]+/)].map(areaKey)
     .filter((t, i, all) => t.length >= 2 && !GENERIC_AREA.has(t) && t !== regionName && all.indexOf(t) === i);
   if (!tokens.length) return undefined;
-  for (const k of ["오전", "오후", "야간"] as const) {
-    const id = day.cells?.[k]?.v;
-    if (!id || SPECIAL_IDS.has(id)) continue;
+  for (const id of (["오전", "오후", "야간"] as const).flatMap((k) => cellStops(day.cells?.[k]))) {
+    if (SPECIAL_IDS.has(id)) continue;
     const anchor = byId(id);
     if (!anchor || anchor.dining) continue;
     const name = areaKey(anchor.name);
@@ -194,9 +202,10 @@ export function companionsOf(q: RegionQuery): Companion[] {
 export interface Eval { total: number; label: string; blockedBy?: Companion; parts: string[] }
 export function diningDistance(p: PlaceV1, day: Partial<BoardDay>, slot?: SlotKey): { km: number | null; from: "일정" | "거점" } {
   if (p.lat == null || p.lon == null) return { km: null, from: "일정" };
-  const order = slot === "점심" ? ["오전", "오후"] as const : ["오후", "오전"] as const;
-  const anchors = order.map((k) => {
-    const id = day.cells?.[k]?.v;
+  // 점심은 오전 마지막 장소(없으면 오후 첫 장소), 저녁은 오후 마지막 장소(없으면 오전 마지막 장소) 옆에서 찾는다.
+  const am = cellStops(day.cells?.["오전"]), pm = cellStops(day.cells?.["오후"]);
+  const order = slot === "점심" ? [am.at(-1), pm[0]] : [pm.at(-1), am.at(-1)];
+  const anchors = order.map((id) => {
     if (!id) return undefined;
     const route = SIGHT_ROUTES[id];
     return indexedPlace(route ? (slot === "점심" ? route[1] : route.at(-1)!) : id);
@@ -329,9 +338,8 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
   const edge = day.date === q.startDate || day.date === q.endDate || day.cells["오전"]?.v === ARRIVE || day.cells["오후"]?.v === LEAVE;
   const dayNo = Math.max(1, Math.round((Date.parse(day.date) - Date.parse(q.startDate)) / 86400000) + 1 || 1);
   const anchors = context.anchors ?? VISIT_SLOTS.flatMap((k) => {
-    const id = k === slot ? null : day.cells[k]?.v;
-    const p = id ? byId(id) : undefined;
-    return p ? [p] : [];
+    const ids = k === slot ? [] : cellStops(day.cells[k]);
+    return ids.flatMap((id) => { const p = byId(id); return p ? [p] : []; });
   }).filter((p, i, all) => all.findIndex((a) => a.id === p.id) === i);
   const comps = meal ? [] : companionsOf(q);
   const seasonJudge = meal ? "미확인" : regionSeasonJudge(regionId, q);
@@ -391,6 +399,7 @@ export function emptyBoard(regionId: string, q: RegionQuery): Board {
 }
 
 const SPECIAL = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_MEAL]);
+const PUB_LIKE = /\bpub\b|\bbar\b|brewhouse|brewery|beer|tavern|izakaya|펍|바\b|브루|비어|맥주|이자카야/i;
 
 /** Core editorial candidates precede routine ranking. Explicit orders refine the shared catalogue. */
 const landmarkIdCache = new Map<string, Set<string>>();
@@ -427,8 +436,7 @@ export function landmarkOverview(regionId: string, board: Board) {
   const ids = new Set([...landmarkCandidates(regionId).map(p => p.id), ...(LANDMARK_DISCOVERY_EXTRAS[regionId] ?? []), ...core]);
   const days = new Map<string, number>();
   board.days.forEach((day, i) => VISIT_SLOTS.forEach((slot) => {
-    const c = day.cells[slot];
-    if (c?.v && !c.cont) [c.v, ...(SIGHT_ROUTES[c.v] ?? [])].forEach(id => { if (!days.has(id)) days.set(id, i + 1); });
+    for (const v of cellStops(day.cells[slot])) [v, ...(SIGHT_ROUTES[v] ?? [])].forEach(id => { if (!days.has(id)) days.set(id, i + 1); });
   }));
   return [...ids].flatMap(id => {
     const place = byId(id);
@@ -439,11 +447,10 @@ export function landmarkOverview(regionId: string, board: Board) {
 
 /** 그날 이미 배정된 관광지(오전·오후·야간 순) */
 function dayVisits(d: BoardDay): PlaceV1[] {
-  return VISIT_SLOTS.flatMap((k) => {
-    const c = d.cells[k];
-    const p = c?.v && !c.cont && !SPECIAL.has(c.v) ? byId(c.v) : undefined;
+  return VISIT_SLOTS.flatMap((k) => cellStops(d.cells[k]).flatMap((id) => {
+    const p = byId(id);
     return p ? [p] : [];
-  });
+  }));
 }
 /**
  * 후보를 그날 마지막 관광으로 더해도 거점 왕복 동선이 하루 시간 창에 들어가는지.
@@ -470,7 +477,8 @@ const NIGHT_START_MIN = 18 * 60 + 30;
 function nightFits(d: BoardDay, p: PlaceV1, sensitive = false): boolean {
   const night = d.cells["야간"]?.v;
   const prev = dayVisits(d).filter((x) => x.id !== p.id && x.id !== night).at(-1) ?? "base";
-  const end = NIGHT_START_MIN + legMinutes(prev, p).minutes + stayMinutes(p, false);
+  // 시간표는 저녁 식당에서 이어서 가므로 식당 오가는 여유 15분을 더 본다.
+  const end = NIGHT_START_MIN + 15 + legMinutes(prev, p).minutes + stayMinutes(p, false);
   // 숙소 복귀까지: 어린 아이·부모님·보행 불편 일행은 22:00, 그 외 23:00 안에 들어오게 한다.
   return end <= DAY_END_MIN && end + legMinutes(p, "base").minutes <= (sensitive ? NIGHT_HOME_SENSITIVE_MIN : NIGHT_HOME_MIN);
 }
@@ -479,7 +487,7 @@ function nightStillFits(d: BoardDay, afternoon: PlaceV1, sensitive: boolean): bo
   const id = d.cells["야간"]?.v;
   const night = id && !SPECIAL.has(id) ? byId(id) : undefined;
   if (!night || night.id === afternoon.id) return true;
-  const end = NIGHT_START_MIN + legMinutes(afternoon, night).minutes + stayMinutes(night, false);
+  const end = NIGHT_START_MIN + 15 + legMinutes(afternoon, night).minutes + stayMinutes(night, false);
   return end <= DAY_END_MIN && end + legMinutes(night, "base").minutes <= (sensitive ? NIGHT_HOME_SENSITIVE_MIN : NIGHT_HOME_MIN);
 }
 const NIGHT_HOME_MIN = 23 * 60;
@@ -496,7 +504,7 @@ function staminaFits(days: BoardDay[], di: number, slot: SlotKey, p: PlaceV1, se
   if (!sensitive) return true;
   const effort = fatigue(p);
   const d = days[di];
-  const sameDay = VISIT_SLOTS.flatMap((k) => k !== slot && d.cells[k]?.v && !SPECIAL.has(d.cells[k].v!) && d.cells[k].v !== p.id ? [byId(d.cells[k].v!)] : []);
+  const sameDay = VISIT_SLOTS.flatMap((k) => cellStops(d.cells[k]).filter((id) => id !== p.id && (k !== slot || id !== d.cells[k].v)).map((id) => byId(id)));
   if (effort >= 4 && sameDay.some((x) => x && fatigue(x) >= 4)) return false;
   const prev = days[di - 1];
   if (slot === "오전" && prev?.cells["오후"]?.cont && !SPECIAL.has(prev.cells["오후"].v ?? "") && effort > 2) return false;
@@ -557,8 +565,10 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     let placed = false;
     for (const tier of tiers) {
     if (placed) break;
-    for (const i of dailyOrder) {
+    for (const i of nearDaysFirst(days, p, dailyOrder)) {
       const d = days[i], c = d.cells;
+      // 출국일에는 숙소에서 35분 넘게 떨어진 대표 명소를 넣지 않는다.
+      if (i === last && days.length > 1 && travelMin(p) > 35) continue;
       if (d.condition === "매우 피곤" || !openOn(p, d.date)) continue;
       if (route && (d.weather !== "맑음" || route.some(id => {
         const part = byId(id);
@@ -568,7 +578,8 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (d.weather === "비" && rainFit(p) === "×") continue;
       const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
       const cap = dayVisitCapacity(q.perDay, i, days.length);
-      if (occupied >= cap) continue;
+      // 야간 칸 대표 명소(야시장·야경)는 낮 칸 수와 따로 센다: 낮 동선은 시간으로 채우므로(12/26) 밤 명소가 밀려나지 않게.
+      if (occupied >= cap && !(tier.length === 1 && tier[0] === "야간" && !c["야간"].v)) continue;
       if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
       if (all && [days[i - 1], days[i + 1]].some((x) => x?.cells["오후"].cont && !SPECIAL.has(x.cells["오후"].v ?? ""))) continue;
       if (d.condition !== "보통" && fatigue(p) >= 4) continue;
@@ -587,6 +598,115 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     }
     }
   }
+}
+
+/**
+ * 대표 명소를 넣을 날: 이미 가까운 곳(6km 안)이 들어간 날을 먼저, 그다음 빈 날, 나머지 순.
+ * 같은 동네 명소를 하루에 모으고, 먼 명소끼리 한날에 섞여 왔다 갔다 하지 않게 한다.
+ */
+function nearDaysFirst(days: BoardDay[], p: PlaceV1, order: number[]): number[] {
+  const pt = pointOf(p);
+  const nearest = (i: number) => {
+    const stops = dayVisits(days[i]);
+    if (!stops.length) return null;
+    if (!pt) return Infinity;
+    return Math.min(...stops.map((x) => { const q = pointOf(x); return q ? kmBetween(pt, q) : Infinity; }));
+  };
+  const info = order.map((i) => ({ i, d: nearest(i) }));
+  const near = info.filter((x) => x.d != null && x.d <= ROUTE_NEAR_KM + 1).sort((a, b) => a.d! - b.d!);
+  const empty = info.filter((x) => x.d == null);
+  const rest = info.filter((x) => x.d != null && x.d > ROUTE_NEAR_KM + 1);
+  return [...near, ...empty, ...rest].map((x) => x.i);
+}
+
+// ---------- 하루 동선 (형님 나트랑 일정 원리, 12/26) ----------
+// ① 하루는 숙소에서 나가 한 방향으로 돌고 돌아온다(되돌아가는 이동 최소). ② 체류는 장소 성격별(dwell.ts).
+// ③ 개수가 아니라 시간으로 채운다: 오전(점심 전)·오후(저녁 전) 남는 시간에 가까운 곳을 더 넣는다.
+/** 이어서 들를 곳으로 볼 거리(km): 그날 들르는 곳 중 하나에서 이 안 */
+export const ROUTE_NEAR_KM = 5;
+/** 점심은 11:30 이후 장소 사이에서 먹고, 늦어도 13:00에는 시작한다. 저녁은 17:30. */
+const LUNCH_FROM_MIN = 11 * 60 + 30;
+const LUNCH_LATEST_MIN = 13 * 60;
+const LUNCH_IDEAL_MIN = 12 * 60 + 15;
+const MEAL_BLOCK_MIN = 70; // 식사 60분 + 식당 오가는 10분
+const DINNER_MIN = 17 * 60 + 30;
+/** 이어서 들를 곳 최소 점수(대표 명소·고른 칸보다 낮은 기준은 쓰지 않는다) */
+const ROUTE_FILL_MIN = 50;
+
+interface RouteSegment { from: Stop; to: Stop; start: number; end: number; joint: boolean; homeAfter: boolean }
+interface RoutePlan { order: PlaceV1[]; startAt: number[]; lunchAt: number; fits: boolean; cost: number }
+
+function simulateRoute(order: PlaceV1[], seg: RouteSegment): RoutePlan {
+  // 점심을 어느 장소 사이에 넣을지(split)는 모든 자리를 비교해 고른다. 11:30 전이면 기다리고, 13:00 넘으면 안 된다.
+  const splits = seg.joint ? order.map((_, k) => k).concat(order.length) : [-1];
+  let best: RoutePlan | undefined;
+  for (const split of splits) {
+    let t = seg.start, prev: Stop = seg.from, travel = 0, penalty = 0, lunchAt = -1;
+    const startAt: number[] = [];
+    const eat = () => {
+      lunchAt = Math.max(t, LUNCH_FROM_MIN);
+      penalty += (LUNCH_FROM_MIN - Math.min(t, LUNCH_FROM_MIN)) * 0.5; // 점심 기다리는 시간
+      penalty += Math.max(0, lunchAt - LUNCH_IDEAL_MIN) * 0.5; // 늦은 점심
+      t = lunchAt + MEAL_BLOCK_MIN;
+    };
+    order.forEach((p, i) => {
+      if (i === split) eat();
+      const leg = legMinutes(prev, p).minutes;
+      travel += leg;
+      t += leg;
+      startAt.push(t);
+      t += stayMinutes(p, false);
+      prev = p;
+      // 시간대 표시(오전·오후)는 AI 추정이라 동선보다 약하게: 오전 장소를 오후로 미루면 10분 손해로만 본다.
+      if (placeSlot(p.id) === "오전" && seg.joint && lunchAt >= 0) penalty += 10;
+      if (isDawnOnly(p.id) && i > 0) penalty += 60;
+      // 저녁 명소(도톤보리 같은 곳)는 그날 낮 동선의 맨 끝, 점심 뒤에만 둔다.
+      if (isNight(p) && i < order.length - 1) penalty += 30;
+      if (isNight(p) && seg.joint && lunchAt < 0) penalty += 200;
+    });
+    if (seg.joint && lunchAt < 0) eat();
+    // 오전에 몰아 넣고 오후를 통째로 비우지 않는다.
+    if (seg.joint && order.length >= 2 && split >= order.length) penalty += 40;
+    const tail = legMinutes(prev, seg.to).minutes;
+    if (seg.homeAfter) t += tail;
+    const fits = t <= seg.end && (lunchAt < 0 || lunchAt <= LUNCH_LATEST_MIN);
+    const plan = { order, startAt, lunchAt, fits, cost: travel + tail + penalty };
+    if (!best || (plan.fits && !best.fits) || (plan.fits === best.fits && plan.cost < best.cost)) best = plan;
+  }
+  return best!;
+}
+function permutations<T>(xs: T[]): T[][] {
+  if (xs.length <= 1) return [xs];
+  return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+/** 들를 곳의 순서: 6곳 이하는 모든 순서를 비교, 그 이상은 가까운 곳 먼저 + 2-opt. 시간 안에 드는 것 중 이동이 가장 짧은 순서. */
+export function arrangeRoute(stops: PlaceV1[], seg: RouteSegment): RoutePlan {
+  if (stops.length <= 6) {
+    let best: RoutePlan | undefined;
+    for (const order of permutations(stops)) {
+      const plan = simulateRoute(order, seg);
+      if (!best || (plan.fits && !best.fits) || (plan.fits === best.fits && plan.cost < best.cost)) best = plan;
+    }
+    return best ?? simulateRoute([], seg);
+  }
+  const left = [...stops];
+  const order: PlaceV1[] = [];
+  let prev: Stop = seg.from;
+  while (left.length) {
+    left.sort((a, b) => legMinutes(prev, a).minutes - legMinutes(prev, b).minutes);
+    prev = left.shift()!;
+    order.push(prev);
+  }
+  let best = simulateRoute(order, seg);
+  for (let improved = true; improved;) {
+    improved = false;
+    for (let i = 0; i < order.length - 1; i++) for (let j = i + 1; j < order.length; j++) {
+      const next = [...best.order.slice(0, i), ...best.order.slice(i, j + 1).reverse(), ...best.order.slice(j + 1)];
+      const plan = simulateRoute(next, seg);
+      if ((plan.fits && !best.fits) || (plan.fits === best.fits && plan.cost < best.cost - 0.5)) { best = plan; improved = true; }
+    }
+  }
+  return best;
 }
 
 export function optimize(board: Board, regionId: string, query: RegionQuery): Board {
@@ -613,8 +733,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const usedCuisine = new Set<string>();
   const kinds = kindCounter(q, days.length);
   const allDayOn = days.map((d) => d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""));
-  days.forEach((d) => SLOT_KEYS.forEach((k) => {
-    const v = d.cells[k].v;
+  days.forEach((d) => SLOT_KEYS.forEach((k) => (k === "점심" || k === "저녁" || k === "디저트" ? [d.cells[k].v] : d.cells[k].cont ? [d.cells[k].v] : cellStops(d.cells[k])).forEach((v) => {
     if (v && !SPECIAL.has(v)) {
       const p = byId(v);
       if (k === "점심" || k === "저녁" || k === "디저트") {
@@ -628,7 +747,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       SIGHT_ROUTES[v]?.forEach(id => used.add(id));
       if (p && k !== "점심" && k !== "저녁" && k !== "디저트") sameSiteIds(p).forEach(id => used.add(id));
     }
-  }));
+  })));
   const goals = coreInterests(q);
   const diningWeight = conceptWeight(["미식"], q);
   const covered = new Map(goals.map((g) => [g, 0]));
@@ -647,8 +766,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const light = q.perDay === 1;
 
   const sensitive = staminaSensitive(q);
-  const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
-    candidates(regionId, slot, q, days[di], { anchors, covered })
+  const sightOptions = (di: number, slot: SlotKey, anchors: PlaceV1[], query = q) =>
+    candidates(regionId, slot, query, days[di], { anchors, covered })
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
         !kinds.blocked(x.p) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
@@ -659,8 +778,11 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         (!diningLike(x.p) || !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits)));
   // 같은 종류(해변·쇼핑몰·시장)가 찬 곳은 다른 후보가 하나도 없을 때만 쓴다.
   const preferVaried = <T extends { p: PlaceV1 }>(list: T[]) => list.find((x) => !kinds.full(x.p)) ?? list[0];
-  const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
-    preferVaried(sightOptions(di, slot, anchors).filter((x) => !x.allDay));
+  const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) => {
+    const list = sightOptions(di, slot, anchors).filter((x) => !x.allDay);
+    // 출국일 오전은 숙소에서 30분 안쪽만 고른다(먼 고개·근교로 나가지 않게). 없으면 숙소 휴식.
+    return preferVaried(di === last && days.length > 1 ? list.filter((x) => travelMin(x.p) <= 30) : list);
+  };
   const young = hasYoungChild(q);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[], maxKm = 8) =>
     candidates(regionId, slot, q, days[di])
@@ -671,6 +793,8 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       .filter((x) => !x.area || !young || familyDiningPrice(x.p) !== "고")
       // 만 5세 미만 동반: 미쉐린 스타 고급 레스토랑(공개 가이드 항목)은 자동으로 넣지 않는다.
       .filter((x) => !young || !GUIDE_FINE_DINING_IDS.has(x.p.id))
+      // 만 5세 미만 동반: 펍·바·브루어리는 자동으로 넣지 않는다(직접 선택은 가능).
+      .filter((x) => !young || !PUB_LIKE.test(`${x.p.name} ${x.p.en} ${x.p.dining?.cuisine ?? ""}`))
       .filter((x) => slot !== "디저트" || !isMapOnlyDining(x.p))
       .map((x) => {
         // 같은 동네 식당은 1km 안쪽과 같은 동선 점수로 본다(좌표는 만들지 않음).
@@ -693,13 +817,74 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     const list = mealPick(di, slot, anchors);
     const best = list.find((x) => !isMapOnlyDining(x.p));
     // 종일 테마파크·근교 당일치기 날은 파크 안·현지에서 먹으니 지도 등록 식당·먼 식당을 넣지 않는다(기존 동작).
-    if (anchors.some((p) => (p.tags.includes("테마파크") && isAllDay(p)) || isNearbyCourse(p))) return best;
+    // 종일 테마파크 날: 파크 밖으로 나가 먹지 않는다. 파크 바로 옆(1.5km) 식당만, 없으면 "파크 안에서 식사".
+    if (anchors.some((p) => p.tags.includes("테마파크") && isAllDay(p))) return best && best.distance?.km != null && best.distance.km <= 1.5 ? best : undefined;
+    if (anchors.some((p) => isNearbyCourse(p))) return best;
     const pick = best && best.adj >= 40 ? best : list.find((x) => isMapOnlyDining(x.p));
     if (pick || slot === "디저트") return pick ?? best;
     // 8km 안에 식당이 없는 자연·섬 일정: 30km 안에서 가장 가까운 식당(가는 길·돌아오는 길 식사).
     const far = mealPick(di, slot, anchors, MEAL_FAR_KM).filter((x) => x.distance?.km != null)
       .sort((a, b) => (a.distance?.km ?? MEAL_FAR_KM) - (b.distance?.km ?? MEAL_FAR_KM))[0];
     return far ? { ...far, adj: Math.max(far.adj, 40) } : best;
+  };
+
+  /**
+   * 그날 고른 장소(대표 명소·테마 칸)를 바탕으로 동선을 짠다.
+   * 오전·오후가 모두 열려 있으면 한 줄로 이어 순서를 정하고, 점심 시각 기준으로 오전·오후로 나눈다.
+   * 남는 시간에는 그날 들르는 곳 5km 안의 후보를 점수순으로 더한다(시간 안에 들 때만).
+   * 고정한 칸은 건드리지 않고, 열린 칸만 다시 짠다.
+   */
+  const routeDay = (di: number) => {
+    const d = days[di], c = d.cells;
+    if (allDayOn[di] || d.condition === "매우 피곤") return;
+    const isLast = di === last;
+    const amOpen = di !== 0 && free(c["오전"]) && c["오전"].v !== ARRIVE && c["오전"].v !== LEAVE;
+    const pmOpen = !isLast && free(c["오후"]) && !c["오후"].cont && c["오후"].v !== LEAVE && d.condition === "보통" && !(light && di !== 0);
+    if (!amOpen && !pmOpen) return;
+    const toPlaces = (ids: string[]) => ids.flatMap((id) => { const p = byId(id); return p ? [p] : []; });
+    const stops = [...(amOpen ? toPlaces(cellStops(c["오전"])) : []), ...(pmOpen ? toPlaces(cellStops(c["오후"])) : [])];
+    const night = toPlaces(cellStops(c["야간"]))[0];
+    const lockedAm = !amOpen ? toPlaces(cellStops(c["오전"])).at(-1) : undefined;
+    const lockedPm = !pmOpen ? toPlaces(cellStops(c["오후"]))[0] : undefined;
+    const seg: RouteSegment = {
+      from: lockedAm ?? "base",
+      to: pmOpen ? night ?? "base" : lockedPm ?? "base",
+      start: amOpen ? DEFAULT_DAY_START_MIN : di === 0 ? ARRIVAL_READY_MIN : LUNCH_LATEST_MIN,
+      // 알차게(하루 3칸)는 오후를 30분 더 쓰고 한 곳 더 넣을 수 있다.
+      end: pmOpen ? DINNER_MIN + (q.perDay === 3 ? 30 : 0) : isLast ? DEPARTURE_RETURN_BY_MIN - MEAL_BLOCK_MIN : LUNCH_LATEST_MIN - 45,
+      joint: amOpen && pmOpen,
+      homeAfter: isLast,
+    };
+    let plan = arrangeRoute(stops, seg);
+    // 도착일 오후는 2곳까지(이동 피로), 나머지는 시간이 허락하는 만큼.
+    // 어린 아이·부모님 동행은 하루 6곳, 그 외 7곳까지(형님 나트랑 일정: 아이 둘과 낮 7곳 + 야시장).
+    const maxStops = di === 0 ? 2 : seg.joint ? (sensitive ? 6 : 7) + (q.perDay === 3 ? 1 : 0) : 4;
+    // 같은 날 스파·물놀이·쇼핑몰·박물관·긴 활동은 한 번만(머드배스 두 곳, 박물관 두 곳 같은 날 금지).
+    const ONCE_A_DAY = new Set(["스파", "물놀이", "쇼핑", "박물관", "긴 활동"]);
+    const sameKindToday = (p: PlaceV1) => ONCE_A_DAY.has(dwellKind(p)) && plan.order.some((x) => dwellKind(x) === dwellKind(p));
+    const slot: SlotKey = pmOpen ? "오후" : "오전";
+    while (plan.fits && plan.order.length < maxStops) {
+      // 그날 들르는 곳과 숙소(권역 중심) 근처: 돌아오는 길에 들를 수 있는 곳까지 본다.
+      const points = [...plan.order.map(pointOf), center(regionId)].filter((x): x is NonNullable<typeof x> => !!x);
+      const near = (p: PlaceV1) => { const pt = pointOf(p); return !!pt && points.some((x) => kmBetween(pt, x) <= ROUTE_NEAR_KM); };
+      // 알차게(하루 3칸)도 낮에 가도 되는 저녁 명소를 오후 동선 끝에 이어 붙일 수 있게 보통 기준으로 찾는다.
+      const options = sightOptions(di, slot, plan.order, q.perDay === 3 ? { ...q, perDay: 2 } : q)
+        .filter((x) => !x.allDay && !isNearbyCourse(x.p) && (!isNight(x.p) || (pmOpen && daytimeOkNight(x.p))) && !kinds.full(x.p) && !sameKindToday(x.p) && x.e.total >= ROUTE_FILL_MIN && near(x.p) &&
+          // 이어서 들르는 곳은 고른 테마 안에서 고르고, 테마 밖은 점수가 높은 곳(60점 이상, 예: 롯데마트 키즈 팜)만.
+          (!goals.length || x.p.concepts.some((g) => goals.includes(g)) || x.e.total >= 60))
+        .slice(0, 12);
+      const next = options.map((x) => arrangeRoute([...plan.order, x.p], seg)).find((r) => r.fits);
+      if (!next) break;
+      usePlace(next.order.find((p) => !plan.order.includes(p))!);
+      plan = next;
+    }
+    const cell = (list: PlaceV1[]): Cell => list.length
+      ? { v: list[0].id, lock: false, ...(list.length > 1 ? { more: list.slice(1).map((p) => p.id) } : {}) }
+      : { v: REST, lock: false };
+    const am = seg.joint ? plan.order.filter((_, i) => plan.startAt[i] < plan.lunchAt) : amOpen ? plan.order : [];
+    const pm = seg.joint ? plan.order.filter((_, i) => plan.startAt[i] >= plan.lunchAt) : pmOpen ? plan.order : [];
+    if (amOpen) c["오전"] = cell(am);
+    if (pmOpen) c["오후"] = cell(pm);
   };
 
   for (let di = 0; di < days.length; di++) {
@@ -767,15 +952,20 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         if (p) (usePlace(p.p), anchors.push(p.p));
       }
     }
+    routeDay(di);
+    const stopsOf = (k: SlotKey) => cellStops(c[k]).flatMap((id) => { const p = byId(id); return p ? [p] : []; });
+    const dayStops = [...stopsOf("오전"), ...stopsOf("오후")];
+    const lunchAnchors = stopsOf("오전").length ? stopsOf("오전") : stopsOf("오후").slice(0, 1);
     (["점심", "저녁"] as SlotKey[]).forEach((k) => {
       if (!free(c[k]) || c[k].v) return;
       if (di === last && k === "저녁") return;
-      const p = pickMeal(di, k, anchors);
+      const mealAnchors = allDayOn[di] ? anchors : k === "점심" ? lunchAnchors : dayStops.length ? dayStops : anchors;
+      const p = pickMeal(di, k, mealAnchors);
       if (p && p.adj >= 40) {
         c[k] = { v: p.p.id, lock: false };
         rememberMeal(p.p);
         usedCuisine.add(p.cuisine);
-      } else c[k] = { v: noMealCell(anchors, allDayOn[di], regionId), lock: false };
+      } else c[k] = { v: noMealCell(mealAnchors.length ? mealAnchors : anchors, allDayOn[di], regionId), lock: false };
     });
     if (d.dessert && di < last && free(c["디저트"])) {
       const p = pickMeal(di, "디저트", anchors);
@@ -798,7 +988,7 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
   if (!board.days.some((d) => daytime.some((k) => needsRepair(d, k)))) return board;
   const fixed = completeBoard(board);
   const q = scheduleQuery(query, board.order);
-  const used = new Set(fixed.days.flatMap((d) => VISIT_SLOTS.flatMap((k) => d.cells[k].v ? [d.cells[k].v!] : [])));
+  const used = new Set(fixed.days.flatMap((d) => VISIT_SLOTS.flatMap((k) => d.cells[k].v ? [d.cells[k].v!, ...(d.cells[k].more ?? [])] : [])));
   for (const [i, day] of fixed.days.entries()) {
     const wrong = daytime.filter((k) => needsRepair(day, k));
     const prior = wrong.map((k) => day.cells[k].v!);
@@ -853,11 +1043,14 @@ export function toDayPlan(d: BoardDay, dayNo: number): DayPlan {
   const pm = d.cells["오후"].cont ? undefined : pl(d.cells["오후"].v);
   const fullDay = !!(am && d.cells["오후"].cont && d.cells["오후"].v === d.cells["오전"].v);
   const slots: DayPlan["slots"] = [];
+  const extra = (k: SlotKey) => (d.cells[k]?.more ?? []).flatMap((id) => { const p = pl(id); return p ? [p] : []; });
   if (am) slots.push({ label: fullDay ? "하루" : "오전", place: am });
-  if (pm) slots.push({ label: "오후", place: pm });
+  if (am && !fullDay) extra("오전").forEach((place) => slots.push({ label: "오전", place }));
+  if (pm) slots.push({ label: "오후", place: pm }, ...extra("오후").map((place) => ({ label: "오후", place })));
   const night = pl(d.cells["야간"]?.v ?? null);
-  if (night) slots.push({ label: "저녁", place: night });
-  return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: d.cells["오후"].v === LEAVE, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, dessert: pl(d.cells["디저트"]?.v ?? null) };
+  if (night) slots.push({ label: "저녁", place: night }, ...extra("야간").map((place) => ({ label: "저녁", place })));
+  const note = (k: "점심" | "저녁") => { const v = d.cells[k]?.v ?? null; return v && SPECIAL.has(v) && v !== LEAVE ? cellLabel(v) : undefined; };
+  return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: d.cells["오후"].v === LEAVE, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, mealNotes: { 점심: note("점심"), 저녁: note("저녁") }, dessert: pl(d.cells["디저트"]?.v ?? null) };
 }
 
 /**
@@ -870,13 +1063,21 @@ export function refillMissingCells(board: Board, regionId: string, query: Region
   const meal = (k: SlotKey) => k === "점심" || k === "저녁";
   const isHole = (k: SlotKey, c: Cell | undefined) => !!c?.v && ((!SPECIAL.has(c.v) && !byId(c.v)) || (meal(k) && c.v === NEARBY_MEAL));
   const full = completeBoard(board);
+  // 이어서 들르는 곳 중 지금 자료에서 빠진 장소는 조용히 뺀다(대표 장소가 아니라 칸을 비울 필요는 없다).
+  let strippedMore = false;
+  full.days.forEach((d) => SLOT_KEYS.forEach((k) => {
+    const more = d.cells[k].more;
+    if (!more?.length) return;
+    const kept = more.filter((id) => !!byId(id));
+    if (kept.length !== more.length) { strippedMore = true; d.cells[k] = { ...d.cells[k], more: kept.length ? kept : undefined }; }
+  }));
   const holes = full.days.map((d) => new Set(SLOT_KEYS.filter((k) => isHole(k, d.cells[k]))));
   full.days.forEach((d, i) => {
     // 빠진 종일 장소는 오전·오후 두 칸을 함께 비운다.
     if (holes[i].has("오전") && d.cells["오후"].cont && d.cells["오후"].v === d.cells["오전"].v) holes[i].add("오후");
     if (holes[i].has("오후") && d.cells["오후"].cont && d.cells["오전"].v === d.cells["오후"].v) holes[i].add("오전");
   });
-  if (!holes.some((h) => h.size)) return board;
+  if (!holes.some((h) => h.size)) return strippedMore ? full : board;
   const locks = full.days.map((d) => Object.fromEntries(SLOT_KEYS.map((k) => [k, d.cells[k].lock])) as Record<SlotKey, boolean>);
   const draft: Board = { ...full, days: full.days.map((d, i) => ({ ...d, cells: Object.fromEntries(SLOT_KEYS.map((k) =>
     [k, holes[i].has(k) ? { v: null, lock: false } : { ...d.cells[k], lock: true }])) as Record<SlotKey, Cell> })) };

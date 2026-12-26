@@ -146,7 +146,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   const filters = page.getByRole("region", { name: "실시간 조건 필터" });
   await filters.getByRole("group", { name: "숙소 수준 필터" }).getByRole("button", { name: "실속형", exact: true }).click();
   await filters.locator("summary").click();
-  await filters.getByRole("button", { name: "알차게 · 3곳", exact: true }).click();
+  await filters.getByRole("button", { name: "알차게 · 밤까지", exact: true }).click();
   const subThemes = page.getByRole("group", { name: "서브 테마 선택" });
   await expect(subThemes.getByRole("button", { name: "없음", exact: true })).toHaveAttribute("aria-pressed", "true");
   await subThemes.getByRole("button", { name: "관광", exact: true }).click();
@@ -243,9 +243,11 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("기상 시간", { exact: true }).selectOption("08:30");
   await expect(page.getByLabel("조식 시간", { exact: true })).toBeDisabled();
   await expect(page.locator(".tt")).not.toContainText("조식");
-  await page.getByText("만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정", { exact: true }).click();
+  await page.getByText("만 5세 미만 동행 · 식사 시간과 낮잠(선택)", { exact: true }).click();
   await page.getByLabel("점심 시간", { exact: true }).fill("11:45");
-  await page.getByLabel("낮잠 종료", { exact: true }).fill("14:45");
+  // 낮잠은 기본으로 넣지 않고, 시작·종료 시각을 넣으면 점심 뒤 숙소에서 쉰다(12/26).
+  await page.getByLabel("낮잠 시작(선택)", { exact: true }).fill("13:30");
+  await page.getByLabel("낮잠 종료(선택)", { exact: true }).fill("14:45");
   await expect(page.locator(".tt")).toContainText("11:45");
   await expect(page.locator(".tt")).toContainText("14:45");
   await page.getByRole("link", { name: "나트랑 일정", exact: true }).click();
@@ -329,7 +331,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await expect(page.getByLabel("조식을 먹어요", { exact: true })).not.toBeChecked();
   await expect(page.getByLabel("기상 시간", { exact: true })).toHaveValue("08:30");
   await expect(page.getByLabel("점심 시간", { exact: true })).toHaveValue("11:45");
-  await expect(page.getByLabel("낮잠 종료", { exact: true })).toHaveValue("14:45");
+  await expect(page.getByLabel("낮잠 종료(선택)", { exact: true })).toHaveValue("14:45");
   await noHorizontalOverflow(page);
   expect(await readAccountPlans()).toEqual(originalPlans);
   expect(await page.evaluate(() => localStorage.getItem("tripflip.flow.plans"))).toBeNull();
@@ -351,7 +353,7 @@ test("식당 선택은 종류·검색·8개 후보로 시작하고 출처는 펼
   // 퀵 시트는 동행·날짜·메인 테마만 묻고, 일정 강도 같은 세부 조건은 추천 결과에서 고른다.
   await expect(quick.getByText("1. 누구랑 가나요?", { exact: true })).toBeVisible();
   await expect(quick.getByRole("button", { name: "다음 달", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "알차게 · 3곳", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "알차게 · 밤까지", exact: true })).toHaveCount(0);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("simple-home-mobile.png"), fullPage: true });
   await page.goto("/r/NT");

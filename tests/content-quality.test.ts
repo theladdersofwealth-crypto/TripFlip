@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
 import { ALL_PLACES } from "../src/services/regionScore";
-import { byId, cellLabel, emptyBoard, isDayMarket, isSpecial, PARK_MEAL } from "../src/services/planner";
+import { cellStops, byId, cellLabel, emptyBoard, isDayMarket, isSpecial, PARK_MEAL } from "../src/services/planner";
 import { GUIDE_FINE_DINING_IDS } from "../src/data/dining";
 
 // 12/23 내용 점검: 인기 권역 실제 일정에서 나온 어색한 배치가 다시 생기지 않게 한다.
@@ -28,7 +28,7 @@ test("어린 자녀 동반 일정에는 미쉐린 스타 레스토랑을 자동�
 
 test("좌표 없는 검증 식당은 그날 일정과 같은 동네일 때 들어간다(도쿄 아사쿠사)", () => {
   const days = emptyBoard("jap-tokyo", couple).days;
-  const day = days.find((d) => d.cells["오전"].v === "jap-tokyo-594" || d.cells["오후"].v === "jap-tokyo-594");
+  const day = days.find((d) => cellStops(d.cells["오전"]).includes("jap-tokyo-594") || cellStops(d.cells["오후"]).includes("jap-tokyo-594"));
   assert.ok(day);
   const meals = (["점심", "저녁"] as const).map((k) => byId(day.cells[k].v ?? ""));
   assert.ok(meals.some((p) => p?.dining?.mapRecord?.area === "아사쿠사"), meals.map((p) => p?.name).join(","));

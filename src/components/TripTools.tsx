@@ -26,16 +26,16 @@ export function dayLines(board: Board): { title: string; items: string[] }[] {
   return board.days.map((d, i) => {
     const p = toDayPlan(d, i + 1);
     const items: string[] = [];
-    const slot = (l: string) => p.slots.find((s) => s.label === l)?.place;
+    const names = (l: string) => p.slots.filter((s) => s.label === l).map((s) => s.place.name).join(" → ");
     if (p.arrival) items.push("도착·체크인");
-    const am = slot("하루") ?? slot("오전");
-    if (am) items.push(`${p.fullDay ? "하루" : "오전"} ${am.name}`);
+    const am = names("하루") || names("오전");
+    if (am) items.push(`${p.fullDay ? "하루" : "오전"} ${am}`);
     if (p.meals?.점심) items.push(`점심 ${p.meals.점심.name}`);
-    const pm = slot("오후");
-    if (pm) items.push(`오후 ${pm.name}`);
+    const pm = names("오후");
+    if (pm) items.push(`오후 ${pm}`);
     if (p.meals?.저녁) items.push(`저녁 ${p.meals.저녁.name}`);
-    const night = slot("저녁");
-    if (night) items.push(`야간 ${night.name}`);
+    const night = names("저녁");
+    if (night) items.push(`야간 ${night}`);
     if (d.cells["오후"].v === LEAVE) items.push("공항 이동");
     if (!items.length && d.cells["오전"].v !== ARRIVE) items.push("자유 일정");
     return { title: `${i + 1}일차 · ${fmtDate(d.date)}`, items };

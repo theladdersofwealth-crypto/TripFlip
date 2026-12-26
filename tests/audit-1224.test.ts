@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byId, emptyBoard, isSpecial, toDayPlan, REST } from "../src/services/planner";
+import { byId, cellStops, emptyBoard, isSpecial, toDayPlan, REST } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 import { ALL_REGIONS, type RegionQuery } from "../src/services/regionScore";
 import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
@@ -13,7 +13,7 @@ const parents = [m("1", "self", 45), m("2", "parent", 72), m("3", "parent", 70)]
 const query = (theme: string, members: TravelMember[], perDay: 1 | 2 | 3 = 2, endDate = "2027-05-14") =>
   normalizeParty({ ...DEFAULT_QUERY, startDate: "2027-05-10", endDate, perDay, main: theme as never, subs: [], interests: [theme as never], members }) as RegionQuery;
 const visits = (regionId: string, q: RegionQuery) => emptyBoard(regionId, q).days.flatMap((d) =>
-  (["오전", "오후", "야간"] as const).flatMap((k) => d.cells[k].v && !d.cells[k].cont && !isSpecial(d.cells[k].v) ? [byId(d.cells[k].v!)!.name] : []));
+  (["오전", "오후", "야간"] as const).flatMap((k) => cellStops(d.cells[k]).map((id) => byId(id)!.name)));
 
 test("야간 칸에는 저녁 식사 뒤 시간 창에 들어가는 장소만 넣어 시간표에서 빠지지 않는다", () => {
   for (const [regionId, theme] of [["mal-langkawi", "관광"], ["gua-tumon", "휴양"], ["jap-kagoshima", "쇼핑"], ["sin-singapore", "액티비티"]] as const) {

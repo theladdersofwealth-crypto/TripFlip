@@ -5,7 +5,7 @@ import { PLACE_FIT } from "../src/data/placeFit";
 import type { PlaceV1 } from "../src/data/regionsV1";
 import { ALL_PLACES } from "../src/services/regionScore";
 import type { RegionQuery } from "../src/services/regionScore";
-import { ARRIVE, LEAVE, boardKey, candidates, completeBoard, emptyBoard, evaluate, isSpecial, optimize, repairDaytimeNightVisits, scheduleQuery, toDayPlan } from "../src/services/planner";
+import { ARRIVE, LEAVE, boardKey, cellStops, candidates, completeBoard, emptyBoard, evaluate, isSpecial, optimize, repairDaytimeNightVisits, scheduleQuery, toDayPlan } from "../src/services/planner";
 import type { Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
 
@@ -14,17 +14,23 @@ const query: RegionQuery = { startDate: "2027-05-07", endDate: "2027-05-09", adu
 const place = (id: string): PlaceV1 => ({ id, region: "planner-test", name: id, en: id, concepts: ["관광"], tags: ["사진촬영"], grade: "S", travel: "2시간 이하", penalty: 0, lat: 35.68, lon: 139.76 });
 const pref = { wake: "07:30", breakfast: "08:00", breakfastMin: 45, transport: "택시·그랩" as const };
 
-test("packed는 식사와 별개로 2/3/1곳, normal·relaxed도 이동일을 반영한다", () => {
+test("강도는 칸 수(여유=오전만·보통=오전+오후·알차게=+야간), 칸 안은 시간으로 채우고 이동일을 반영한다", () => {
   const fixtures = Array.from({ length: 12 }, (_, i) => place(`planner-fixture-${i}`));
   ALL_PLACES.push(...fixtures);
   fixtures.forEach((p) => { PLACE_ATTRS[p.id] = ["아무때나", 60, "중"]; });
   try {
-    for (const [perDay, expected] of [[1, [1, 1, 1]], [2, [1, 2, 1]], [3, [2, 3, 1]]] as const) {
+    for (const perDay of [1, 2, 3] as const) {
       const board = emptyBoard("planner-test", { ...query, perDay });
-      assert.deepEqual(board.days.map((d, i) => toDayPlan(d, i + 1).slots.length), expected);
+      const counts = board.days.map((d, i) => toDayPlan(d, i + 1).slots.length);
+      // 도착일 오후 2곳까지, 가운데 날은 시간이 허락하는 만큼(강도가 높을수록 같거나 많다), 출국일은 오전만.
+      assert.ok(counts[0] >= 1 && counts[0] <= 2 + (perDay === 3 ? 1 : 0), `${perDay} ${counts}`);
+      assert.ok(counts[1] >= perDay, `${perDay} ${counts}`);
+      if (perDay === 1) assert.equal(cellStops(board.days[1].cells.오후).length, 0, "여유: 가운데 날 오후는 숙소 휴식");
+      if (perDay === 3) assert.ok(cellStops(board.days[1].cells.야간).length > 0, "알차게: 야간 칸");
+      assert.equal(toDayPlan(board.days[2], 3).slots.every((s) => s.label === "오전"), true);
       assert.equal(board.days[0].cells.오전.v, ARRIVE);
       assert.equal(board.days[2].cells.오후.v, LEAVE);
-      const ids = board.days.flatMap((d) => Object.entries(d.cells).filter(([k, c]) => !["점심", "저녁", "디저트"].includes(k) && !isSpecial(c.v)).map(([, c]) => c.v));
+      const ids = board.days.flatMap((d) => Object.entries(d.cells).filter(([k]) => !["점심", "저녁", "디저트"].includes(k)).flatMap(([, c]) => cellStops(c)));
       assert.equal(new Set(ids).size, ids.length, "자동 생성에서 관광지를 반복하지 않는다");
       const locked = { ...board, days: board.days.map((d, i) => i === 1 ? { ...d, cells: { ...d.cells, 오전: { v: fixtures[10].id, lock: true } } } : d) };
       assert.deepEqual(optimize(locked, "planner-test", { ...query, perDay }).days[1].cells.오전, locked.days[1].cells.오전);
@@ -203,7 +209,8 @@ test("홍콩 국제상업센터와 야경 후보는 오전·오후에서 제외�
   const old = JSON.stringify(board);
   const repaired = repairDaytimeNightVisits(board, "HK", q);
   assert.notEqual(repaired.days[5].cells.오전.v, id);
-  const elsewhere = repaired.days.some((d, i) => i !== 5 && d.cells.야간.v === id);
+  // 다른 날 야간 칸이나 오후 동선 끝(낮에 가도 되는 저녁 명소, 12/26)에 이미 있으면 중복으로 넣지 않는다.
+  const elsewhere = repaired.days.some((d, i) => i !== 5 && (["오전", "오후", "야간"] as const).some((k) => cellStops(d.cells[k]).includes(id)));
   if (!elsewhere) assert.equal(repaired.days[5].cells.야간.v, id);
   assert.deepEqual(repaired.days[5].cells.점심, board.days[5].cells.점심);
   assert.equal(JSON.stringify(board), old);

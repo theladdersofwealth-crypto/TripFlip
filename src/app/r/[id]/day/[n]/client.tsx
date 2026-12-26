@@ -83,12 +83,12 @@ function DayInner() {
           자녀 나이가 없어 이 화면에서만 확인해요. 만 5세 미만 자녀와 함께해요.
         </label>}
         {(hasYoungChild(q) || (canConfirm && confirmed)) && <details>
-          <summary>만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정</summary>
-          <p className="small">모든 여행일에 적용해요. 식사는 한 시간씩, 외출은 숙소 왕복으로 계산해요.</p>
+          <summary>만 5세 미만 동행 · 식사 시간과 낮잠(선택)</summary>
+          <p className="small">모든 여행일에 적용해요. 식사는 한 시간씩이에요. 낮잠 시각을 넣으면 점심 뒤 숙소에서 쉬었다가 다시 나가요.</p>
           <div className="grid-2">
             {(["lunch", "napStart", "napEnd", "dinner"] as const).map(key =>
               <label key={key} className="field">
-                {{ lunch: "점심 시간", dinner: "저녁 시간", napStart: "낮잠 시작", napEnd: "낮잠 종료" }[key]}
+                {{ lunch: "점심 시간", dinner: "저녁 시간", napStart: "낮잠 시작(선택)", napEnd: "낮잠 종료(선택)" }[key]}
                 <input type="time" className="input" value={prefs.familyTimes?.[key] || DEFAULT_FAMILY_TIMES[key]}
                   onChange={e => update({ familyTimes: { ...prefs.familyTimes, [key]: e.target.value } })} />
               </label>)}

@@ -14,7 +14,7 @@ test("로고로 홈·안내를 다녀와도 확정한 조건과 고정한 일정
   await expect(filters.getByText("14박 15일 · 성인 2명 · 메인 휴양", { exact: true })).toBeVisible();
   await filters.getByRole("group", { name: "숙소 수준 필터" }).getByRole("button", { name: "고급형", exact: true }).click();
   await filters.locator("summary").click();
-  await filters.getByRole("button", { name: "여유 · 1곳", exact: true }).click();
+  await filters.getByRole("button", { name: "여유 · 오전만", exact: true }).click();
   await expect.poll(async () => (await readSessionQuery(page))?.perDay).toBe(1);
   const original = await readSessionQuery(page);
   expect(original).toMatchObject({ startDate: "2027-05-07", endDate: "2027-05-21", stay: "고급형", perDay: 1, main: "휴양" });

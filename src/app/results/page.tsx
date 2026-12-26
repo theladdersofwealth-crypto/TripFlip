@@ -216,9 +216,9 @@ export default function ResultsPage() {
               <span className="xs bold muted">하루 일정 강도</span>
               <div className="filter-chips" style={{ marginTop: 6 }}>
                 {([
-                  { v: 1 as IntensityV1, label: "여유 · 1곳" },
-                  { v: 2 as IntensityV1, label: "보통 · 2곳" },
-                  { v: 3 as IntensityV1, label: "알차게 · 3곳" },
+                  { v: 1 as IntensityV1, label: "여유 · 오전만" },
+                  { v: 2 as IntensityV1, label: "보통 · 오전+오후" },
+                  { v: 3 as IntensityV1, label: "알차게 · 밤까지" },
                 ]).map((it) => (
                   <button key={it.v} type="button" className={`filter-chip ${q.perDay === it.v ? "on" : ""}`} aria-pressed={q.perDay === it.v} onClick={() => patchQuery({ perDay: it.v })}>{it.label}</button>
                 ))}
