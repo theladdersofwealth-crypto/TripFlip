@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { DayPrefs } from "@/lib/flow";
 import type { RegionQuery } from "@/services/regionScore";
 import type { Board } from "@/services/planner";
-import { ARRIVE, LEAVE, toDayPlan } from "@/services/planner";
+import { ARRIVE, isLeaveDay, toDayPlan } from "@/services/planner";
 import { buildTimetable, fmtDate } from "@/services/itineraryV1";
 import { CHECK_GROUP_ORDER, buildChecklist, buildIcs, payerNames, settle, type Expense, type WeatherHint } from "@/lib/tripTools";
 
@@ -24,7 +24,7 @@ function saveBlob(blob: Blob, name: string) {
 /** 하루 요약 줄: "오전 A · 점심 B · 오후 C …" */
 export function dayLines(board: Board): { title: string; items: string[] }[] {
   return board.days.map((d, i) => {
-    const p = toDayPlan(d, i + 1);
+    const p = toDayPlan(d, i + 1, board.order);
     const items: string[] = [];
     const names = (l: string) => p.slots.filter((s) => s.label === l).map((s) => s.place.name).join(" → ");
     if (p.arrival) items.push("도착·체크인");
@@ -36,7 +36,7 @@ export function dayLines(board: Board): { title: string; items: string[] }[] {
     if (p.meals?.저녁) items.push(`저녁 ${p.meals.저녁.name}`);
     const night = names("저녁");
     if (night) items.push(`야간 ${night}`);
-    if (d.cells["오후"].v === LEAVE) items.push("공항 이동");
+    if (isLeaveDay(d)) items.push("공항 이동");
     if (!items.length && d.cells["오전"].v !== ARRIVE) items.push("자유 일정");
     return { title: `${i + 1}일차 · ${fmtDate(d.date)}`, items };
   });
@@ -130,7 +130,7 @@ export function TripTools({ regionId, regionName, board, query, prefs, weather, 
   };
 
   const saveCalendar = () => {
-    const days = board.days.map((d, i) => ({ date: d.date, rows: buildTimetable(toDayPlan(d, i + 1), prefs, query) }));
+    const days = board.days.map((d, i) => ({ date: d.date, rows: buildTimetable(toDayPlan(d, i + 1, board.order), prefs, query) }));
     const ics = buildIcs(regionName, days, `${regionId}-${query.startDate}`);
     saveBlob(new Blob([ics], { type: "text/calendar;charset=utf-8" }), `TripFlip-${regionId}-${query.startDate}.ics`);
   };

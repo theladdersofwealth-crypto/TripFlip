@@ -45,6 +45,46 @@ export type DayWeather = "맑음" | "비" | "강풍";
 export const REST = "rest"; // 숙소 휴식
 export const ARRIVE = "arrive"; // 도착·체크인
 export const LEAVE = "leave"; // 공항 이동
+/** 공항 이동(LEAVE)이 들어간 날인지. 비행 시각에 따라 오전·오후·저녁·야간 칸 중 하나에 들어간다. */
+export const isLeaveDay = (d: Pick<BoardDay, "cells">) => (["오전", "오후", "저녁", "야간"] as const).some((k) => d.cells[k]?.v === LEAVE);
+
+// ---------- 귀국일 비행 시각 (12/27) ----------
+/** 가정: 비행기 출발 3시간 30분 전에 숙소를 나선다(공항 2시간 전 도착 + 공항까지 이동·여유 90분). 공항까지 실제 거리는 미확인. */
+export const FLIGHT_LEAVE_BEFORE_MIN = 210;
+const FLIGHT_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** 귀국 비행 시각을 분으로(00~04시는 그날 밤 자정 넘은 비행이라 +24시간). 없거나 형식이 틀리면 null. */
+export function returnFlightMin(order?: ScheduleOrder): number | null {
+  const v = order?.returnFlight;
+  if (!v || !FLIGHT_TIME.test(v)) return null;
+  const m = Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+  return m < 5 * 60 ? m + 24 * 60 : m;
+}
+/** 귀국일 숙소 출발(공항 이동) 시각(분). 비행 시각이 없으면 기존 가정(13:30). */
+export function departureLeaveMin(order?: ScheduleOrder): number {
+  const flight = returnFlightMin(order);
+  return flight == null ? DEPARTURE_RETURN_BY_MIN : flight - FLIGHT_LEAVE_BEFORE_MIN;
+}
+/** 숙소 출발 시각 표시("20:40", 자정 넘으면 "새벽 00:10") */
+export function leaveTimeLabel(order?: ScheduleOrder): string {
+  const m = departureLeaveMin(order);
+  const hhmm = `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return m >= 24 * 60 ? `새벽 ${hhmm}` : hhmm;
+}
+/** 귀국일 칸 모양: 숙소 출발 시각으로 어느 칸부터 공항 이동인지 정한다. */
+export const LEAVE_LUNCH_MIN = 13 * 60 + 30; // 이때 이후 출발이면 점심을 먹고 간다
+export const LEAVE_AFTERNOON_MIN = 16 * 60; // 이때 이후 출발이면 오후 관광까지
+export const LEAVE_DINNER_MIN = 19 * 60 + 30; // 이때 이후 출발이면 저녁까지 먹고 간다
+const LEAVE_MORNING_MIN = 11 * 60 + 30; // 이보다 이른 출발이면 오전 관광 없이 바로 공항
+function shapeLeaveDay(d: BoardDay, leave: number) {
+  const c = d.cells;
+  (["오전", "점심", "오후", "저녁", "디저트", "야간"] as const).forEach((k) => { if (c[k]?.v === LEAVE) c[k] = { v: null, lock: false }; });
+  const set = (k: SlotKey, cont = false) => { c[k] = { v: LEAVE, lock: true, ...(cont ? { cont: true } : {}) }; };
+  if (leave >= LEAVE_DINNER_MIN) { set("야간"); return; }
+  if (leave >= LEAVE_AFTERNOON_MIN) { set("저녁"); c["야간"] = { v: null, lock: false }; return; }
+  set("오후"); set("저녁", true); c["야간"] = { v: null, lock: false };
+  if (leave < LEAVE_LUNCH_MIN) set("점심", true);
+  if (leave < LEAVE_MORNING_MIN) { c["오전"] = { v: LEAVE, lock: true, cont: true }; }
+}
 /** 8km 안에 식당이 없을 때 넓혀 찾는 거리(km). */
 export const MEAL_FAR_KM = 30;
 export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
@@ -60,7 +100,8 @@ export function cellStops(c: Cell | undefined): string[] {
   return [c.v, ...(c.more ?? []).filter((id) => id && id !== c.v)];
 }
 export interface BoardDay { date: string; condition: Condition; weather: DayWeather; cells: Record<SlotKey, Cell>; mealStyle?: MealStyle; dessert?: boolean }
-export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"] }
+/** returnFlight: 귀국 비행기 현지 출발 시각 "HH:MM"(00~04시는 귀국일 밤 자정 넘은 비행으로 본다) */
+export interface ScheduleOrder { themes?: [Concept, Concept?]; perDay?: RegionQuery["perDay"]; returnFlight?: string }
 // 4: 하루 동선(한 칸 여러 곳·성격별 체류, 12/26). 예전 자동 일정은 열 때 고정 칸을 두고 다시 짠다.
 export const CURRENT_BOARD_REVISION = 4;
 export interface Board { key: string; days: BoardDay[]; order?: ScheduleOrder; revision?: number }
@@ -165,7 +206,7 @@ export const landmarkAssignable = (p: PlaceV1) => !administrativeArea(p) && roun
 export function completeBoard(board: Board): Board {
   return { ...board, days: board.days.map((d) => ({ ...d, cells: Object.fromEntries(SLOT_KEYS.map((k) => [k, d.cells[k] ? { ...d.cells[k] } : { v: null, lock: false }])) as Record<SlotKey, Cell> })) };
 }
-export const slotsForDay = (d: BoardDay, q: RegionQuery) => SLOT_KEYS.filter((k) => k === "디저트" ? (d.dessert && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : k === "야간" ? ((q.perDay === 3 || !!d.cells[k]?.v) && d.cells["오후"].v !== LEAVE) || d.cells[k]?.lock : true);
+export const slotsForDay = (d: BoardDay, q: RegionQuery) => SLOT_KEYS.filter((k) => k === "디저트" ? (d.dessert && !isLeaveDay(d)) || d.cells[k]?.lock : k === "야간" ? ((q.perDay === 3 || !!d.cells[k]?.v) && !isLeaveDay(d)) || d.cells[k]?.lock : true);
 const culinaryStyle = (p: PlaceV1): MealStyle | null => {
   const text = `${p.name} ${p.en} ${p.tags.join(" ")}`;
   if (/패스트푸드|fast.?food|burger|버거|맥도날드|McDonald|KFC/i.test(text)) return "fastfood";
@@ -335,7 +376,7 @@ const nightAllDayMisfit = (p: PlaceV1) => isNight(p) && !p.tags.includes("테마
 
 export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, context: SightOrderContext = {}) {
   const meal = slot === "점심" || slot === "저녁" || slot === "디저트";
-  const edge = day.date === q.startDate || day.date === q.endDate || day.cells["오전"]?.v === ARRIVE || day.cells["오후"]?.v === LEAVE;
+  const edge = day.date === q.startDate || day.date === q.endDate || day.cells["오전"]?.v === ARRIVE || isLeaveDay(day);
   const dayNo = Math.max(1, Math.round((Date.parse(day.date) - Date.parse(q.startDate)) / 86400000) + 1 || 1);
   const anchors = context.anchors ?? VISIT_SLOTS.flatMap((k) => {
     const ids = k === slot ? [] : cellStops(day.cells[k]);
@@ -458,13 +499,19 @@ function dayVisits(d: BoardDay): PlaceV1[] {
  * 시간표는 같은 이동 함수(legMinutes)에 실제 설정을 넣어 다시 계산한다.
  * 출국일은 공항 출발 전 거점 복귀(DEPARTURE_RETURN_BY_MIN)까지 포함한다.
  */
-function dayRouteFits(d: BoardDay, dayIndex: number, totalDays: number, p: PlaceV1, fullDay = false): boolean {
+function dayRouteFits(d: BoardDay, dayIndex: number, totalDays: number, p: PlaceV1, fullDay = false, leave = DEPARTURE_RETURN_BY_MIN): boolean {
   const last = dayIndex === totalDays - 1;
   const start = dayIndex === 0 ? ARRIVAL_READY_MIN : DEFAULT_DAY_START_MIN;
-  const end = last ? DEPARTURE_RETURN_BY_MIN : DAY_END_MIN;
-  const meals = (last ? 1 : 2) * 60; // 점심·저녁 각 60분(출국일은 점심만)
+  const end = last ? leave : DAY_END_MIN;
+  // 점심·저녁 각 60분. 출국일은 숙소 출발 시각에 따라 점심·저녁을 먹고 가는지가 다르다.
+  const meals = (last ? Number(leave >= LEAVE_LUNCH_MIN) + Number(leave >= LEAVE_DINNER_MIN) : 2) * 60;
   const visits = [...dayVisits(d).filter((x) => x.id !== p.id), p];
   return start + meals + routeMinutes(visits, { fullDay }) <= end;
+}
+/** 하루 칸 수. 출국일이라도 오후 늦게 숙소를 나서면 오전+오후 두 칸을 쓴다. */
+function leaveDayCapacity(perDay: RegionQuery["perDay"], dayIndex: number, totalDays: number, leave: number) {
+  const base = dayVisitCapacity(perDay, dayIndex, totalDays);
+  return totalDays > 1 && dayIndex === totalDays - 1 && leave >= LEAVE_AFTERNOON_MIN && perDay >= 2 ? 2 : base;
 }
 /** 가운데 날이 통째로 빌 때만 쓰는 종일 코스 최소 점수(평소 기준은 70점) */
 const EMPTY_DAY_FULL_MIN = 50;
@@ -531,7 +578,7 @@ function rankedLandmarks(regionId: string, q: RegionQuery): PlaceV1[] {
     .map((x) => x.p);
 }
 
-function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void, kinds: ReturnType<typeof kindCounter>) {
+function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, free: (c: Cell) => boolean, used: Set<string>, cover: (p: PlaceV1) => void, kinds: ReturnType<typeof kindCounter>, leave = DEPARTURE_RETURN_BY_MIN) {
   const limit = days.length < 2 ? 0 : landmarkQuota(q);
   if (!limit) return;
   const last = days.length - 1;
@@ -567,8 +614,8 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     if (placed) break;
     for (const i of nearDaysFirst(days, p, dailyOrder)) {
       const d = days[i], c = d.cells;
-      // 출국일에는 숙소에서 35분 넘게 떨어진 대표 명소를 넣지 않는다.
-      if (i === last && days.length > 1 && travelMin(p) > 35) continue;
+      // 출국일에는 숙소에서 35분 넘게 떨어진 대표 명소를 넣지 않는다(오후 늦게 나가는 비행이면 평소처럼).
+      if (i === last && days.length > 1 && leave < LEAVE_AFTERNOON_MIN && travelMin(p) > 35) continue;
       if (d.condition === "매우 피곤" || !openOn(p, d.date)) continue;
       if (route && (d.weather !== "맑음" || route.some(id => {
         const part = byId(id);
@@ -577,7 +624,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (d.weather === "강풍" && (all || p.tags.some((tag) => tag === "해양" || tag === "해변·섬"))) continue;
       if (d.weather === "비" && rainFit(p) === "×") continue;
       const occupied = new Set(VISIT_SLOTS.map((k) => c[k].v).filter((v): v is string => !!v && !SPECIAL.has(v))).size;
-      const cap = dayVisitCapacity(q.perDay, i, days.length);
+      const cap = leaveDayCapacity(q.perDay, i, days.length, leave);
       // 야간 칸 대표 명소(야시장·야경)는 낮 칸 수와 따로 센다: 낮 동선은 시간으로 채우므로(12/26) 밤 명소가 밀려나지 않게.
       if (occupied >= cap && !(tier.length === 1 && tier[0] === "야간" && !c["야간"].v)) continue;
       if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
@@ -588,7 +635,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
         (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont && nightFits(d, p, sensitive))));
       if (!slot) continue;
       if (!staminaFits(days, i, slot, p, sensitive)) continue;
-      if (!dayRouteFits(d, i, days.length, p, all)) continue;
+      if (!dayRouteFits(d, i, days.length, p, all, leave)) continue;
       c[slot] = { v: p.id, lock: false };
       if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays++; }
       cover(p);
@@ -712,6 +759,8 @@ export function arrangeRoute(stops: PlaceV1[], seg: RouteSegment): RoutePlan {
 export function optimize(board: Board, regionId: string, query: RegionQuery): Board {
   const q = scheduleQuery(query, board.order);
   const days = completeBoard(board).days;
+  const leave = departureLeaveMin(board.order);
+  if (days.length > 1) shapeLeaveDay(days[days.length - 1], leave);
   const pairedLocks = new WeakSet<Cell>();
   const free = (c: Cell) => !c.lock && !pairedLocks.has(c);
   // 한쪽만 고정한 종일 일정도 연결된 두 칸 전체를 보존한다.
@@ -759,7 +808,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     SIGHT_ROUTES[p.id]?.forEach(id => used.add(id));
     sameSiteIds(p).forEach(id => used.add(id));
   };
-  reserveLandmarks(days, regionId, q, free, used, usePlace, kinds);
+  reserveLandmarks(days, regionId, q, free, used, usePlace, kinds, leave);
   days.forEach((d, i) => { allDayOn[i] = d.cells["오후"].cont === true && !SPECIAL.has(d.cells["오후"].v ?? ""); });
   let allCount = allDayOn.filter(Boolean).length;
   const last = days.length - 1;
@@ -771,7 +820,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       .filter((x) => !x.e.blockedBy && !used.has(x.p.id) && !usedFood.has(x.p.id) && autoAssignable(x.p) && themeParkFits(x.p, q) &&
         !kinds.blocked(x.p) &&
         staminaFits(days, di, slot, x.p, sensitive) &&
-        dayRouteFits(days[di], di, days.length, x.p, x.allDay) &&
+        dayRouteFits(days[di], di, days.length, x.p, x.allDay, leave) &&
         (slot !== "야간" || nightFits(days[di], x.p, sensitive)) &&
         (slot !== "오후" || nightStillFits(days[di], x.p, sensitive)) &&
         !SIGHT_ROUTES[x.p.id]?.some(id => used.has(id)) &&
@@ -781,7 +830,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) => {
     const list = sightOptions(di, slot, anchors).filter((x) => !x.allDay);
     // 출국일 오전은 숙소에서 30분 안쪽만 고른다(먼 고개·근교로 나가지 않게). 없으면 숙소 휴식.
-    return preferVaried(di === last && days.length > 1 ? list.filter((x) => travelMin(x.p) <= 30) : list);
+    return preferVaried(di === last && days.length > 1 && leave < LEAVE_AFTERNOON_MIN ? list.filter((x) => travelMin(x.p) <= 30) : list);
   };
   const young = hasYoungChild(q);
   const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[], maxKm = 8) =>
@@ -838,8 +887,10 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     const d = days[di], c = d.cells;
     if (allDayOn[di] || d.condition === "매우 피곤") return;
     const isLast = di === last;
+    // 출국일: 숙소 출발이 16:00 이후면 오후까지, 19:30 이후면 저녁까지 먹고 공항으로 간다.
+    const lateLeave = isLast && leave >= LEAVE_AFTERNOON_MIN;
     const amOpen = di !== 0 && free(c["오전"]) && c["오전"].v !== ARRIVE && c["오전"].v !== LEAVE;
-    const pmOpen = !isLast && free(c["오후"]) && !c["오후"].cont && c["오후"].v !== LEAVE && d.condition === "보통" && !(light && di !== 0);
+    const pmOpen = (!isLast || lateLeave) && free(c["오후"]) && !c["오후"].cont && c["오후"].v !== LEAVE && d.condition === "보통" && !(light && di !== 0);
     if (!amOpen && !pmOpen) return;
     const toPlaces = (ids: string[]) => ids.flatMap((id) => { const p = byId(id); return p ? [p] : []; });
     const stops = [...(amOpen ? toPlaces(cellStops(c["오전"])) : []), ...(pmOpen ? toPlaces(cellStops(c["오후"])) : [])];
@@ -851,9 +902,12 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
       to: pmOpen ? night ?? "base" : lockedPm ?? "base",
       start: amOpen ? DEFAULT_DAY_START_MIN : di === 0 ? ARRIVAL_READY_MIN : LUNCH_LATEST_MIN,
       // 알차게(하루 3칸)는 오후를 30분 더 쓰고 한 곳 더 넣을 수 있다.
-      end: pmOpen ? DINNER_MIN + (q.perDay === 3 ? 30 : 0) : isLast ? DEPARTURE_RETURN_BY_MIN - MEAL_BLOCK_MIN : LUNCH_LATEST_MIN - 45,
+      end: isLast
+        ? pmOpen ? (leave >= LEAVE_DINNER_MIN ? DINNER_MIN : leave) : leave - (leave >= LEAVE_LUNCH_MIN ? MEAL_BLOCK_MIN : 0)
+        : pmOpen ? DINNER_MIN + (q.perDay === 3 ? 30 : 0) : LUNCH_LATEST_MIN - 45,
       joint: amOpen && pmOpen,
-      homeAfter: isLast,
+      // 출국일은 공항 가기 전에 숙소(짐)로 돌아온다. 저녁까지 먹고 가는 날은 저녁 뒤에 돌아온다.
+      homeAfter: isLast && !(pmOpen && leave >= LEAVE_DINNER_MIN),
     };
     let plan = arrangeRoute(stops, seg);
     // 도착일 오후는 2곳까지(이동 피로), 나머지는 시간이 허락하는 만큼.
@@ -911,7 +965,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         allCount++;
       }
     }
-    const capacity = dayVisitCapacity(q.perDay, di, days.length);
+    const capacity = leaveDayCapacity(q.perDay, di, days.length, leave);
     const atCapacity = () => new Set(anchors.map((p) => p.id)).size >= capacity;
     if (free(c["오전"]) && !c["오전"].v) {
       if (atCapacity() || d.condition === "매우 피곤") c["오전"] = { v: REST, lock: false };
@@ -958,7 +1012,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
     const lunchAnchors = stopsOf("오전").length ? stopsOf("오전") : stopsOf("오후").slice(0, 1);
     (["점심", "저녁"] as SlotKey[]).forEach((k) => {
       if (!free(c[k]) || c[k].v) return;
-      if (di === last && k === "저녁") return;
+      if (di === last && k === "저녁" && leave < LEAVE_DINNER_MIN) return;
       const mealAnchors = allDayOn[di] ? anchors : k === "점심" ? lunchAnchors : dayStops.length ? dayStops : anchors;
       const p = pickMeal(di, k, mealAnchors);
       if (p && p.adj >= 40) {
@@ -996,7 +1050,7 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
     // 기존 종일 일정이 두 칸을 차지했더라도 시간대가 맞는 일반 명소로만 보완한다.
     for (const k of wrong) {
       if (k === "오후" && q.perDay === 1 && i > 0 || day.condition === "매우 피곤") continue;
-      const pick = candidates(regionId, k, q, day).find((x) => !x.allDay && !x.e.blockedBy && !used.has(x.p.id) && autoAssignable(x.p) && dayRouteFits(day, i, fixed.days.length, x.p));
+      const pick = candidates(regionId, k, q, day).find((x) => !x.allDay && !x.e.blockedBy && !used.has(x.p.id) && autoAssignable(x.p) && dayRouteFits(day, i, fixed.days.length, x.p, false, departureLeaveMin(board.order)));
       if (pick) {
         day.cells[k] = { v: pick.p.id, lock: false };
         used.add(pick.p.id);
@@ -1037,7 +1091,7 @@ export function cellLabel(v: string | null): string {
 export const isSpecial = (v: string | null) => !v || SPECIAL.has(v);
 
 /** 일정판 하루 → 시간표용 DayPlan (식당은 점심·저녁 칸 그대로) */
-export function toDayPlan(d: BoardDay, dayNo: number): DayPlan {
+export function toDayPlan(d: BoardDay, dayNo: number, order?: ScheduleOrder): DayPlan {
   const pl = (v: string | null) => (v && !SPECIAL.has(v) ? byId(v) : undefined);
   const am = pl(d.cells["오전"].v);
   const pm = d.cells["오후"].cont ? undefined : pl(d.cells["오후"].v);
@@ -1050,7 +1104,7 @@ export function toDayPlan(d: BoardDay, dayNo: number): DayPlan {
   const night = pl(d.cells["야간"]?.v ?? null);
   if (night) slots.push({ label: "저녁", place: night }, ...extra("야간").map((place) => ({ label: "저녁", place })));
   const note = (k: "점심" | "저녁") => { const v = d.cells[k]?.v ?? null; return v && SPECIAL.has(v) && v !== LEAVE ? cellLabel(v) : undefined; };
-  return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: d.cells["오후"].v === LEAVE, meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, mealNotes: { 점심: note("점심"), 저녁: note("저녁") }, dessert: pl(d.cells["디저트"]?.v ?? null) };
+  return { day: dayNo, date: d.date, slots, fullDay, arrival: d.cells["오전"].v === ARRIVE, departure: isLeaveDay(d), ...(isLeaveDay(d) ? { leaveAt: departureLeaveMin(order), flight: returnFlightMin(order) != null ? order!.returnFlight : undefined } : {}), meals: { 점심: pl(d.cells["점심"].v), 저녁: pl(d.cells["저녁"].v) }, mealNotes: { 점심: note("점심"), 저녁: note("저녁") }, dessert: pl(d.cells["디저트"]?.v ?? null) };
 }
 
 /**

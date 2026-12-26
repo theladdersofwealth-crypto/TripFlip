@@ -30,6 +30,10 @@ export interface DayPlan {
   dessert?: PlaceV1;
   arrival?: boolean;
   departure?: boolean;
+  /** 출국일 숙소 출발(공항 이동) 시각(분). 없으면 기본 가정(13:30). */
+  leaveAt?: number;
+  /** 귀국 비행기 현지 출발 시각(입력한 경우만) */
+  flight?: string;
 }
 
 // 시간대·체류·아이친화는 GPT·제미나이 추정값(PLACE_ATTRS). 없으면 태그로 판단한다.
@@ -146,10 +150,13 @@ const toTime = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0"
  */
 export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuery, confirmedYoungChild = false): TimeRow[] {
   const rows: TimeRow[] = [];
-  const wake = toMin(prefs.wake);
+  // 이른 비행기: 공항 출발 1시간 전에는 일어나고, 조식이 출발 전에 끝나지 않으면 넣지 않는다.
+  const earlyLeave = day.departure && day.leaveAt != null ? day.leaveAt : null;
+  const wake = earlyLeave != null ? Math.min(toMin(prefs.wake), earlyLeave - 60) : toMin(prefs.wake);
   let t = wake + 30;
-  rows.push({ time: prefs.wake, kind: "wake", title: "기상" });
-  if (prefs.breakfastEnabled !== false) {
+  rows.push({ time: toTime(wake), kind: "wake", title: "기상" });
+  const breakfastEnd = Math.max(toMin(prefs.breakfast), wake + 15) + prefs.breakfastMin;
+  if (prefs.breakfastEnabled !== false && (earlyLeave == null || breakfastEnd + 15 <= earlyLeave)) {
     const start = Math.max(toMin(prefs.breakfast), wake + 15);
     rows.push({ time: toTime(start), end: toTime(start + prefs.breakfastMin), kind: "meal", title: "조식", sub: "조식 제공 여부·식사 장소는 별도 확인" });
     t = start + prefs.breakfastMin + 30;
@@ -166,6 +173,10 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
   const lunchFrom = familyTime("lunch") ?? 11 * 60 + 30;
   const dinnerAt = familyTime("dinner") ?? 17 * 60 + 30;
   const napStart = familyTime("napStart"), napEnd = familyTime("napEnd");
+  const leaveAt = day.leaveAt ?? DEPARTURE_RETURN_BY_MIN;
+  // 출국일: 숙소 출발이 13:30 이후면 점심을, 19:30 이후면 저녁까지 먹고 공항으로 간다.
+  const leaveLunch = !day.departure || leaveAt >= 13 * 60 + 30;
+  const leaveDinner = day.departure && leaveAt >= 19 * 60 + 30;
   const napping = napStart != null && napEnd != null && napEnd > napStart && !day.departure && !day.fullDay;
   let lunch = false;
   let dinner = false;
@@ -243,7 +254,7 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     const move = legMinutes(previous, slot.place, prefs.transport);
     // 출국일은 관광 뒤 거점 복귀까지 공항 출발 시각 안에 끝나야 한다.
     const back = day.departure ? legMinutes(slot.place, "base", prefs.transport).minutes : 0;
-    const deadline = day.departure ? DEPARTURE_RETURN_BY_MIN : DAY_END_MIN;
+    const deadline = day.departure ? leaveAt : DAY_END_MIN;
     if (t + move.minutes + stay + back + (day.fullDay && !lunch ? 60 : 0) > deadline) {
       rows.push({ time: toTime(t), kind: "rest", title: `${slot.place.name} · 시간 재조정 필요`, sub: day.departure ? "출국일 공항 이동 전까지 숙소 복귀가 어려워 배치를 보류했어요. 장소를 바꾸거나 시작시간을 조정해 주세요." : "예상 이동·체류시간이 가용시간을 넘어 배치를 보류했어요. 장소를 바꾸거나 시작시간을 조정해 주세요." });
       continue;
@@ -265,11 +276,19 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     }
     visitCount++;
   }
-  if (!visitCount) rows.push({ time: toTime(t), kind: "rest", title: "자유 일정", sub: "이날 배정된 관광이 없거나 시간 조정이 필요해요." });
-  if (!lunch) meal("점심", undefined, lunchFrom);
+  if (!visitCount && !(day.departure && leaveAt < 11 * 60 + 30)) rows.push({ time: toTime(t), kind: "rest", title: "자유 일정", sub: "이날 배정된 관광이 없거나 시간 조정이 필요해요." });
+  if (!lunch && leaveLunch) meal("점심", undefined, lunchFrom);
   if (day.departure) {
+    if (leaveDinner && !dinner) {
+      const restaurant = day.meals?.저녁;
+      const back = restaurant && restaurant.lat != null ? legMinutes(restaurant, "base", prefs.transport).minutes : 15;
+      if (Math.max(t, dinnerAt) + 60 + back <= leaveAt) meal("저녁", undefined, dinnerAt);
+    }
     moveTo("base", `숙소 복귀 · ${prefs.transport}`);
-    rows.push({ time: toTime(Math.max(t, DEPARTURE_RETURN_BY_MIN)), kind: "move", title: "공항 이동 시간 확보", sub: "항공편 미확정: 오후 출국 이동을 가정한 초안 · 실제 출발시간에 맞춰 조정 필요" });
+    if (leaveAt - t >= 30) rows.push({ time: toTime(t), end: toTime(leaveAt), kind: "rest", title: "숙소·주변 자유 시간", sub: "체크아웃 뒤 짐 보관·라운지 이용 여부는 숙소에 확인" });
+    rows.push(day.flight
+      ? { time: toTime(Math.max(t, leaveAt)), kind: "move", title: "공항으로 출발", sub: `${day.flight} 비행기 · 공항 2시간 전 도착 기준으로 3시간 30분 전 출발 · 공항까지 실제 이동 시간은 미확인` }
+      : { time: toTime(Math.max(t, leaveAt)), kind: "move", title: "공항 이동 시간 확보", sub: "비행 시각 미입력: 오후 출국을 가정한 초안 · 일정판에서 귀국 비행 시각을 넣으면 맞춰 다시 짜요" });
     return rows;
   }
   if (dinner) {

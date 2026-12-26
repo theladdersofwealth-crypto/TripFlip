@@ -17,7 +17,7 @@ import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, cellStops, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, whyLine } from "@/services/planner";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, cellStops, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, leaveTimeLabel, whyLine } from "@/services/planner";
 import { hasCheckedPoint, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
 import { PILOT_TWIN_OF, scoreRegion, tripDays } from "@/services/regionScore";
@@ -335,6 +335,18 @@ function BoardInner({ regionId }: { regionId?: string }) {
       {!preview && <div className="grid-2" style={{ marginTop: 12 }}>
         <button className="btn btn-teal" onClick={reopt}><Icon name="sparkle" /> 일정 다시 추천</button>
         <button className="btn" onClick={reset}>처음부터 다시</button>
+      </div>}
+      {!preview && board.days.length > 1 && <div className="card-soft stack" style={{ marginTop: 12, gap: 6 }}>
+        <label className="field"><span className="label">귀국 비행기 출발 시각 (현지)</span>
+          <div className="row" style={{ gap: 8 }}>
+            <input type="time" className="input" aria-label="귀국 비행기 출발 시각" value={board.order?.returnFlight ?? ""}
+              onChange={(e) => applyOrder({ returnFlight: e.target.value || undefined })} />
+            {board.order?.returnFlight && <button type="button" className="btn" onClick={() => applyOrder({ returnFlight: undefined })}>지우기</button>}
+          </div>
+        </label>
+        <p className="xs muted">{board.order?.returnFlight
+          ? `마지막 날은 ${leaveTimeLabel(board.order)}에 숙소에서 공항으로 출발하도록 짰어요(비행 3시간 30분 전).`
+          : "넣으면 마지막 날 일정을 비행 시각에 맞춰 채워요. 안 넣으면 13:30 공항 이동으로 잡아요."}</p>
       </div>}
       {!preview ? <details className="card-soft" style={{ marginTop: 12 }}>
         <summary><span>일정 테마 · {coreInterests(schedule).join(" + ")}</span> · {["", "여유롭게", "보통", "알차게"][schedule.perDay]} <span className="xs muted">맞춤 설정</span></summary>
