@@ -3,9 +3,12 @@ import type { PlaceV1 } from "./regionsV1";
 import { PLACES_V1 } from "./regionsV1";
 import { WORLD_PLACES } from "./worldV1";
 import { applyWikiBoost } from "./wikiBoost";
+import { applyGradeFix } from "./gradeFixes";
 import { applyApprovedFacts } from "./approvedCatalog";
 import { CHECKED_SUPPLEMENTAL_SIGHTS } from "./checkedPlaceCoordinates";
 import { EXTRA_PLACE_ATTRS, EXTRA_SIGHTS } from "./extraSights";
+import { NHATRANG_SUPPLEMENT, NHATRANG_SUPPLEMENT_ATTRS } from "./nhatrangSupplement";
+import { LANDMARK_ADDITIONS, LANDMARK_ADDITION_ATTRS } from "./landmarkAdditions";
 import { DINING_PLACES, GUIDE_OPEN_PLACES, MAP_ONLY_PLACES, withMapDining } from "./dining";
 import { PLACE_ATTRS } from "./placeAttrs";
 import { withConcepts } from "./placeConcepts";
@@ -27,7 +30,7 @@ export const ALL_PLACES: PlaceV1[] = withMapDining([
   ...DINING_PLACES,
   ...GUIDE_OPEN_PLACES,
   ...MAP_ONLY_PLACES,
-]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).filter(p=>!MACAU_DAY_TRIP_PLACES.some((m) => m.id === p.id) && !isExcludedPlace(p));
+]).map(withConcepts).map(applyApprovedFacts).map(applyWikiBoost).map(applyGradeFix).filter(p=>!MACAU_DAY_TRIP_PLACES.some((m) => m.id === p.id) && !isExcludedPlace(p));
 
 const TAIPEI_ROUTE: PlaceV1 = {
   id: "tai-taipei-yehliu-shifen-jinguashi-jiufen", region: "tai-taipei",
@@ -36,5 +39,5 @@ const TAIPEI_ROUTE: PlaceV1 = {
   penalty: 0, grade: null,
 };
 
-Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
-ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, TAIPEI_ROUTE].filter((p) => !isExcludedPlace(p)).map(withConcepts));
+Object.assign(PLACE_ATTRS, EXTRA_PLACE_ATTRS, NHATRANG_SUPPLEMENT_ATTRS, LANDMARK_ADDITION_ATTRS, { [TAIPEI_ROUTE.id]: ["종일", 480, "상"] });
+ALL_PLACES.push(...[...EXTRA_SIGHTS, ...CHECKED_SUPPLEMENTAL_SIGHTS, ...NHATRANG_SUPPLEMENT, ...LANDMARK_ADDITIONS, TAIPEI_ROUTE].filter((p) => !isExcludedPlace(p)).map(withConcepts));

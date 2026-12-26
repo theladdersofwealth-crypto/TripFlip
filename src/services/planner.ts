@@ -9,6 +9,7 @@ import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, MEAL_NOTE_PLACES, MEAL_NOTE_
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
+import { NIGHT_ONLY_IDS, isDawnOnly, placeSlot } from "@/data/placeTiming";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { openOn } from "@/data/seasonal";
 import { WORLD_REGIONS } from "@/data/worldV1";
@@ -105,7 +106,7 @@ const SPECIAL_IDS = new Set([REST, ARRIVE, LEAVE, NEARBY_MEAL, PARK_MEAL, TRIP_M
  * 하루 전체 일정 판정. 좌표가 있으면 원본 거리 감점 대신 좌표 거리(권역 반경 밖 = 근교 코스)로 다시 판정한다.
  * 근교 코스 반경은 travelTime.REGION_CORE_RADIUS_KM(가정값)이다.
  */
-export const isAllDay = (p: PlaceV1) => PLACE_ATTRS[p.id]?.[0] === "종일" || p.tags.includes("테마파크") ||
+export const isAllDay = (p: PlaceV1) => placeSlot(p.id) === "종일" || p.tags.includes("테마파크") ||
   (hasCheckedPoint(p) && !SIGHT_ROUTES[p.id] ? isDayTripPlace(p) : p.penalty > 0);
 /** 이 거리 안의 관광지는 같은 곳으로 본다(레기스탄 광장과 그 광장을 둘러싼 마드라사 세 곳 등). */
 export const SAME_SITE_METERS = 150;
@@ -293,7 +294,7 @@ function regionSeasonJudge(regionId: string, q: RegionQuery): WeatherJudge {
 function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, edge: boolean, dayNo: number, anchors: PlaceV1[], comps: Companion[], context: SightOrderContext) {
   const travel = travelMin(p);
   const totalDays = tripDays(q.startDate, q.endDate);
-  const slotHint = PLACE_ATTRS[p.id]?.[0];
+  const slotHint = placeSlot(p.id);
   const distance = p.lat != null && p.lon != null ? anchors.flatMap((a) =>
     a.lat != null && a.lon != null ? [km(p.lat!, p.lon!, a.lat, a.lon)] : []) : [];
   const nearest = distance.length ? Math.min(...distance) : null;
@@ -313,10 +314,15 @@ function sightPriority(p: PlaceV1, base: number, regionId: string, slot: SlotKey
  * 낮에 가도 되는 저녁 명소(도톤보리·호이안 올드타운·전망대 등)는 오후 칸 후보로도 둔다(야간 칸이 없거나 밤 복귀가 너무 늦을 때).
  * 야시장·쇼·크루즈·야경 투어처럼 밤에만 의미 있는 곳은 그대로 야간 전용이다.
  */
-const NIGHT_ONLY = /야시장|나이트|야경|불꽃|조명|빛의|라이트|크루즈|카바레|쇼\b|쇼$|바\b|클럽|night|market|bar\b|club|cabaret|show|cruise|light|firework|lantern/i;
+const NIGHT_ONLY = /야시장|나이트|야경|불꽃|조명|빛의|라이트|크루즈|카바레|쇼\b|쇼$|바\b|클럽|선셋|일몰|오로라|반딧불|공연|night|market|bar\b|club|cabaret|show|cruise|light|firework|lantern|sunset|aurora|firefl/i;
 function daytimeOkNight(p: PlaceV1) {
-  return !NIGHT_ONLY.test(`${p.name} ${p.en}`) && !p.tags.includes("시장");
+  return !NIGHT_ONLY_IDS.has(p.id) && !NIGHT_ONLY.test(`${p.name} ${p.en}`) && !p.tags.includes("시장");
 }
+/**
+ * 하루를 통째로 쓰는 근교 코스로 넣으면 아침에 출발해 낮에 보는 일정이 된다.
+ * 테마파크(밤 공연 포함)가 아니면서 밤에 봐야 하는 곳(야경·일몰 명소)은 종일 코스로 자동 배치하지 않는다.
+ */
+const nightAllDayMisfit = (p: PlaceV1) => isNight(p) && !p.tags.includes("테마파크");
 
 export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day: BoardDay, context: SightOrderContext = {}) {
   const meal = slot === "점심" || slot === "저녁" || slot === "디저트";
@@ -347,7 +353,9 @@ export function candidates(regionId: string, slot: SlotKey, q: RegionQuery, day:
     .filter((p) => !meal || p.dining || !freshNames.has(normalize(p.name)) && !freshNames.has(normalize(p.en)))
     .filter((p) => slot === "디저트" ? isDessert(p) : meal ? (isFood(p) || p.dining) && !isDessert(p) && fitsCuisine(p, day.mealStyle ?? "any") : !isFood(p))
     .filter((p) => meal || !isAllDay(p) || (fullDayFits && (!day.cells["오후"]?.lock || day.cells["오후"].v === p.id)) || day.cells[slot]?.v === p.id)
-    .filter((p) => meal || (slot === "야간" ? isNight(p) || PLACE_ATTRS[p.id]?.[0] === "아무때나" : !isNight(p) || (slot === "오후" && q.perDay !== 3 && daytimeOkNight(p))))
+    // 일출·열기구·탁발·아침시장은 오전 칸에만 넣는다.
+    .filter((p) => meal || slot === "오전" || !isDawnOnly(p.id) || day.cells[slot]?.v === p.id)
+    .filter((p) => meal || (slot === "야간" ? isNight(p) || placeSlot(p.id) === "아무때나" : !isNight(p) || (slot === "오후" && q.perDay !== 3 && daytimeOkNight(p))))
     .map((p) => {
       const e = meal ? evaluateDining(p, q, day, slot) : evaluate(p, q, day, { seasonJudge, slot });
       if (meal) e.parts.push("음식 분류·편의시설은 방문 전 확인");
@@ -537,12 +545,18 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
     const route = SIGHT_ROUTES[p.id];
     if (route?.some(id => used.has(id))) continue;
     const all = isAllDay(p);
+    if (all && nightAllDayMisfit(p)) continue;
     // 종일(V2): 여행 전체 최대 2번, 점수 70 이상, 연속 금지는 아래 날짜 판정에서
     // 편집 순서 권역의 묶음 코스(등급 없음)는 70점 기준 대신 편집 판단을 따른다.
     if (all && (fullDays >= 2 || (!LANDMARK_ORDER[regionId] && scored.total < 70))) continue;
-    const hint = PLACE_ATTRS[p.id]?.[0];
+    const hint = placeSlot(p.id);
     const slots: SlotKey[] = all ? ["오전"] : isNight(p) ? (daytimeOkNight(p) ? ["야간", "오후"] : ["야간"]) :
       hint === "오전" ? ["오전"] : hint === "오후" ? ["오후"] : ["오전", "오후"];
+    // 밤 명소는 모든 날의 야간 칸을 먼저 본다(어느 날 오후에 넣어 오전이 비고 밤 명소가 낮에 가는 일을 막는다).
+    const tiers: SlotKey[][] = slots.length > 1 && slots[0] === "야간" ? slots.map((k) => [k]) : [slots];
+    let placed = false;
+    for (const tier of tiers) {
+    if (placed) break;
     for (const i of dailyOrder) {
       const d = days[i], c = d.cells;
       if (d.condition === "매우 피곤" || !openOn(p, d.date)) continue;
@@ -558,7 +572,7 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (all && (i === 0 || i === last || d.condition !== "보통" || !free(c["오후"]) || c["오후"].v || occupied)) continue;
       if (all && [days[i - 1], days[i + 1]].some((x) => x?.cells["오후"].cont && !SPECIAL.has(x.cells["오후"].v ?? ""))) continue;
       if (d.condition !== "보통" && fatigue(p) >= 4) continue;
-      const slot = slots.find((k) => free(c[k]) && !c[k].v &&
+      const slot = tier.find((k) => free(c[k]) && !c[k].v &&
         (k !== "오후" || (d.condition === "보통" && nightStillFits(d, p, sensitive))) &&
         (k !== "야간" || (i !== last && d.condition === "보통" && !c["오후"].cont && nightFits(d, p, sensitive))));
       if (!slot) continue;
@@ -568,7 +582,9 @@ function reserveLandmarks(days: BoardDay[], regionId: string, q: RegionQuery, fr
       if (all) { c["오후"] = { v: p.id, cont: true, lock: false }; fullDays++; }
       cover(p);
       count++;
+      placed = true;
       break;
+    }
     }
   }
 }

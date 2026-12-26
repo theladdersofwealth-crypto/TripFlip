@@ -145,6 +145,8 @@ export const PLACE_EXCLUSIONS: Readonly<Record<string, PlaceExclusion>> = {
   "jap-tokyo-x22": { kind: "notSight", basis: "야스쿠니 신사: 전범 합사 신사라 한국 이용자 대상 자동 추천에서 뺌" },
   "jap-tokyo-x18": { kind: "notSight", basis: "모드 학원 코쿤 타워: 학교 건물, 관광객 내부 관람 불가" },
   "jap-nagoya-x13": { kind: "notSight", basis: "모드 학원 스파이럴 타워: 학교 건물, 관광객 내부 관람 불가" },
+  "jap-tokyo-x21": { kind: "notSight", basis: "일본 국립국회도서관: 등록 이용자용 연구 도서관, 관광 명소 아님(2026-12-26 일정 점검)" },
+  "chi-harbin-x13": { kind: "notSight", basis: "헤이룽장성 도서관: 지역 공공도서관, 관광 명소 아님(2026-12-26 일정 점검)" },
   "jap-nagoya-x12": { kind: "notSight", basis: "호넨 마쓰리: 매년 3월 15일 하루 열리는 축제라 상시 명소 아님" },
   "hon-hongkong-x25": { kind: "notSight", basis: "중국은행 타워: 사무용 빌딩, 전망대 없음" },
   "chi-sanya-x15": { kind: "notSight", basis: "만다린 오리엔탈 싼야: 호텔(숙소)이라 명소 아님" },
