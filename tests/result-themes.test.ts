@@ -38,7 +38,8 @@ test("서브 미식을 넣으면 추천에 반영되고 해제하면 기존 추�
 test("일정이 두 테마를 사용하고, 테마 교체 시 수동 고정과 날짜가 유지된다", () => {
   const id = "theme-planner-fixture";
   const places: PlaceV1[] = (["관광", "휴양", "액티비티"] as const).flatMap((concept) =>
-    Array.from({ length: 12 }, (_, i) => ({
+    // 하루를 시간으로 채우므로(12/26) 테마마다 여섯 날을 채울 만큼 둔다.
+    Array.from({ length: 30 }, (_, i) => ({
       id: `${id}-${concept}-${i}`, name: `${concept} ${i}`, en: `${concept} ${i}`, region: id,
       concepts: [concept], tags: [], grade: "A" as const, travel: "20분", penalty: 0,
       // 자동 배정은 좌표가 확인된 후보만 쓴다.

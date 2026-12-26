@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALL_REGIONS } from "../src/services/regionScore";
 import { DEFAULT_QUERY } from "../src/lib/flow";
-import { ARRIVE, LEAVE, REST, byId, emptyBoard, fatigue, landmarkCandidates, landmarkOverview, landmarkQuota, optimize, slotsForDay } from "../src/services/planner";
+import { cellStops, ARRIVE, LEAVE, REST, byId, emptyBoard, fatigue, landmarkCandidates, landmarkOverview, landmarkQuota, optimize, slotsForDay } from "../src/services/planner";
 
 const q = { ...DEFAULT_QUERY, startDate: "2027-05-10", endDate: "2027-05-13" };
 const family = { ...q, children: [{ band: "유아" as const, height: null, actualAge: 4 }] };
@@ -39,8 +39,9 @@ test("night landmarks appear in a normal schedule without turning into a fourth 
   assert.ok(d);
   assert.equal(d, b.days[0], "reserve the first compatible sightseeing slot");
   assert.ok(slotsForDay(d, q).includes("야간"));
-  assert.equal(d.cells.오후.v, REST);
-  assert.ok(b.days.some(x => x.cells.오전.v === "jap-tokyo-594"));
+  // 도착일 오후는 시간이 되면 가까운 곳을 더하되 2곳까지(야간 포함 하루 3곳 이하).
+  assert.ok(cellStops(d.cells.오후).length <= 2);
+  assert.ok(b.days.some(x => cellStops(x.cells.오전).includes("jap-tokyo-594") || cellStops(x.cells.오후).includes("jap-tokyo-594")));
   const paris = emptyBoard("fra-paris", q);
   assert.ok(paris.days.some(x => x.cells.야간.v === "fra-paris-1178"));
   const nhaTrang = emptyBoard("NT", family);

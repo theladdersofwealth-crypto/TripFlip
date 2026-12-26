@@ -25,6 +25,8 @@ export interface DayPlan {
   fullDay: boolean;
   /** 일정판에서 칸별로 고른 식당 (있으면 이 값을 쓴다) */
   meals?: { 점심?: PlaceV1; 저녁?: PlaceV1 };
+  /** 식당 대신 들어간 안내(파크 안에서 식사·근교 현지 식사 등) */
+  mealNotes?: { 점심?: string; 저녁?: string };
   dessert?: PlaceV1;
   arrival?: boolean;
   departure?: boolean;
@@ -137,6 +139,11 @@ export function rainFit(p: PlaceV1): "○" | "△" | "×" {
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const toTime = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
+/**
+ * 하루 시간표: 숙소 → 장소들(동선 순서) → 숙소를 한 줄로 잇는다(12/26 형님 원칙).
+ * 장소마다 숙소로 돌아가지 않고, 식당도 직전 장소에서 이어서 간다. 체류는 장소 성격별 기준(dwell.ts).
+ * 어린 아이 동반은 설정한 식사 시각을 쓰고, 낮잠 시각을 넣은 경우에만 점심 뒤 숙소에서 쉬었다가 다시 나간다.
+ */
 export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuery, confirmedYoungChild = false): TimeRow[] {
   const rows: TimeRow[] = [];
   const wake = toMin(prefs.wake);
@@ -151,7 +158,15 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     rows.push({ time: toTime(t), end: toTime(Math.max(t, 13 * 60)), kind: "move", title: "도착·체크인 시간 확보", sub: "항공편 미확정: 오전 이동·오후 관광을 가정한 초안" });
     t = Math.max(t, 13 * 60);
   }
-  if (query && (hasYoungChild(query) || (confirmedYoungChild && needsYoungChildConfirmation(query)))) return familyTimetable(day, prefs, rows, t);
+  const young = !!query && (hasYoungChild(query) || (confirmedYoungChild && needsYoungChildConfirmation(query)));
+  const familyTime = (key: keyof typeof DEFAULT_FAMILY_TIMES) => {
+    const value = young ? prefs.familyTimes?.[key] || DEFAULT_FAMILY_TIMES[key] : "";
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? toMin(value) : null;
+  };
+  const lunchFrom = familyTime("lunch") ?? 11 * 60 + 30;
+  const dinnerAt = familyTime("dinner") ?? 17 * 60 + 30;
+  const napStart = familyTime("napStart"), napEnd = familyTime("napEnd");
+  const napping = napStart != null && napEnd != null && napEnd > napStart && !day.departure && !day.fullDay;
   let lunch = false;
   let dinner = false;
   let dessert = false;
@@ -161,10 +176,26 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     leg.estimated ? `약 ${leg.minutes}분 (좌표 미확인 · 참고)` : `약 ${leg.minutes}분 (직선 약 ${leg.km! < 1 ? "1km 미만" : `${Math.round(leg.km!)}km`} 기준 예상)`;
   const isFood = (p: PlaceV1) => p.tags.includes("로컬푸드") || p.tags.includes("카페·디저트") || /레스토랑|식당|씨푸드|Restaurant|Seafood/i.test(p.name + p.en);
   const food = day.slots.filter((s) => isFood(s.place)).map((s) => s.place);
-  const meal = (title: "점심" | "저녁", near = "동선 주변 식당 · 영업·메뉴 확인 필요") => {
+  const moveTo = (to: Stop, title = `이동 · ${prefs.transport}`) => {
+    const leg = legMinutes(previous, to, prefs.transport);
+    if (previous === to || (previous === "base" && to === "base")) return;
+    rows.push({ time: toTime(t), end: toTime(t + leg.minutes), kind: "move", title, sub: legNote(leg) });
+    t += leg.minutes;
+    previous = to;
+  };
+  const meal = (title: "점심" | "저녁", near = "동선 주변 식당 · 영업·메뉴 확인 필요", earliest = 0) => {
     const restaurant = day.meals ? day.meals[title] : food.shift();
+    const note = day.mealNotes?.[title];
+    // 식당 좌표가 있으면 직전 장소에서 식당까지 이어서 간다(숙소를 거치지 않음). 식사 시각에 맞춰 도착하게 출발한다.
+    const goes = !!restaurant && restaurant.lat != null && restaurant.lon != null && previous !== "base";
+    const legMin = goes ? legMinutes(previous, restaurant!, prefs.transport).minutes : 0;
+    if (t + legMin < earliest) {
+      if (earliest - legMin - t >= 20) rows.push({ time: toTime(t), end: toTime(earliest - legMin), kind: "rest", title: "자유 시간", sub: "휴식·산책 등 선택" });
+      t = earliest - legMin;
+    }
+    if (goes) moveTo(restaurant!, `식당 이동 · ${prefs.transport}`);
     const mealSub = !restaurant
-      ? near
+      ? note ? `${note} · 영업·메뉴 확인 필요` : near
       : isMealNote(restaurant)
         ? "현지 식사 안내 · 위키보이지 등 여행 안내 문서 기준, 영업·메뉴 확인 필요"
       : restaurant.dining && restaurant.lat == null
@@ -174,10 +205,17 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
         : isMapOnlyDining(restaurant)
           ? "지도 등록 식당 · 맛·평판 근거 없음, 영업·메뉴 확인 필요"
           : "추천 후보 · 운영시간·편의시설 확인 필요";
-    rows.push({ time: toTime(t), end: toTime(t + 60), kind: "meal", title: restaurant ? `${title} · ${restaurant.name}` : `${title} · 식당 미정`, sub: mealSub });
+    rows.push({ time: toTime(t), end: toTime(t + 60), kind: "meal", title: restaurant ? `${title} · ${restaurant.name}` : note ? `${title} · ${note}` : `${title} · 식당 미정`, sub: mealSub });
     t += 60;
-    if (title === "점심") lunch = true;
-    else dinner = true;
+    if (title === "점심") {
+      lunch = true;
+      if (napping && t <= napStart! + 60) {
+        moveTo("base", `숙소 복귀 · ${prefs.transport}`);
+        const from = Math.max(t, napStart!);
+        rows.push({ time: toTime(from), end: toTime(Math.max(from, napEnd!)), kind: "rest", title: "숙소 휴식 · 낮잠", sub: "설정한 낮잠 시간" });
+        t = Math.max(from, napEnd!);
+      }
+    } else dinner = true;
   };
   const addDessert = () => {
     if (!day.dessert || dessert || day.departure) return;
@@ -187,31 +225,30 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
     t += 30;
     dessert = true;
   };
+  const hasMorning = day.slots.some((s) => s.label === "오전" || s.label === "하루");
   for (const slot of day.slots.filter((s) => !isFood(s.place))) {
     const night = slot.label === "저녁" || slot.label === "야간";
-    if (!lunch && (t >= 11 * 60 + 30 || slot.label === "오후" || night)) {
-      t = Math.max(t, 11 * 60 + 30);
-      meal("점심");
+    const leg = legMinutes(previous, slot.place, prefs.transport);
+    const stay = stayMinutes(slot.place, day.fullDay);
+    // 점심: 11:30(설정 시각) 이후 장소 사이, 또는 다음 장소를 마치면 13:00을 넘길 때, 야간 장소 전에는 반드시.
+    // 오후 칸 장소라도 점심까지 한참 남았으면 기다리지 않고 먼저 들른다.
+    // 오전을 숙소 휴식으로 둔 날은 점심 뒤에 오후 장소로 나간다.
+    if (!lunch && !day.fullDay && (t >= lunchFrom || (slot.label === "오후" && (t >= lunchFrom - 30 || !hasMorning)) || night || t + leg.minutes + stay > Math.max(lunchFrom, 13 * 60))) {
+      meal("점심", undefined, lunchFrom);
     }
-    if (slot.label === "오후") t = Math.max(t, 13 * 60);
     if (night && !dinner) {
-      if (t < 17 * 60 + 30) rows.push({ time: toTime(t), end: "17:30", kind: "rest", title: "자유 시간", sub: "휴식·산책 등 선택" });
-      t = Math.max(t, 17 * 60 + 30);
-      meal("저녁");
+      meal("저녁", undefined, dinnerAt);
       addDessert();
     }
-    const leg = legMinutes(previous, slot.place, prefs.transport);
-    const move = leg.minutes;
-    const stay = stayMinutes(slot.place, day.fullDay);
+    const move = legMinutes(previous, slot.place, prefs.transport);
     // 출국일은 관광 뒤 거점 복귀까지 공항 출발 시각 안에 끝나야 한다.
     const back = day.departure ? legMinutes(slot.place, "base", prefs.transport).minutes : 0;
     const deadline = day.departure ? DEPARTURE_RETURN_BY_MIN : DAY_END_MIN;
-    if (t + move + stay + back + (day.fullDay && !lunch ? 60 : 0) > deadline) {
+    if (t + move.minutes + stay + back + (day.fullDay && !lunch ? 60 : 0) > deadline) {
       rows.push({ time: toTime(t), kind: "rest", title: `${slot.place.name} · 시간 재조정 필요`, sub: day.departure ? "출국일 공항 이동 전까지 숙소 복귀가 어려워 배치를 보류했어요. 장소를 바꾸거나 시작시간을 조정해 주세요." : "예상 이동·체류시간이 가용시간을 넘어 배치를 보류했어요. 장소를 바꾸거나 시작시간을 조정해 주세요." });
       continue;
     }
-    rows.push({ time: toTime(t), end: toTime(t + move), kind: "move", title: `이동 · ${prefs.transport}`, sub: legNote(leg) });
-    t += move;
+    moveTo(slot.place);
     const details = `${slot.label} · ${slot.place.tags.join(" · ")} · 체류 ${stay}분 (예상) · 운영시간 미확인${dawnNote(slot.place)}`;
     if (day.fullDay && !lunch && t < 12 * 60) {
       const morning = Math.min(stay, 12 * 60 - t);
@@ -227,117 +264,34 @@ export function buildTimetable(day: DayPlan, prefs: DayPrefs, query?: RegionQuer
       t += stay;
     }
     visitCount++;
-    previous = slot.place;
   }
   if (!visitCount) rows.push({ time: toTime(t), kind: "rest", title: "자유 일정", sub: "이날 배정된 관광이 없거나 시간 조정이 필요해요." });
-  if (!lunch) {
-    t = Math.max(t, 11 * 60 + 30);
-    meal("점심");
-  }
+  if (!lunch) meal("점심", undefined, lunchFrom);
   if (day.departure) {
-    if (previous !== "base") {
-      const home = legMinutes(previous, "base", prefs.transport);
-      rows.push({ time: toTime(t), end: toTime(t + home.minutes), kind: "move", title: `숙소 복귀 · ${prefs.transport}`, sub: legNote(home) });
-      t += home.minutes;
-    }
+    moveTo("base", `숙소 복귀 · ${prefs.transport}`);
     rows.push({ time: toTime(Math.max(t, DEPARTURE_RETURN_BY_MIN)), kind: "move", title: "공항 이동 시간 확보", sub: "항공편 미확정: 오후 출국 이동을 가정한 초안 · 실제 출발시간에 맞춰 조정 필요" });
     return rows;
   }
-  const homeLeg = previous === "base" ? null : legMinutes(previous, "base", prefs.transport);
-  const back = homeLeg?.minutes ?? 0;
-  const returnHotel = () => {
-    if (!homeLeg) return;
-    rows.push({ time: toTime(t), end: toTime(t + back), kind: "move", title: `숙소 복귀 · ${prefs.transport}`, sub: legNote(homeLeg) });
-    t += back;
-  };
   if (dinner) {
     addDessert();
-    returnHotel();
+    moveTo("base", `숙소 복귀 · ${prefs.transport}`);
     return rows;
   }
-  if (17 * 60 + 30 - (t + back) >= 30) {
-    returnHotel();
-    rows.push({ time: toTime(t), end: "17:30", kind: "rest", title: "숙소 휴식", sub: "수영장·휴식 등 자유 시간" });
-    t = 17 * 60 + 30;
-    meal("저녁", "숙소 주변 식당 확인 필요");
+  const back = previous === "base" ? 0 : legMinutes(previous, "base", prefs.transport).minutes;
+  if (dinnerAt - (t + back) >= 30) {
+    moveTo("base", `숙소 복귀 · ${prefs.transport}`);
+    rows.push({ time: toTime(t), end: toTime(dinnerAt), kind: "rest", title: "숙소 휴식", sub: "수영장·휴식 등 자유 시간" });
+    t = dinnerAt;
+    meal("저녁", "숙소 주변 식당 확인 필요", dinnerAt);
     addDessert();
+    moveTo("base", `숙소 복귀 · ${prefs.transport}`);
     return rows;
   }
-  t = Math.max(t, 17 * 60 + 30);
-  meal("저녁");
+  meal("저녁", undefined, dinnerAt);
   addDessert();
-  returnHotel();
+  moveTo("base", `숙소 복귀 · ${prefs.transport}`);
   return rows;
 }
 
-export const DEFAULT_FAMILY_TIMES = { lunch: "12:00", dinner: "18:00", napStart: "13:30", napEnd: "15:00" };
-
-// 기상·도착 이후의 빈 구간만 사용한다. 고정 칸과 원본 일정판은 바꾸지 않는다.
-function familyTimetable(day: DayPlan, prefs: DayPrefs, rows: TimeRow[], ready: number) {
-  const minutes = (key: keyof typeof DEFAULT_FAMILY_TIMES) => {
-    const value = prefs.familyTimes?.[key] ?? "";
-    return toMin(/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : DEFAULT_FAMILY_TIMES[key]);
-  };
-  const lunch = minutes("lunch"), dinner = minutes("dinner");
-  const nap = minutes("napStart"), wake = minutes("napEnd");
-  const deadline = day.departure ? DEPARTURE_RETURN_BY_MIN : DAY_END_MIN;
-  const busy: { start: number; end: number; title: string }[] = [];
-  const conflict = (at: number, title: string, sub: string) =>
-    rows.push({ time: toTime(at), kind: "rest", title: title + " · 시간 충돌", sub });
-  function reason(start: number, end: number) {
-    if (start < ready) return day.arrival ? "도착·체크인 전이에요." : "외출 준비 전이에요.";
-    if (end > deadline) return day.departure ? "공항 이동 전까지 마칠 수 없어요." : "하루 종료 시간을 넘어요.";
-    const overlap = busy.find(b => start < b.end && end > b.start);
-    return overlap ? overlap.title + " 시간과 겹쳐요." : null;
-  }
-  if (nap >= wake) conflict(nap, "낮잠", "종료 시간을 시작보다 늦게 설정해 주세요.");
-  else {
-    const why = reason(nap, wake);
-    if (why) conflict(nap, "낮잠", why);
-    else {
-      busy.push({ start: nap, end: wake, title: "숙소 낮잠" });
-      rows.push({ time: toTime(nap), end: toTime(wake), kind: "rest", title: "숙소 휴식 · 낮잠" });
-    }
-  }
-  function reserve(title: string, place: PlaceV1 | undefined, duration: number, earliest: number, latest: number, fixed = false) {
-    const out = place ? legMinutes("base", place, prefs.transport) : null;
-    const back = place ? legMinutes(place, "base", prefs.transport) : null;
-    const before = out?.minutes ?? 0, after = back?.minutes ?? 0;
-    const span = before + duration + after;
-    let start = fixed ? earliest - before : Math.max(ready, earliest);
-    if (!fixed) {
-      for (const b of busy.sort((a,b) => a.start - b.start)) {
-        if (start < b.end && start + span > b.start) start = b.end;
-      }
-    }
-    const end = start + span;
-    const name = place ? title + " · " + place.name : title + " · 식당 미정";
-    const why = reason(start, end) ?? (end > latest ? "식사 전까지 숙소 복귀가 어려워요." : null);
-    if (why) {
-      conflict(earliest, name, why + " 이동·체류와 복귀 시간을 확인해 주세요.");
-      if (fixed && place && !reason(earliest, earliest + duration)) reserve(title, undefined, duration, earliest, latest, true);
-      return;
-    }
-    busy.push({ start, end, title });
-    const move = (time: number, leg: NonNullable<typeof out>, label: string) => rows.push({
-      time: toTime(time), end: toTime(time + leg.minutes), kind: "move", title: label + " · " + prefs.transport,
-      sub: `약 ${leg.minutes}분 예상` + (leg.estimated ? " · 좌표 미확인" : ""),
-    });
-    if (out) move(start, out, "이동");
-    rows.push({ time: toTime(start + before), end: toTime(end - after), kind: fixed || title === "디저트" ? "meal" : "visit",
-      title: name, sub: `영업시간·유아 편의시설 미확인${place ? dawnNote(place) : ""}` });
-    if (back) move(end - after, back, "숙소 복귀");
-  }
-  reserve("점심", day.meals?.점심, 60, lunch, deadline, true);
-  if (dinner <= lunch) conflict(dinner, "저녁", "점심보다 늦게 설정해 주세요.");
-  else reserve("저녁", day.meals?.저녁, 60, dinner, deadline, true);
-  for (const { label, place } of day.slots) {
-    const evening = label === "저녁" || label === "야간";
-    reserve(label, place, stayMinutes(place, day.fullDay),
-      evening ? dinner + 60 : label === "오후" ? lunch + 60 : ready,
-      evening ? deadline : label === "오전" ? lunch : dinner);
-  }
-  if (day.dessert) reserve("디저트", day.dessert, 30, dinner + 60, deadline);
-  if (day.departure) rows.push({ time: toTime(deadline), kind: "move", title: "공항 이동 시간 확보", sub: "항공편 미확정 · 실제 출발시간 확인 필요" });
-  return rows.sort((a,b) => toMin(a.time) - toMin(b.time));
-}
+/** 어린 아이 동반 기본 식사 시각. 낮잠은 기본으로 넣지 않고, 시간표 설정에서 시각을 넣을 때만 쓴다(12/26). */
+export const DEFAULT_FAMILY_TIMES = { lunch: "12:00", dinner: "18:00", napStart: "", napEnd: "" };

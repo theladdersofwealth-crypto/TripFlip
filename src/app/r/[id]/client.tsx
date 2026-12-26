@@ -17,8 +17,8 @@ import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
 import { fmtDate } from "@/services/itineraryV1";
 import type { Board, Condition, DayWeather, ScheduleOrder, SlotKey } from "@/services/planner";
-import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, whyLine } from "@/services/planner";
-import { hasCheckedPoint, legMinutes, type Stop } from "@/services/travelTime";
+import { MEAL_STYLES, REST, boardKey, byId, candidates, cellLabel, cellStops, companionsOf, completeBoard, emptyBoard, isAllDay, isSpecial, landmarkOverview, optimize, scheduleQuery, slotsForDay, travelMin, isNearbyCourse, whyLine } from "@/services/planner";
+import { hasCheckedPoint, legMinutes, stayMinutes, type Stop } from "@/services/travelTime";
 import type { MealStyle } from "@/services/planner";
 import { PILOT_TWIN_OF, scoreRegion, tripDays } from "@/services/regionScore";
 import { cheaperDates, useLivePrices } from "@/lib/livePrices";
@@ -134,7 +134,10 @@ function BoardInner({ regionId }: { regionId?: string }) {
   const setDay = (di: number, patch: Partial<Board["days"][number]>) => update({ ...board, days: board.days.map((d, i) => (i === di ? { ...d, ...patch } : d)) });
   const setCell = (di: number, slot: SlotKey, v: string | null, lock = true) => {
     const d = board.days[di];
-    const cells = { ...d.cells, [slot]: { v, lock } };
+    // 반나절 칸의 대표 장소만 바꾸고, 이어서 들르는 곳(more)은 그대로 둔다. 종일·특수 칸이 되면 함께 비운다.
+    const keepMore = (slot === "오전" || slot === "오후" || slot === "야간") && v && !isSpecial(v) && !(byId(v) && isAllDay(byId(v)!))
+      ? (d.cells[slot].more ?? []).filter((x) => x !== v) : [];
+    const cells = { ...d.cells, [slot]: { v, lock, ...(keepMore.length ? { more: keepMore } : {}) } };
     // 종일 장소를 고르면 오전·오후를 함께 쓰고, 이어진 칸을 바꾸면 이어짐을 푼다
     const p = v ? byId(v) : undefined;
     const allDay = p && isAllDay(p);
@@ -147,6 +150,12 @@ function BoardInner({ regionId }: { regionId?: string }) {
     if (slot === "오전" && !allDay && d.cells["오후"].cont) cells["오후"] = { v: null, lock: false };
     if (slot === "오후" && d.cells["오전"].v === d.cells["오후"].v && d.cells["오후"].cont) cells["오전"] = { v: null, lock: false };
     setDay(di, { cells });
+  };
+  /** 이어서 들르는 곳 하나 빼기(그 칸은 고정해 다시 추천해도 유지) */
+  const removeStop = (di: number, slot: SlotKey, stop: string) => {
+    const c = board.days[di].cells[slot];
+    const more = (c.more ?? []).filter((x) => x !== stop);
+    setDay(di, { cells: { ...board.days[di].cells, [slot]: { v: c.v, lock: true, ...(more.length ? { more } : {}) } } });
   };
   const reopt = () => {
     update(optimize(board, id, q));
@@ -398,7 +407,9 @@ function BoardInner({ regionId }: { regionId?: string }) {
                   const visitSlot = (slot?: string) => slot === "오전" || slot === "오후" || slot === "야간";
                   const nextP = visitSlot(nextSlot) && nextCell?.v && !isSpecial(nextCell.v) && !nextCell.cont ? byId(nextCell.v) : undefined;
                   const prevVisit = nextP ? daySlots.slice(0, si + 1).reverse().find((slot) => visitSlot(slot) && d.cells[slot].v && !isSpecial(d.cells[slot].v)) : undefined;
-                  const prevStop: Stop = (prevVisit && byId(d.cells[prevVisit].v!)) || "base";
+                  // 식사 칸 바로 다음 관광은 시간표처럼 좌표 있는 식당에서 이어서 간다.
+                  const mealHere = (k === "점심" || k === "저녁") && p?.lat != null && p.lon != null ? p : undefined;
+                  const prevStop: Stop = mealHere ?? ((prevVisit && byId(cellStops(d.cells[prevVisit]).at(-1) ?? d.cells[prevVisit].v!)) || "base");
                   const nextLeg = nextP ? legMinutes(prevStop, nextP, dayTransport, id) : undefined;
                   const isLast = si === daySlots.length - 1;
                   const label = !c.v && (k === "야간" || k === "디저트") ? "추천 후보 보강 필요 · 직접 선택 가능" : cellLabel(c.v);
@@ -435,6 +446,23 @@ function BoardInner({ regionId }: { regionId?: string }) {
                             </a>
                           </div>
                         )}
+                        {!c.cont && cellStops(c).slice(1).map((sid, mi, rest) => {
+                          const sp = byId(sid);
+                          if (!sp) return null;
+                          const from = byId(mi === 0 ? c.v! : rest[mi - 1]);
+                          const leg = from ? legMinutes(from, sp, dayTransport, id) : undefined;
+                          return (
+                            <div key={sid} className="tl-extra-stop">
+                              {leg && <div className="tl-move-row"><span className="tl-move-pill">이동 약 {leg.minutes}분{leg.estimated ? " · 좌표 미확인" : ""}</span></div>}
+                              <div className="tl-extra-card">
+                                <span className="slot-pill">{k}</span>
+                                <b className="tl-extra-name">{sp.name}</b>
+                                <span className="xs muted">머무는 시간 약 {stayMinutes(sp, false)}분</span>
+                                {!preview && <button type="button" className="xs tl-extra-remove" aria-label={`${di + 1}일차 ${k} ${sp.name} 빼기`} onClick={() => removeStop(di, k, sid)}>빼기</button>}
+                              </div>
+                            </div>
+                          );
+                        })}
                         {!isLast && nextP && (
                           <div className="tl-move-row">
                             <span className="tl-move-pill">이동 약 {nextLeg!.minutes}분{nextLeg!.estimated ? " · 좌표 미확인" : ""}</span>

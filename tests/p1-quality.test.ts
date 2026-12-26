@@ -3,7 +3,7 @@ import test from "node:test";
 import { freshNhaTrang } from "./price-fixture";
 import { liveFlightInfo, setLiveSummary, STATIC_FLIGHT_COLLECTED_AT } from "../src/lib/livePrices";
 import { ALL_REGIONS, estimateTripCost, scoreRegions } from "../src/services/regionScore";
-import { autoAssignable, byId, emptyBoard } from "../src/services/planner";
+import { cellStops, autoAssignable, byId, emptyBoard } from "../src/services/planner";
 import { decodeShare, encodeShare } from "../src/lib/shareLink";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
@@ -52,7 +52,7 @@ test("푸꾸옥의 공개 좌표를 일정에 사용하고 행정구역과 좌�
   assert.ok(!autoAssignable({ ...p, tags: ["행정구역"] }));
   assert.ok(!autoAssignable({ ...p, tags: ["지역명"] }));
   assert.ok(!autoAssignable({ ...p, lat: undefined }));
-  assert.ok(emptyBoard("PQ", q).days.some(d => Object.values(d.cells).some(c => ids.includes(c.v ?? ""))));
+  assert.ok(emptyBoard("PQ", q).days.some(d => Object.values(d.cells).some(c => cellStops(c).some(id => ids.includes(id)))));
 });
 
 import { DEFAULT_PREFS } from "../src/lib/flow";
@@ -63,7 +63,7 @@ import { membersOf, personalFit } from "../src/lib/travelParty";
 
 const family = { ...q, children: [{ actualAge: 4, height: null, band: "유아" as const }] };
 const day: DayPlan = { day: 2, date: "2027-01-08", slots: [], fullDay: false };
-test("실제 만 5세 미만만 가족 시간 적용, 식사·낮잠 변경과 충돌 안내", () => {
+test("실제 만 5세 미만만 가족 식사 시각 적용, 낮잠은 시각을 넣었을 때만(12/26)", () => {
   const prefs = { ...DEFAULT_PREFS, familyTimes: { lunch: "11:45", napStart: "13:00", napEnd: "14:00", dinner: "18:30" } };
   const rows = buildTimetable(day, prefs, family);
   for (const [name, at] of [["점심", "11:45"], ["낮잠", "13:00"], ["저녁","18:30"]])
@@ -72,16 +72,18 @@ test("실제 만 5세 미만만 가족 시간 적용, 식사·낮잠 변경과 �
   for (const actualAge of [5, null]) {
     assert.deepEqual(buildTimetable(day, prefs, { ...family, children: [{ ...family.children[0], actualAge }] }), buildTimetable(day, DEFAULT_PREFS));
   }
-  const departure = buildTimetable({ ...day, departure: true }, prefs, family);
-  assert.ok(departure.some(r => r.title.includes("낮잠") && r.sub?.includes("공항")));
-  const full = buildTimetable({ ...day, fullDay: true, slots: [{ label: "하루", place: byId("jap-tokyo-592")! }] }, prefs, family);
-  assert.ok(full.some(r => r.title.includes("시간 충돌") && r.sub?.includes("복귀")));
-  assert.ok(full.some(r => r.title.includes("낮잠")));
-  const far = buildTimetable({ ...day, meals: { 점심: byId("pq-prison")! } }, DEFAULT_PREFS, family);
-  assert.ok(far.some(r => r.title.includes("충돌") && r.sub?.includes("낮잠")));
-  assert.ok(far.some(r => r.title === "점심 · 식당 미정" && r.time === "12:00"));
-  const meal = buildTimetable({ ...day, meals: { 점심: byId("wv-09deca491659ddc355")! } }, DEFAULT_PREFS, family);
-  assert.ok(meal.some(r => r.title.includes("숙소 복귀") && r.end! <= "13:30"));
+  // 출국일·종일 장소 날에는 낮잠으로 숙소에 돌아오지 않는다.
+  assert.ok(!buildTimetable({ ...day, departure: true }, prefs, family).some(r => r.title.includes("낮잠")));
+  assert.ok(!buildTimetable({ ...day, fullDay: true, slots: [{ label: "하루", place: byId("jap-tokyo-592")! }] }, prefs, family).some(r => r.title.includes("낮잠")));
+  // 기본값은 낮잠 없이 오전 장소 → 점심 → 오후 장소를 숙소에 들르지 않고 잇는다.
+  const a = byId("jap-tokyo-594")!, b = byId("jap-tokyo-595")!;
+  const chain = buildTimetable({ ...day, slots: [{ label: "오전", place: a }, { label: "오후", place: b }] }, DEFAULT_PREFS, family);
+  assert.ok(!chain.some(r => r.title.includes("낮잠")));
+  const visitA = chain.findIndex(r => r.title === a.name), visitB = chain.findIndex(r => r.title === b.name);
+  assert.ok(visitA >= 0 && visitB > visitA);
+  assert.ok(!chain.slice(visitA, visitB).some(r => r.title.startsWith("숙소 복귀")));
+  const lunchAt = chain.find(r => r.title.startsWith("점심"))!.time;
+  assert.ok(lunchAt >= "12:00" && lunchAt <= "13:00", lunchAt);
 });
 test("유모차 미확인·확인 고가만 후순위이며 등급은 유지", () => {
   const p = byId("pq-sao")!;
@@ -126,7 +128,7 @@ test("공유·구형 연령대만 있을 때는 만 5세 미만 동행 확인 �
   const legacy = { ...q, children: [{ band: "영아" as const, height: null }] };
   for (const input of [legacy, shared]) {
     assert.deepEqual(buildTimetable(day, DEFAULT_PREFS, input), buildTimetable(day, DEFAULT_PREFS));
-    assert.ok(buildTimetable(day, DEFAULT_PREFS, input, true).some(row => row.title.includes("낮잠")));
+    assert.notDeepEqual(buildTimetable(day, DEFAULT_PREFS, input, true), buildTimetable(day, DEFAULT_PREFS));
   }
   assert.deepEqual(buildTimetable(day, DEFAULT_PREFS, q, true), buildTimetable(day, DEFAULT_PREFS));
 });

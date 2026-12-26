@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { ALL_REGIONS, estimateTripCost, scoreRegions, type RegionQuery } from "../src/services/regionScore";
 import { byId, emptyBoard, isAllDay, isSpecial, landmarkCandidates, toDayPlan, type Board } from "../src/services/planner";
 import { buildTimetable } from "../src/services/itineraryV1";
-import { DEPARTURE_RETURN_BY_MIN, REGION_CORE_RADIUS_KM, hasCheckedPoint, legMinutes, routeMinutes } from "../src/services/travelTime";
+import { DEPARTURE_RETURN_BY_MIN, REGION_CORE_RADIUS_KM, hasCheckedPoint, legMinutes, routeMinutes, type Stop } from "../src/services/travelTime";
 import { distanceFromCenterKm } from "../src/lib/geo";
 import { normalizeParty, roomEstimate, type TravelMember } from "../src/lib/travelParty";
 import { bookingComUrl, hotelSearchUrl, klookStayUrl } from "../src/services/booking";
@@ -48,13 +48,22 @@ test("일정판 구간 표시와 시간표 이동 행은 같은 legMinutes 값�
   const board = emptyBoard("jap-tokyo", { ...base, perDay: 3 });
   for (const [i, d] of board.days.entries()) {
     const plan = toDayPlan(d, i + 1);
-    const rows = buildTimetable(plan, DEFAULT_PREFS).filter((r) => r.kind === "move" && r.title.startsWith("이동"));
-    const visits = plan.slots.map((s) => s.place);
-    const fitted = rows.length;
-    // 시간표가 배치한 관광의 이동 행은 직전 관광지(첫 구간은 거점)에서의 legMinutes와 일치한다.
-    visits.slice(0, fitted).forEach((p, k) => {
-      const expected = legMinutes(k === 0 ? "base" : visits[k - 1], p, DEFAULT_PREFS.transport).minutes;
-      assert.equal(toMin(rows[k].end!) - toMin(rows[k].time), expected, `${i + 1}일차 ${p.name}`);
+    const all = buildTimetable(plan, DEFAULT_PREFS);
+    // 시간표의 관광 이동 행은 직전 장소(관광지 또는 좌표 있는 식당, 첫 구간은 거점)에서의 legMinutes와 일치한다.
+    let prev: Stop = "base";
+    all.forEach((r, k) => {
+      if (r.kind === "visit") {
+        const p = plan.slots.find((s) => s.place.name === r.title)?.place;
+        const move = all[k - 1];
+        if (p && move?.kind === "move" && move.title.startsWith("이동")) {
+          assert.equal(toMin(move.end!) - toMin(move.time), legMinutes(prev, p, DEFAULT_PREFS.transport).minutes, `${i + 1}일차 ${p.name}`);
+        }
+        if (p) prev = p;
+      }
+      if (r.kind === "meal") {
+        const m = [plan.meals?.점심, plan.meals?.저녁].find((x) => x && r.title.endsWith(x.name));
+        if (m?.lat != null && m.lon != null && all[k - 1]?.title.startsWith("식당 이동")) prev = m;
+      }
     });
   }
 });

@@ -5,6 +5,7 @@ import { PLACE_ATTRS } from "@/data/placeAttrs";
 import type { Transport } from "@/lib/flow";
 import { REGION_CORE_RADIUS_KM, distanceFromCenterKm, km, pointOf, regionCenter, type Point } from "@/lib/geo";
 import { indexedPlace as placeById } from "@/services/regionScore";
+import { visitMinutes } from "@/services/dwell";
 
 export { REGION_CORE_RADIUS_KM };
 
@@ -91,13 +92,15 @@ export function roundTripFeasible(p: PlaceV1, transport: Transport = "택시·�
   return out.minutes + legMinutes(p, "base", transport).minutes + MIN_VISIT_STAY_MIN <= DAY_ACTIVE_WINDOW_MIN;
 }
 
-/** 시간대·체류는 GPT·제미나이 추정값(PLACE_ATTRS). 없으면 태그로 판단한다. */
+/**
+ * 체류 시간. 반나절 장소는 장소 성격별 기준(dwell.ts: 사진 20분 · 관람 30분 · 체험 60분 · 물놀이 120분 등)을 쓰고,
+ * 종일 장소만 AI 추정 체류(PLACE_ATTRS, 최소 4시간)를 쓴다.
+ */
 export function stayMinutes(p: PlaceV1, fullDay: boolean) {
+  if (!fullDay) return visitMinutes(p);
   const m = PLACE_ATTRS[p.id]?.[1];
-  if (m) return fullDay ? Math.max(m, 240) : Math.min(m, 300);
-  if (fullDay) return p.tags.includes("테마파크") ? 420 : 240;
-  if (p.tags.some((t) => ["해변·섬", "골프", "해양", "온천"].includes(t))) return 180;
-  return 120;
+  if (m) return Math.max(m, 240);
+  return p.tags.includes("테마파크") ? 420 : 240;
 }
 
 /**

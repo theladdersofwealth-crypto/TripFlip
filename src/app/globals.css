@@ -1057,3 +1057,7 @@ button.home-dest-card { border: 1px solid var(--line); font: inherit; text-align
 .guest-unsaved-btn:hover { background: var(--navy-80); }
 .transplant-banner { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--teal-50); border: 1.5px solid var(--navy); display: flex; flex-direction: column; gap: 8px; color: var(--navy); }
 .guest-transplant-modal { border: 1px solid var(--line); }
+/* 같은 반나절에 이어서 들르는 곳(12/26 하루 동선) */
+.tl-extra-card { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: var(--card, #fff); border: 1px solid var(--line, #e6e9ef); }
+.tl-extra-name { font-size: 14px; }
+.tl-extra-remove { margin-left: auto; background: none; border: 0; color: var(--muted); font-weight: 700; cursor: pointer; padding: 2px 4px; }

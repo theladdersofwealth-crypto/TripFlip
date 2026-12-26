@@ -243,9 +243,11 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await page.getByLabel("기상 시간", { exact: true }).selectOption("08:30");
   await expect(page.getByLabel("조식 시간", { exact: true })).toBeDisabled();
   await expect(page.locator(".tt")).not.toContainText("조식");
-  await page.getByText("만 5세 미만 동행 · 식사와 숙소 낮잠 시간 조정", { exact: true }).click();
+  await page.getByText("만 5세 미만 동행 · 식사 시간과 낮잠(선택)", { exact: true }).click();
   await page.getByLabel("점심 시간", { exact: true }).fill("11:45");
-  await page.getByLabel("낮잠 종료", { exact: true }).fill("14:45");
+  // 낮잠은 기본으로 넣지 않고, 시작·종료 시각을 넣으면 점심 뒤 숙소에서 쉰다(12/26).
+  await page.getByLabel("낮잠 시작(선택)", { exact: true }).fill("13:30");
+  await page.getByLabel("낮잠 종료(선택)", { exact: true }).fill("14:45");
   await expect(page.locator(".tt")).toContainText("11:45");
   await expect(page.locator(".tt")).toContainText("14:45");
   await page.getByRole("link", { name: "나트랑 일정", exact: true }).click();
@@ -329,7 +331,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   await expect(page.getByLabel("조식을 먹어요", { exact: true })).not.toBeChecked();
   await expect(page.getByLabel("기상 시간", { exact: true })).toHaveValue("08:30");
   await expect(page.getByLabel("점심 시간", { exact: true })).toHaveValue("11:45");
-  await expect(page.getByLabel("낮잠 종료", { exact: true })).toHaveValue("14:45");
+  await expect(page.getByLabel("낮잠 종료(선택)", { exact: true })).toHaveValue("14:45");
   await noHorizontalOverflow(page);
   expect(await readAccountPlans()).toEqual(originalPlans);
   expect(await page.evaluate(() => localStorage.getItem("tripflip.flow.plans"))).toBeNull();

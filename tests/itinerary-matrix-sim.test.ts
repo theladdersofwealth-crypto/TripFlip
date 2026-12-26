@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byId, candidates, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
+import { byId, candidates, cellStops, emptyBoard, fatigue, isSpecial } from "../src/services/planner";
 import { COURSE_CORE, COURSE_FILIAL, COURSE_FLAGS, COURSE_FREE, COURSE_KIDS, DAY_CLUSTERS } from "../src/data/koreaCourses";
 import { ALL_PLACES, scoreRegions, type RegionQuery } from "../src/services/regionScore";
-import { normalizeParty, type TravelMember } from "../src/lib/travelParty";
+import { normalizeParty, plannedVisitCount, type TravelMember } from "../src/lib/travelParty";
 import { DEFAULT_QUERY } from "../src/lib/flow";
 
 const m = (id: string, relationship: TravelMember["relationship"], age: number | null): TravelMember => ({
@@ -30,8 +30,7 @@ test("4축(기간·강도·인원수·구성원) 일정 매트릭스 시뮬레�
   const visitsOf = (board: ReturnType<typeof emptyBoard>) =>
     board.days.flatMap((d) =>
       (["오전", "오후", "야간"] as const)
-        .map((s) => (!d.cells[s].cont && d.cells[s].v && !isSpecial(d.cells[s].v) ? d.cells[s].v! : null))
-        .filter((v): v is string => !!v)
+        .flatMap((s) => cellStops(d.cells[s]).filter((v) => !isSpecial(v)))
     );
 
   for (const regionId of SAMPLE_REGIONS) {
@@ -39,6 +38,7 @@ test("4축(기간·강도·인원수·구성원) 일정 매트릭스 시뮬레�
       normalizeParty({ ...DEFAULT_QUERY, startDate, endDate, perDay, main: "관광", subs: [], interests: ["관광"], members });
 
     // 1) 1박2일 & 2박3일 핵심 코어 집중 + 3박4일 확장 검증
+    const b1q = (members: TravelMember[], end: string) => baseQ("2027-05-10", end, 2, members);
     for (const members of [solo, multiGen6]) {
       const b1 = emptyBoard(regionId, baseQ("2027-05-10", "2027-05-11", 2, members));
       const b2 = emptyBoard(regionId, baseQ("2027-05-10", "2027-05-12", 2, members));
@@ -48,23 +48,26 @@ test("4축(기간·강도·인원수·구성원) 일정 매트릭스 시뮬레�
       const v2 = visitsOf(b2);
       const v3 = visitsOf(b3);
 
-      coreHits1n2d += v1.filter((id) => (COURSE_FLAGS[id] ?? 0) & COURSE_CORE).length;
-      coreTotal1n2d += v1.length;
-      coreHits2n3d += v2.filter((id) => (COURSE_FLAGS[id] ?? 0) & COURSE_CORE).length;
-      coreTotal2n3d += v2.length;
+      // 짧은 여행은 강도만큼의 기본 칸(plannedVisitCount)을 핵심 코어로 채운다. 남는 시간에 더한 곳은 분모에 넣지 않는다(12/26).
+      coreHits1n2d += Math.min(plannedVisitCount(b1q(members, "2027-05-11")), v1.filter((id) => (COURSE_FLAGS[id] ?? 0) & COURSE_CORE).length);
+      coreTotal1n2d += Math.min(v1.length, plannedVisitCount(b1q(members, "2027-05-11")));
+      coreHits2n3d += Math.min(plannedVisitCount(b1q(members, "2027-05-12")), v2.filter((id) => (COURSE_FLAGS[id] ?? 0) & COURSE_CORE).length);
+      coreTotal2n3d += Math.min(v2.length, plannedVisitCount(b1q(members, "2027-05-12")));
 
       const s2 = new Set(v2);
       const s3 = new Set(v3);
       const retained = [...s2].filter((id) => s3.has(id)).length;
       assert.ok(retained >= Math.max(1, Math.floor(s2.size * 0.6)), `${regionId}: 3박4일 확장 시 2박3일 핵심 일정 대부분 유지 (${retained}/${s2.size})`);
-      assert.ok(s3.size > s2.size, `${regionId}: 3박4일 확장 시 신규 방문지 추가`);
+      // 하루를 시간으로 채우므로(12/26) 늘어난 하루가 종일 근교(교토 등)면 곳 수는 같을 수 있다. 줄지는 않는다.
+      assert.ok(s3.size >= s2.size && [...s3].some((id) => !s2.has(id)), `${regionId}: 3박4일 확장 시 신규 방문지 추가`);
     }
 
     // 2) 하루 강도(1 < 2 < 3) 방문 수 단조 증가 검증
     const p1 = visitsOf(emptyBoard(regionId, baseQ("2027-05-10", "2027-05-13", 1, solo))).length;
     const p2 = visitsOf(emptyBoard(regionId, baseQ("2027-05-10", "2027-05-13", 2, solo))).length;
     const p3 = visitsOf(emptyBoard(regionId, baseQ("2027-05-10", "2027-05-13", 3, solo))).length;
-    assert.ok(p1 < p2 && p2 < p3, `${regionId}: 강도별 방문 수 단조 증가 (${p1} < ${p2} < ${p3})`);
+    // 하루를 시간으로 채우므로(12/26) 보통과 알차게는 권역 장소가 바닥나면 같을 수 있다.
+    assert.ok(p1 < p2 && p2 <= p3, `${regionId}: 강도별 방문 수 단조 증가 (${p1} < ${p2} <= ${p3})`);
 
     // 3) 1인 혼자 vs 6인 3세대 대가족 피로도·동선 클러스터 비교
     const bSolo = emptyBoard(regionId, baseQ("2027-05-10", "2027-05-13", 2, solo));
