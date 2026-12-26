@@ -352,7 +352,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
           </label>
           <label className="field"><span className="label">일정 강도</span>
             <select className="input" value={schedule.perDay} onChange={(e) => applyOrder({ perDay: Number(e.target.value) as 1 | 2 | 3 })}>
-              <option value="1">여유롭게</option><option value="2">보통</option><option value="3">알차게</option>
+              <option value="1">여유롭게 · 오전만</option><option value="2">보통 · 오전+오후</option><option value="3">알차게 · 밤까지</option>
             </select>
           </label>
           <p className="xs muted">이 일정의 장소만 다시 정렬해요. 고정한 칸과 여행지 추천 순위는 그대로예요.</p>

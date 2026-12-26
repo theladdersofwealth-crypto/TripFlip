@@ -146,7 +146,7 @@ test("6인 가족이 추천·일정·예약 비교·저장·복원·파일 보�
   const filters = page.getByRole("region", { name: "실시간 조건 필터" });
   await filters.getByRole("group", { name: "숙소 수준 필터" }).getByRole("button", { name: "실속형", exact: true }).click();
   await filters.locator("summary").click();
-  await filters.getByRole("button", { name: "알차게 · 3곳", exact: true }).click();
+  await filters.getByRole("button", { name: "알차게 · 밤까지", exact: true }).click();
   const subThemes = page.getByRole("group", { name: "서브 테마 선택" });
   await expect(subThemes.getByRole("button", { name: "없음", exact: true })).toHaveAttribute("aria-pressed", "true");
   await subThemes.getByRole("button", { name: "관광", exact: true }).click();
@@ -353,7 +353,7 @@ test("식당 선택은 종류·검색·8개 후보로 시작하고 출처는 펼
   // 퀵 시트는 동행·날짜·메인 테마만 묻고, 일정 강도 같은 세부 조건은 추천 결과에서 고른다.
   await expect(quick.getByText("1. 누구랑 가나요?", { exact: true })).toBeVisible();
   await expect(quick.getByRole("button", { name: "다음 달", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "알차게 · 3곳", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "알차게 · 밤까지", exact: true })).toHaveCount(0);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("simple-home-mobile.png"), fullPage: true });
   await page.goto("/r/NT");
