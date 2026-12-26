@@ -5,7 +5,7 @@ import { familyDiningPrice } from "@/services/diningScore";
 import { hasYoungChild } from "@/lib/travelParty";
 import { CONCEPTS } from "@/data/regionsV1";
 import { isPendingDining, pendingDiningLast } from "@/data/placeRules";
-import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, isMapOnlyDining } from "@/data/dining";
+import { GUIDE_FINE_DINING_IDS, GUIDE_NOT_MEAL_IDS, MEAL_NOTE_PLACES, MEAL_NOTE_PREFIX, isMapOnlyDining } from "@/data/diningFlags";
 import savedDiningLookup from "@/data/savedDiningLookup.json";
 import type { Concept, PlaceV1, WeatherJudge } from "@/data/regionsV1";
 import { PLACE_ATTRS } from "@/data/placeAttrs";
@@ -43,6 +43,8 @@ export type DayWeather = "맑음" | "비" | "강풍";
 export const REST = "rest"; // 숙소 휴식
 export const ARRIVE = "arrive"; // 도착·체크인
 export const LEAVE = "leave"; // 공항 이동
+/** 8km 안에 식당이 없을 때 넓혀 찾는 거리(km). */
+export const MEAL_FAR_KM = 30;
 export const NEARBY_MEAL = "meal"; // 주변 식당 (식당 데이터 없음)
 export const PARK_MEAL = "parkmeal"; // 테마파크 종일: 파크 안에서 식사
 export const TRIP_MEAL = "tripmeal"; // 근교 당일치기: 현지에서 식사
@@ -262,7 +264,7 @@ export const placesOf = regionPlaces;
 const savedDiningById = new Map<string, PlaceV1>(savedDiningLookup.map((row) => [row.id, {
   ...row, concepts: [], tags: [], travel: "", penalty: 0, grade: null,
 }]));
-export const byId = (id: string) => indexedPlace(id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id) ?? savedDiningById.get(id);
+export const byId = (id: string) => indexedPlace(id) ?? MACAU_DAY_TRIP_PLACES.find(p=>p.id===id) ?? savedDiningById.get(id) ?? MEAL_NOTE_PLACES.get(id);
 const VISIT_SLOTS = ["오전", "오후", "야간"] as const;
 interface SightOrderContext {
   covered?: ReadonlyMap<PlaceV1["concepts"][number], number>;
@@ -644,12 +646,12 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const dayPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
     preferVaried(sightOptions(di, slot, anchors).filter((x) => !x.allDay));
   const young = hasYoungChild(q);
-  const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[]) =>
+  const mealPick = (di: number, slot: SlotKey, anchors: PlaceV1[], maxKm = 8) =>
     candidates(regionId, slot, q, days[di])
       .filter((x) => !x.e.blockedBy && !isPendingDining(x.p) && !GUIDE_NOT_MEAL_IDS.has(x.p.id) && !usedFood.has(x.p.id) && !used.has(x.p.id) &&
         !isRepeat(x.p, previousMeals) && !isRepeat(x.p, previousVisits))
       .map((x) => ({ ...x, area: x.distance?.km == null ? sameAreaAnchor(x.p, days[di]) : undefined }))
-      .filter((x) => x.area || (x.distance?.km != null && x.distance.km <= 8))
+      .filter((x) => x.area || (x.distance?.km != null && x.distance.km <= maxKm))
       .filter((x) => !x.area || !young || familyDiningPrice(x.p) !== "고")
       // 만 5세 미만 동반: 미쉐린 스타 고급 레스토랑(공개 가이드 항목)은 자동으로 넣지 않는다.
       .filter((x) => !young || !GUIDE_FINE_DINING_IDS.has(x.p.id))
@@ -674,7 +676,14 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
   const pickMeal = (di: number, slot: SlotKey, anchors: PlaceV1[]) => {
     const list = mealPick(di, slot, anchors);
     const best = list.find((x) => !isMapOnlyDining(x.p));
-    return best && best.adj >= 40 ? best : list.find((x) => isMapOnlyDining(x.p)) ?? best;
+    // 종일 테마파크·근교 당일치기 날은 파크 안·현지에서 먹으니 지도 등록 식당·먼 식당을 넣지 않는다(기존 동작).
+    if (anchors.some((p) => (p.tags.includes("테마파크") && isAllDay(p)) || isNearbyCourse(p))) return best;
+    const pick = best && best.adj >= 40 ? best : list.find((x) => isMapOnlyDining(x.p));
+    if (pick || slot === "디저트") return pick ?? best;
+    // 8km 안에 식당이 없는 자연·섬 일정: 30km 안에서 가장 가까운 식당(가는 길·돌아오는 길 식사).
+    const far = mealPick(di, slot, anchors, MEAL_FAR_KM).filter((x) => x.distance?.km != null)
+      .sort((a, b) => (a.distance?.km ?? MEAL_FAR_KM) - (b.distance?.km ?? MEAL_FAR_KM))[0];
+    return far ? { ...far, adj: Math.max(far.adj, 40) } : best;
   };
 
   for (let di = 0; di < days.length; di++) {
@@ -750,7 +759,7 @@ export function optimize(board: Board, regionId: string, query: RegionQuery): Bo
         c[k] = { v: p.p.id, lock: false };
         rememberMeal(p.p);
         usedCuisine.add(p.cuisine);
-      } else c[k] = { v: noMealCell(anchors, allDayOn[di]), lock: false };
+      } else c[k] = { v: noMealCell(anchors, allDayOn[di], regionId), lock: false };
     });
     if (d.dessert && di < last && free(c["디저트"])) {
       const p = pickMeal(di, "디저트", anchors);
@@ -799,9 +808,11 @@ export function repairDaytimeNightVisits(board: Board, regionId: string, query: 
 }
 
 /** 근처 검증 식당이 없을 때: 종일 테마파크 날은 파크 안, 근교 당일치기 날은 현지 식사로 표시한다. */
-function noMealCell(anchors: PlaceV1[], allDay: boolean): string {
+function noMealCell(anchors: PlaceV1[], allDay: boolean, regionId: string): string {
   if (allDay && anchors.some((p) => p.tags.includes("테마파크") && isAllDay(p))) return PARK_MEAL;
   if (anchors.some((p) => isNearbyCourse(p))) return TRIP_MEAL;
+  // 식당 자료가 없는 권역: 현지에서 실제로 먹는 방법(출처 문서 기준)을 보여 준다.
+  if (MEAL_NOTE_PLACES.has(MEAL_NOTE_PREFIX + regionId)) return MEAL_NOTE_PREFIX + regionId;
   return NEARBY_MEAL;
 }
 
