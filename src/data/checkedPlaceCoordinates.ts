@@ -7,6 +7,14 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-26: independently checked Northeast Asia feature coordinates.
+  "chi-kunming-daguan-park": ["chi-kunming","대관공원(대관루)",25.0263929,102.6724907,"https://www.openstreetmap.org/relation/13751688","대표점","v10"],
+  "chi-chongqing-tc3": ["chi-chongqing","스바티(십팔제)",29.5537658,106.5696236,"https://www.openstreetmap.org/way/312090249","대표점","v17"],
+  "mon-gobi-tc1": ["mon-gobi","바가가즈린 촐로",46.2061363,106.0350703,"https://www.openstreetmap.org/way/199162313","대표점","v3"],
+  "jap-ishigaki-4": ["jap-ishigaki","다마토리자키 전망대",24.4905396,124.2788718,"https://www.openstreetmap.org/node/5344804624","장소","v4"],
+  "jap-ishigaki-6": ["jap-ishigaki","이시가키지마 종유동굴",24.3618503,124.1543424,"https://www.openstreetmap.org/node/4331964093","장소","v8"],
+  "jap-miyakojima-12": ["jap-miyakojima","유키시오 뮤지엄",24.9022135,125.2682065,"https://www.openstreetmap.org/way/713109026","장소","v3"],
+  "jap-miyakojima-7": ["jap-miyakojima","도리이케",24.8242599,125.1368284,"https://www.openstreetmap.org/way/460319310","대표점","v3"],
   // 2026-12-25: individual Oceania source checks. Visitor facility or representative points, not entrance guarantees.
   "aus-sydney-mrs-macquaries-point": ["aus-sydney","미세스 맥콰리 포인트",-33.859032,151.222162,"https://www.openstreetmap.org/node/13816944","대표점","v9"],
   "aus-melbourne-st-pauls-cathedral": ["aus-melbourne","세인트 폴 대성당",-37.816874,144.96765,"https://www.openstreetmap.org/way/13127644","장소","v25"],
@@ -2934,6 +2942,7 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"chi-kunming-daguan-park","region":"chi-kunming","name":"대관공원(대관루)","en":"Daguan Park (Daguan Pavilion)","concepts":["관광"],"tags":["자연경관","역사·문화"],"travel":"방문 동선·소요시간 확인","penalty":0,"grade":null,"note":"대관루가 있는 공원 대표점. 누각이나 공원 출입구 좌표가 아님."},
   {"id":"aus-sydney-mrs-macquaries-point","region":"aus-sydney","name":"미세스 맥콰리 포인트","en":"Mrs Macquarie's Point","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"항만을 조망하는 곶 대표점. 입구 아님."},
   {"id":"aus-melbourne-st-pauls-cathedral","region":"aus-melbourne","name":"세인트 폴 대성당","en":"St Paul's Cathedral, Melbourne","concepts":["관광"],"tags":["역사·문화"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"성당 건물 대표점."},
   {"id":"aus-melbourne-fitzroy-gardens","region":"aus-melbourne","name":"피츠로이 가든","en":"Fitzroy Gardens","concepts":["관광"],"tags":["자연경관"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"공원 대표점. 방문자센터 입구 아님."},

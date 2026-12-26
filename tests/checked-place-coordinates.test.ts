@@ -74,7 +74,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 66);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 67);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -487,4 +487,20 @@ test("December 25 Oceania review applies only verified unique pins and exact leg
   assert.equal(CHECKED_PLACE_COORDINATES["aus-cairns-kuranda-scenic-railway"][5], "대표점");
   assert.equal(byId("aus-cairns-kuranda-scenic-railway")?.grade, null);
   assert.deepEqual([byId("aus-sydney-970")?.lat, byId("aus-sydney-970")?.lon], [-33.85706,151.2149]);
+});
+
+test("December 26 Northeast Asia review fills only independently verified pins and adds Daguan Park once", () => {
+  for (const id of ["chi-kunming-daguan-park","chi-chongqing-tc3","mon-gobi-tc1","jap-ishigaki-4","jap-ishigaki-6","jap-miyakojima-12","jap-miyakojima-7"]) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1, id);
+    assert.deepEqual([p.lat, p.lon], CHECKED_PLACE_COORDINATES[id].slice(2, 4), id);
+    assert.ok(Number.isFinite(travelMin(p)), id);
+  }
+  assert.equal(byId("chi-kunming-daguan-park")?.grade, null);
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-ishigaki-6"][4], "https://www.openstreetmap.org/node/4331964093");
+  assert.equal(CHECKED_PLACE_COORDINATES["mon-gobi-tc1"][5], "대표점");
+  assert.equal(CHECKED_PLACE_COORDINATES["jap-miyakojima-7"][5], "대표점");
+  assert.equal(byId("mon-gobi-5")?.lat, undefined);
+  assert.deepEqual([byId("chi-chongqing-3")?.lat, byId("chi-chongqing-3")?.lon], [29.5833399,106.4466489]);
 });
