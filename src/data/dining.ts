@@ -4,6 +4,8 @@ import pendingDining from "./pendingDining.json";
 import diningCoordinates from "./diningCoordinates.json";
 import guideDining from "./guideDining.json";
 import mapDining from "./mapDining.json";
+import { MAP_ONLY_SOURCE } from "./diningFlags";
+export { GUIDE_NOT_MEAL_IDS, GUIDE_FINE_DINING_IDS, MAP_ONLY_SOURCE, isMapOnlyDining, MEAL_NOTE_PLACES, MEAL_NOTE_PREFIX, isMealNote } from "./diningFlags";
 import type { PlaceV1 } from "./regionsV1";
 
 export const DINING_CATALOG = catalog;
@@ -11,15 +13,6 @@ type GuideRow = [string, string, string, "r" | "c", string[], string | null, "�
 export { isPendingDining, pendingDiningLast } from "./placeRules";
 /** 공개 가이드 분류 보정(2026-12-23): 커피·젤라토·빵집은 카페로 본다. */
 const GUIDE_CAFE_IDS = new Set(["wv-1c5c0acc904db28cda", "wv-d8808da466e0463c3d", "wv-3c6d366e5f9415e9b5"]);
-/** 식사 칸 자동 배치에서 빼는 공개 가이드 항목: 슈퍼마켓·상가 건물(직접 선택은 가능). */
-export const GUIDE_NOT_MEAL_IDS: ReadonlySet<string> = new Set(["wv-f4a6ab84031ad76be0", "wv-834a0d609b348077c8"]);
-/**
- * 미쉐린 가이드 홍콩·마카오 스타 레스토랑(고가). 어린 자녀 동반 일정에는 자동 배치하지 않는다.
- * 근거: https://guide.michelin.com/hk/en/article/michelin-guide-ceremony/hong-kong-and-macau-full-selection-release-2026
- */
-export const GUIDE_FINE_DINING_IDS: ReadonlySet<string> = new Set(["wv-6ea6ff61c8aee645e7", "wv-2fa706f9c96eff55cd",
-  // 위키보이지 "Splurge"(고가) 구역에 실린 식당
-  ...(guideDining as GuideRow[]).filter((row) => row[6] === "고").map((row) => "wvo-" + row[0])]);
 /** 공개 가이드의 상호·위치만 사용한다. 영업·품질·가족 편의시설을 추정해 채우지 않는다. */
 export const DINING_PLACES: PlaceV1[] = catalog.places.map((row) => ({
   id: row.id, region: row.region, name: row.name, en: row.name,
@@ -52,7 +45,6 @@ export const GUIDE_OPEN_PLACES: PlaceV1[] = (guideDining as GuideRow[]).map(([id
  * [Overture ID, 권역, 이름, 스타일, 음식 종류(Overture 분류), 위도, 경도]. 기준: docs/guide-dining.md 4차
  */
 type MapRow = [string, string, string, string[], string | null, number, number];
-export const MAP_ONLY_SOURCE = "지도 등록 식당 · Overture Maps";
 export const MAP_ONLY_PLACES: PlaceV1[] = (mapDining as MapRow[]).map(([id, region, name, styles, cuisine, lat, lon]) => ({
   id: "ovm-" + id, region, name, en: name,
   concepts: ["미식"], tags: ["로컬푸드"],
@@ -60,7 +52,8 @@ export const MAP_ONLY_PLACES: PlaceV1[] = (mapDining as MapRow[]).map(([id, regi
   dining: { kind: "restaurant", styles, cuisine, address: null, source: MAP_ONLY_SOURCE,
     sourceUrl: "https://docs.overturemaps.org/attribution/", checkedAt: "2026-12-25", license: "Overture Maps 출처별 라이선스", website: null },
 }));
-export const isMapOnlyDining = (p: PlaceV1 | undefined): boolean => p?.dining?.source === MAP_ONLY_SOURCE;
+
+
 
 export function withMapDining(places: PlaceV1[]): PlaceV1[] {
   const merged = [...places];

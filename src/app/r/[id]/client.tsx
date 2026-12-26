@@ -29,7 +29,7 @@ import { klookSearchUrl } from "@/services/affiliate";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import type { RegionTab } from "@/components/RegionTabs";
 import { directPickWarnings } from "@/components/DirectPickCard";
-import { isMapOnlyDining } from "@/data/dining";
+import { isMapOnlyDining } from "@/data/diningFlags";
 import { gatewayNote } from "@/services/regions";
 
 const CONDITIONS: Condition[] = ["보통", "피곤", "매우 피곤"];

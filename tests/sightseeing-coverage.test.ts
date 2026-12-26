@@ -41,7 +41,7 @@ test("등록 명소 5곳인 모론다바는 10일 추천에 남고 11일 추천�
     main: "관광", subs: [], interests: ["관광", "휴양", "액티비티", "미식", "쇼핑"],
     perDay: 1, price: "상관없음", stay: "표준형",
   };
-  assert.equal(ALL_PLACES.filter((p) => p.region === regionId).length, 5);
+  assert.equal(ALL_PLACES.filter((p) => p.region === regionId && !p.dining).length, 5);
   const atBoundary = scoreRegions(q).find((r) => r.region.id === regionId);
   assert.equal(atBoundary?.status, "ranked");
   assert.equal(atBoundary?.sightseeing.eligible, 5);
