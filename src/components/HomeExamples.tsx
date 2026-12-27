@@ -23,7 +23,11 @@ export function HomeExamples() {
       .catch(() => { if (alive) setExamples([]); });
     return () => { alive = false; };
   }, []);
-  if (!examples?.length) return null;
+  if (examples === null) return <section className="home-sec home-example" aria-busy="true" aria-label="실제 추천 결과 미리보기 불러오는 중">
+    <div className="between"><h2>실제 추천 결과 미리보기</h2><span className="xs muted">예시 불러오는 중…</span></div>
+    <div className="skeleton" style={{ height: 340, borderRadius: 24 }} />
+  </section>;
+  if (!examples.length) return null;
   const ex = examples[Math.min(pick, examples.length - 1)];
   const [first, ...rest] = ex.top;
   const photo = HERO_PHOTOS[first.id];
@@ -36,7 +40,7 @@ export function HomeExamples() {
     startTransition(() => router.push(`/r/${encodeURIComponent(first.id)}`));
   };
   return <section className="home-sec home-example" aria-labelledby="home-example">
-    <div className="between"><h2 id="home-example">이렇게 추천해 드려요</h2><span className="xs muted">실제 추천 결과 예시</span></div>
+    <div className="between"><h2 id="home-example">실제 추천 결과 미리보기</h2><span className="xs muted">실제 추천 결과 예시</span></div>
     <div className="home-example-tabs" role="tablist" aria-label="예시 여행자">
       {examples.map((e, i) => <button key={e.id} type="button" role="tab" aria-selected={i === pick} className={`toggle-chip ${i === pick ? "on" : ""}`} onClick={() => setPick(i)}>{e.label}</button>)}
     </div>

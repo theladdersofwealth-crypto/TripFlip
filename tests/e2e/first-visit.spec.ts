@@ -11,7 +11,7 @@ for (const vp of [{ name: "모바일", width: 390, height: 844 }, { name: "PC", 
     // 1) 첫 화면은 홈. 질문 시트는 자동으로 뜨지 않는다.
     await expect(page.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    for (const h of ["이렇게 추천해 드려요", "이렇게 추천해요", "넘겨보며 발견하기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    for (const h of ["실제 추천 결과 미리보기", "이렇게 추천해요", "넘겨보며 발견하기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
     await expect(page.locator(".home-dest-card")).toHaveCount(8);
     // 예시 카드: 빌드 때 엔진으로 만든 실제 1위 여행지와 2일차 일정
     const example = page.locator(".home-example-card");

@@ -107,7 +107,7 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
                 </div>
               </div>
               <div className="rank-hero-name">{r.region.name}</div>
-              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 비행 약 ${r.flightHours}시간(거리 기준)` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
+              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
               {gatewayNote(r.region.id) && <div className="rank-hero-sub">✈ {gatewayNote(r.region.id)}</div>}
               {summary && <div className="rank-summary">
                 <span title="최근 5년의 월별 기후를 여행일수로 환산한 값이며 예보가 아니에요.">{summary.weather}</span>

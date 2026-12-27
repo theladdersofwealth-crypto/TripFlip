@@ -42,12 +42,12 @@ export default function MyTripsPage() {
     return (
       <main className="container page" style={{ maxWidth: 560 }}>
         <h1 style={{ fontSize: 24, fontWeight: 900 }}>내 여행</h1>
-        <p className="xs muted" style={{ marginTop: 4 }}>게스트 상태에서는 조회한 여행 조건과 일정표가 이 기기에만 7일 동안 남아요. 계정에 저장하면 다른 기기에서도 볼 수 있어요.</p>
+        <p className="xs muted" style={{ marginTop: 4 }}>비회원(게스트) 일정은 이 기기에 7일 동안만 임시 보관돼요. 계정에 저장하면 기기를 바꿔도 영구 보관할 수 있어요.</p>
         {guestDraft ? (
           <div className="transplant-banner" style={{ marginTop: 16 }}>
-            <span className="step-badge">🔒 아직 저장되지 않은 일정표</span>
+            <span className="step-badge">🔒 임시 보관 중인 일정표 (7일)</span>
             <b style={{ fontSize: 18 }}>{guestDraft.regionName} · {draftDays - 1}박 {draftDays}일</b>
-            <p className="small muted">창을 닫으면 이 일정표가 사라져요. 지금 간편 가입·로그인하면 방금 조회한 일정표를 내 계정에 그대로 이식해 드려요.</p>
+            <p className="small muted">지금 간편 가입·로그인하시면 이 기기에 임시 보관된 일정표를 내 계정에 그대로 이식해 영구 보관해 드려요.</p>
             <button
               type="button"
               className="btn btn-lime btn-lg btn-block"
@@ -64,7 +64,7 @@ export default function MyTripsPage() {
           <Empty
             icon="suitcase"
             title="저장된 일정은 회원 전용이에요"
-            desc="게스트(비회원) 상태에서는 여행 기록이 남지 않아요. 간편 가입·로그인하면 추천받은 일정표를 내 계정에 보관하고 다른 기기에서도 열어볼 수 있어요."
+            desc="비회원 일정은 이 기기에 7일만 임시 보관돼요. 간편 가입·로그인하면 추천받은 일정표를 내 계정에 영구 보관하고 다른 기기에서도 열어볼 수 있어요."
             action={<Link href="/account" className="btn btn-lime">간편 가입 · 로그인하기</Link>}
           />
         )}

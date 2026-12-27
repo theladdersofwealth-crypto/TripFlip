@@ -160,49 +160,75 @@ export default function ResultsPage() {
         </div>
         <div className="filter-row">
           <span className="filter-label">비행</span>
-          <div className="filter-chips" role="group" aria-label="최대 비행시간">
-            {([
-              { label: "전체", v: null },
-              { label: "3시간 이내", v: 3 },
-              { label: "5시간 이내", v: 5 },
-              { label: "8시간 이내", v: 8 },
-              { label: "12시간 이내", v: 12 },
-            ] as const).map((f) => (
-              <button key={f.label} type="button" className={`filter-chip ${(q.maxFlightHours ?? null) === f.v ? "on" : ""}`} aria-pressed={(q.maxFlightHours ?? null) === f.v} onClick={() => patchQuery({ maxFlightHours: f.v })}>{f.label}</button>
-            ))}
+          <div className="filter-chips-wrap">
+            <div className="filter-chips" role="group" aria-label="최대 비행시간">
+              {([
+                { label: "전체", v: null },
+                { label: "3시간 이내", v: 3 },
+                { label: "5시간 이내", v: 5 },
+                { label: "8시간 이내", v: 8 },
+                { label: "12시간 이내", v: 12 },
+              ] as const).map((f) => (
+                <button key={f.label} type="button" className={`filter-chip ${(q.maxFlightHours ?? null) === f.v ? "on" : ""}`} aria-pressed={(q.maxFlightHours ?? null) === f.v} onClick={() => patchQuery({ maxFlightHours: f.v })}>{f.label}</button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="filter-row">
           <span className="filter-label">숙소</span>
-          <div className="filter-chips" role="group" aria-label="숙소 수준 필터">
-            {(["실속형", "표준형", "고급형"] as StayTier[]).map((st) => (
-              <button key={st} type="button" className={`filter-chip ${q.stay === st ? "on" : ""}`} aria-pressed={q.stay === st} onClick={() => patchQuery({ stay: st })}>{st}</button>
-            ))}
+          <div className="filter-chips-wrap">
+            <div className="filter-chips" role="group" aria-label="숙소 수준 필터">
+              {(["실속형", "표준형", "고급형"] as StayTier[]).map((st) => (
+                <button key={st} type="button" className={`filter-chip ${q.stay === st ? "on" : ""}`} aria-pressed={q.stay === st} onClick={() => patchQuery({ stay: st })}>{st}</button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="filter-row">
           <span className="filter-label">예산</span>
-          <div className="filter-chips" role="group" aria-label="1인 예산 상한">
-            {([
-              { label: "제한 없음", man: null },
-              { label: "~80만원", man: 80 },
-              { label: "~120만원", man: 120 },
-              { label: "~200만원", man: 200 },
-            ] as const).map((b) => {
-              const curMan = q.totalBudgetKrw != null ? Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000) : null;
-              const active = b.man === null ? q.totalBudgetKrw == null : curMan === b.man && q.budgetMode === "cap";
-              return (
-                <button key={b.label} type="button" className={`filter-chip ${active ? "on lime" : ""}`} aria-pressed={active}
-                  onClick={() => patchQuery(b.man == null ? { totalBudgetKrw: null } : { totalBudgetKrw: totalBudgetFromManwon(String(b.man), members.length), budgetMode: "cap" })}>
-                  {b.label}
-                </button>
-              );
-            })}
+          <div className="filter-chips-wrap">
+            <div className="filter-chips" role="group" aria-label="1인 예산 상한">
+              {([
+                { label: "제한 없음", man: null },
+                { label: "~80만원", man: 80 },
+                { label: "~120만원", man: 120 },
+                { label: "~200만원", man: 200 },
+                { label: "~300만원", man: 300 },
+              ] as const).map((b) => {
+                const curMan = q.totalBudgetKrw != null ? Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000) : null;
+                const active = b.man === null ? q.totalBudgetKrw == null : curMan === b.man && q.budgetMode === "cap";
+                return (
+                  <button key={b.label} type="button" className={`filter-chip ${active ? "on lime" : ""}`} aria-pressed={active}
+                    onClick={() => patchQuery(b.man == null ? { totalBudgetKrw: null } : { totalBudgetKrw: totalBudgetFromManwon(String(b.man), members.length), budgetMode: "cap" })}>
+                    {b.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
         <details className="filter-more">
-          <summary>세부 필터 더보기 · 서브 테마{sub ? `(${sub})` : ""} · 지역{selectedAreas.length ? `(${selectedAreas.length})` : ""} · 일정 강도</summary>
+          <summary>세부 필터 더보기 · 직접 예산 · 서브 테마{sub ? `(${sub})` : ""} · 지역{selectedAreas.length ? `(${selectedAreas.length})` : ""} · 일정 강도</summary>
           <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+            <div>
+              <div className="between">
+                <span className="xs bold muted">1인 예산 직접 설정</span>
+                <span className="xs bold" style={{ color: "var(--navy)" }}>
+                  {q.totalBudgetKrw != null ? `최대 ${Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000).toLocaleString()}만원` : "제한 없음"}
+                </span>
+              </div>
+              <input
+                type="range"
+                aria-label="1인 예산 직접 설정 (만원)"
+                min={50}
+                max={500}
+                step={10}
+                value={q.totalBudgetKrw != null ? Math.min(500, Math.max(50, Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000))) : 200}
+                onChange={(e) => patchQuery({ totalBudgetKrw: totalBudgetFromManwon(e.target.value, members.length), budgetMode: "cap" })}
+                className="budget-range"
+              />
+              <div className="between xs faint"><span>50만원</span><span>250만원</span><span>500만원</span></div>
+            </div>
             <div>
               <span className="xs bold muted">서브 테마 추가 (1개)</span>
               <div className="chips" role="group" aria-label="서브 테마 선택" style={{ marginTop: 6 }}>
@@ -272,7 +298,7 @@ export default function ResultsPage() {
           <Link href="/account" className="btn btn-sm" onClick={() => { try { sessionStorage.setItem(NEXT_KEY, draftPreview ? "/results?preview=1" : "/results"); } catch {} }}>로그인</Link>
         </div>
       )}
-      {ranked.length > 0 && <p className="xs faint" style={{ marginTop: 10 }}>예상 경비는 항공·숙소 참고가와 식비 가정 기준이며, 현지 교통·입장료·보험은 별도예요.</p>}
+      {ranked.length > 0 && <p className="xs faint" style={{ marginTop: 10 }}>비행시간은 인천 출발 직선거리 기준 참고치이며, 예상 경비는 항공·숙소 참고가와 식비 가정 기준이에요(현지 교통·입장료·보험 별도).</p>}
       </div>
       {split && picked && <aside className="pc-detail" aria-label="선택한 권역 상세"><RegionBoard id={picked} /></aside>}
     </main>

@@ -11,7 +11,7 @@ import { DiningMapDetails, DiningStatusBadge } from "@/components/DiningMapDetai
 import { CONCEPTS } from "@/data/regionsV1";
 import type { Concept, PlaceV1 } from "@/data/regionsV1";
 import { coreInterests } from "@/lib/travelParty";
-import { GUEST_PROMPTED_KEY, editSnapshot, confirmQuestionPreview, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
+import { GUEST_PROMPTED_KEY, editSnapshot, confirmQuestionPreview, loadPrefs, loadQuestionPreview, saveBoard, saveGuestScheduleDraft, savePlan, saveQuery, stageTransplantPlan, useFlowQuery } from "@/lib/flow";
 import { loadBoard } from "@/lib/boards";
 import { syncPlans } from "@/lib/planSync";
 import { track } from "@/lib/analytics";
@@ -296,32 +296,28 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <div className="row-wrap"><button type="button" className="btn btn-sm" onClick={() => confirm()}>이 조건으로 확정</button></div>
       </div>}
       <TabBar tab={tab} onTab={setTab} />
-      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} onGuestSave={isMember === false && !plan ? goTransplant : undefined} onSaveDirect={isMember === true && !plan && !preview ? (booked) => void saveDirectToAccount(booked) : undefined} savingDirect={savingAccount} />}
+      {tab === "예약" && <BookTab r={r} q={q} onConfirmDraft={preview ? () => confirm(true) : undefined} onGuestSave={isMember === false && !plan ? goTransplant : undefined} onSaveDirect={isMember === true && !plan && !preview ? (booked) => void saveDirectToAccount(booked) : undefined} onPatchQuery={!plan && !preview ? (patch) => saveQuery({ ...q, ...patch }) : undefined} savingDirect={savingAccount} />}
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
-      {landmarks.length > 0 && <section className="card-soft stack" aria-label="대표 명소" style={{ marginTop: 12, gap: 8 }}>
-        <div className="between row-wrap">
-          <h2 style={{ fontSize: 16, margin: 0 }}>대표 명소 {landmarks.length}곳</h2>
-          <span className="xs muted">관광 등급은 AI 임시 평가예요.</span>
-          <button type="button" className="btn btn-sm" onClick={() => setTab("관광지")}>전체 관광지 보기</button>
+      {landmarks.length > 0 && <section className="landmark-strip" aria-label="대표 명소">
+        <div className="between" style={{ gap: 8 }}>
+          <h2 className="xs bold" style={{ margin: 0, color: "var(--navy)" }}>📍 대표 명소 {landmarks.length}곳</h2>
+          <button type="button" className="text-button xs" onClick={() => setTab("관광지")}>전체 보기 ›</button>
         </div>
-        {([
-          { label: "일정에 포함", entries: landmarks.filter(p => p.day !== null) },
-          { label: "이번 일정에 미포함", entries: landmarks.filter(p => p.day === null) },
-        ]).map(({ label, entries }) => entries.length > 0 && <div key={label}>
-          <p className="xs muted">{label} · {entries.length}곳</p>
-          <ul className="row-wrap" aria-label={label} style={{ margin: "4px 0 0", padding: 0, listStyle: "none" }}>
-            {entries.map(p => <li className="region-quick-chip" key={p.id}>
-              {p.name}{p.day !== null && <span className="muted"> · {p.day}일차</span>}
-            </li>)}
-          </ul>
-        </div>)}
+        <ul className="landmark-chips" aria-label="대표 명소 목록">
+          {landmarks.map((p) => (
+            <li key={p.id} className={`landmark-chip${p.day === null ? " unscheduled" : ""}`}>
+              <span>{p.name}</span>
+              <span className="muted">{p.day !== null ? ` · ${p.day}일차` : " · 미포함"}</span>
+            </li>
+          ))}
+        </ul>
       </section>}
       {isMember === false && !plan && !preview && (
         <div className="guest-unsaved-strip" role="status">
-          <span>🔒 게스트 일정은 이 기기에만 7일 동안 남아요</span>
-          <button type="button" className="guest-unsaved-btn" onClick={() => setGuestPromptOpen(true)}>가입하고 계정에 저장 ›</button>
+          <span>🔒 비회원 일정은 이 기기에 7일 임시 보관돼요</span>
+          <button type="button" className="guest-unsaved-btn" onClick={() => setGuestPromptOpen(true)}>계정에 영구 저장 ›</button>
         </div>
       )}
       {isMember === true && !plan && !preview && (
@@ -332,25 +328,28 @@ function BoardInner({ regionId }: { regionId?: string }) {
           </button>
         </div>
       )}
-      {!preview && <div className="grid-2" style={{ marginTop: 12 }}>
-        <button className="btn btn-teal" onClick={reopt}><Icon name="sparkle" /> 일정 다시 추천</button>
-        <button className="btn" onClick={reset}>처음부터 다시</button>
+      {!preview && <div className="itinerary-quick-bar" aria-label="일정 빠른 도구">
+        <button type="button" className="quick-pill primary" onClick={reopt}><Icon name="sparkle" size={14} /> 다시 추천</button>
+        <button type="button" className="quick-pill" onClick={reset}>처음부터</button>
+        <button type="button" className="quick-pill" onClick={() => document.getElementById("trip-tools")?.scrollIntoView({ behavior: "smooth", block: "start" })}>📸 이미지·캘린더·N빵 ▾</button>
       </div>}
-      {!preview && board.days.length > 1 && <div className="card-soft stack" style={{ marginTop: 12, gap: 6 }}>
-        <label className="field"><span className="label">귀국 비행기 출발 시각 (현지)</span>
-          <div className="row" style={{ gap: 8 }}>
-            <input type="time" className="input" aria-label="귀국 비행기 출발 시각" value={board.order?.returnFlight ?? ""}
-              onChange={(e) => applyOrder({ returnFlight: e.target.value || undefined })} />
-            {board.order?.returnFlight && <button type="button" className="btn" onClick={() => applyOrder({ returnFlight: undefined })}>지우기</button>}
-          </div>
-        </label>
-        <p className="xs muted">{board.order?.returnFlight
-          ? `마지막 날은 ${leaveTimeLabel(board.order)}에 숙소에서 공항으로 출발하도록 짰어요(비행 3시간 30분 전).`
-          : "넣으면 마지막 날 일정을 비행 시각에 맞춰 채워요. 안 넣으면 13:30 공항 이동으로 잡아요."}</p>
-      </div>}
-      {!preview ? <details className="card-soft" style={{ marginTop: 12 }}>
-        <summary><span>일정 테마 · {coreInterests(schedule).join(" + ")}</span> · {["", "여유롭게", "보통", "알차게"][schedule.perDay]} <span className="xs muted">맞춤 설정</span></summary>
+      {!preview ? <details className="card-soft itinerary-settings">
+        <summary>
+          <span>⚙ 맞춤 설정 · {coreInterests(schedule).join("+")} · {["", "여유", "보통", "알차게"][schedule.perDay]}{board.days.length > 1 ? ` · 귀국 ${board.order?.returnFlight ?? "13:30 기본"}` : ""}</span>
+        </summary>
         <div className="stack" style={{ marginTop: 10, gap: 8 }}>
+          {board.days.length > 1 && <div className="stack" style={{ gap: 4 }}>
+            <label className="field"><span className="label">귀국 비행기 출발 시각 (현지)</span>
+              <div className="row" style={{ gap: 8 }}>
+                <input type="time" className="input" aria-label="귀국 비행기 출발 시각" value={board.order?.returnFlight ?? ""}
+                  onChange={(e) => applyOrder({ returnFlight: e.target.value || undefined })} />
+                {board.order?.returnFlight && <button type="button" className="btn" onClick={() => applyOrder({ returnFlight: undefined })}>지우기</button>}
+              </div>
+            </label>
+            <p className="xs muted">{board.order?.returnFlight
+              ? `마지막 날은 ${leaveTimeLabel(board.order)}에 숙소에서 공항으로 출발하도록 짰어요(비행 3시간 30분 전).`
+              : "넣으면 마지막 날 일정을 비행 시각에 맞춰 채워요. 안 넣으면 13:30 공항 이동으로 잡아요."}</p>
+          </div>}
           <label className="field"><span className="label">메인 테마</span>
             <select className="input" value={mainTheme} onChange={(e) => {
               const theme = e.target.value as Concept;
@@ -370,7 +369,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
           <p className="xs muted">이 일정의 장소만 다시 정렬해요. 고정한 칸과 여행지 추천 순위는 그대로예요.</p>
         </div>
       </details> : <p className="small" style={{ marginTop: 8 }}>일정 테마 · {coreInterests(q).join(" + ")}</p>}
-      <p className="small muted" style={{ marginTop: 10 }}>{preview ? "일정을 수정하거나 저장하려면 이 조건을 확정해 주세요." : "바꾸고 싶은 일정을 눌러보세요. 직접 고른 곳은 다시 추천할 때도 유지돼요."}</p>
+      <p className="xs muted" style={{ marginTop: 8 }}>{preview ? "일정을 수정하거나 저장하려면 이 조건을 확정해 주세요." : "일정 칸을 누르면 장소를 바꾸거나 고정할 수 있어요."}</p>
 
       {id==="HK"&&<MacauDayTrip/>}
       <nav className="day-jump" aria-label="일차 바로가기">
@@ -497,14 +496,14 @@ function BoardInner({ regionId }: { regionId?: string }) {
         <div className="sticky-conversion-bar">
           <div className="sticky-conv-copy">
             <span className="sticky-conv-meta">
-              {fmtDate(q.startDate)} ~ {fmtDate(q.endDate)} ({tripDays(q.startDate, q.endDate) - 1}박) · {q.adults + q.children.length}명
+              {fmtDate(q.startDate)}~{fmtDate(q.endDate)} ({tripDays(q.startDate, q.endDate) - 1}박) · {q.adults + q.children.length}명
             </span>
             <b className="sticky-conv-price">
-              1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
+              1인 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
             </b>
           </div>
           <button type="button" className="btn btn-lime btn-sm sticky-conv-btn" onClick={() => setTab("예약")}>
-            항공 · 실시간 숙소 보기 <Icon name="next" size={15} />
+            예약 보기 <Icon name="next" size={14} />
           </button>
         </div>
       )}

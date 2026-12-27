@@ -21,6 +21,8 @@ const loadPlaces = () => (placesCache ??= fetch(DESTINATION_PLACES_URL).then((r)
   return r.json() as Promise<{ rows: DestinationPlaceRow[] }>;
 }).then((j) => j.rows).catch(() => { placesCache = null; return []; }));
 
+const POPULAR_IDS = ["jap-tokyo", "NT", "DN", "OS", "tai-taipei", "fra-paris"];
+
 export function DestinationSearch({ selectedId, onSelect }: { selectedId?: string | null; onSelect: (entry: DestinationEntry) => void }) {
   const [index, setIndex] = useState<DestinationEntry[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -29,9 +31,19 @@ export function DestinationSearch({ selectedId, onSelect }: { selectedId?: strin
   const [active, setActive] = useState(0);
   const [country, setCountry] = useState<string | null>(null);
   const [places, setPlaces] = useState<DestinationPlaceRow[] | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const uid = useId();
   const listId = `${uid}-list`;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
 
   const ensureIndex = () => {
     if (index) return;
@@ -84,13 +96,15 @@ export function DestinationSearch({ selectedId, onSelect }: { selectedId?: strin
     else if (e.key === "Escape") { if (country) setCountry(null); else setOpen(false); }
     else if (e.key === "Backspace" && country && !text) setCountry(null);
   };
-  const expanded = open && (allOptions.length > 0 || noMatch || !!country);
+  const popular = useMemo(() => (index ? POPULAR_IDS.map((id) => index.find((e) => e.id === id)).filter((e): e is DestinationEntry => !!e) : []), [index]);
+  const showPopular = open && !country && !text.trim() && popular.length > 0;
+  const expanded = open && (allOptions.length > 0 || noMatch || !!country || showPopular);
   const status = !index ? (loadError ? "여행지 목록을 불러오지 못했어요." : "") : country
     ? `${country}의 여행지 ${countryCities.length}곳`
     : noMatch ? `'${text}'은(는) 아직 준비 중인 여행지예요.${nearby.length ? ` 이 이름의 장소가 등록된 권역 ${nearby.length}곳을 안내해요.` : ""}`
       : text.trim() ? `검색 결과 도시 ${result.cities.length}곳, 국가 ${result.countries.length}곳` : "";
 
-  return <div className="dest-search">
+  return <div className="dest-search" ref={wrapRef}>
     <label htmlFor={`${uid}-input`} className="small bold">여행지 검색</label>
     <div className="dest-search-box">
       <input
@@ -106,22 +120,39 @@ export function DestinationSearch({ selectedId, onSelect }: { selectedId?: strin
         autoComplete="off"
         placeholder="도시·나라·영문·공항 코드 (예: 도쿄, ㄷㅋ, Tokyo, HND)"
         value={text}
-        onFocus={() => { ensureIndex(); if (text.trim()) setOpen(true); }}
+        onFocus={() => { ensureIndex(); setOpen(true); }}
         onChange={(e) => { ensureIndex(); setText(e.target.value); setCountry(null); setOpen(true); setActive(0); }}
         onKeyDown={onKey}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
+      {text && (
+        <button
+          type="button"
+          className="dest-search-clear"
+          aria-label="검색어 지우기"
+          onClick={() => { setText(""); setCountry(null); setOpen(true); input.current?.focus(); }}
+        >×</button>
+      )}
     </div>
     <p id={`${uid}-hint`} className="xs muted">나라를 고르면 지원하는 도시 목록이 펼쳐져요. 목록에 없는 곳은 다른 도시로 바꾸지 않아요.</p>
     {loadError && <p className="xs form-error" role="alert">여행지 목록을 불러오지 못했어요. <button type="button" className="btn btn-sm" onClick={ensureIndex}>다시 불러오기</button></p>}
     <span className="sr-only" role="status" aria-live="polite">{status}</span>
     {expanded && <div className="dest-search-pop">
+      {showPopular && <div className="dest-search-popular">
+        <div className="between"><span className="xs bold muted">🔥 많이 찾는 여행지</span><button type="button" className="text-button xs" onClick={() => setOpen(false)}>닫기</button></div>
+        <div className="dest-popular-chips">
+          {popular.map((entry) => (
+            <button key={entry.id} type="button" className="dest-popular-chip" onClick={() => choose({ kind: "city", key: `pop-${entry.id}`, entry })}>
+              <b>{entry.label}</b><span>{entry.country}</span>
+            </button>
+          ))}
+        </div>
+      </div>}
       {country && <div className="between dest-search-head"><b className="small">{country} · 지원 도시 {countryCities.length}곳</b><button type="button" className="btn btn-sm" onMouseDown={(e) => e.preventDefault()} onClick={() => setCountry(null)}>검색으로</button></div>}
       {noMatch && <div className="dest-search-head small" role="note">
         <b>‘{text}’은(는) 아직 준비 중인 여행지예요.</b>
         <p className="xs muted">{nearby.length ? "이 이름의 장소가 등록된 권역이에요. 고르면 그 권역으로 일정을 만들어요." : "도시 이름이나 나라 이름으로 다시 찾아보세요."}</p>
       </div>}
-      <ul id={listId} role="listbox" aria-label="여행지 검색 결과" className="dest-search-list">
+      {!showPopular && <ul id={listId} role="listbox" aria-label="여행지 검색 결과" className="dest-search-list">
         {allOptions.map((o, i) => {
           const near = noMatch && o.kind === "city" ? nearby.find((n) => n.region.id === o.entry.id) : undefined;
           return <li key={o.key} id={optionId(i)} role="option" aria-selected={i === activeIdx}
@@ -132,7 +163,7 @@ export function DestinationSearch({ selectedId, onSelect }: { selectedId?: strin
               : <><b>{o.entry.label}</b><span className="xs muted"> {o.entry.country}{o.entry.nameEn ? ` · ${o.entry.nameEn}` : ""}{o.entry.airport ? ` · ${o.entry.airport}` : ""}{near ? ` · ‘${near.place}’ 등록 권역` : ""}</span></>}
           </li>;
         })}
-      </ul>
+      </ul>}
     </div>}
   </div>;
 }

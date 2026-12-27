@@ -19,7 +19,8 @@ import { currentKrwPerUsd } from "@/lib/livePrices";
 import { track } from "@/lib/analytics";
 import { COURSE_CORE, COURSE_FLAGS } from "@/data/koreaCourses";
 import { kkdaySearchUrl, klookSearchUrl, welcomePickupsUrl } from "@/services/affiliate";
-import { bookingCarsUrl, bookingComAffiliate, bookingFlightMissingChildAge, bookingFlightUrl, flightAffiliateUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl } from "@/services/booking";
+import { bookingCarsUrl, bookingComAffiliate, bookingFlightMissingChildAge, bookingFlightUrl, flightAffiliateUrl, hotelCandidates, hotelSearchUrl, klookStayUrl, placeMapUrl, STAY_TIERS } from "@/services/booking";
+import type { StayTier } from "@/services/regionScore";
 import type { HotelPick } from "@/services/booking";
 import { isFood, placesOf } from "@/services/planner";
 import { MACAU_DAY_TRIP_PLACES, PILOT_TWIN_OF, hotelEstimated } from "@/services/regionScore";
@@ -39,12 +40,14 @@ export function TabBar({ tab, onTab }: { tab: RegionTab; onTab: (t: RegionTab) =
   </div>;
 }
 
-/** 예약 탭: 자동 입력 요약 → 항공 → 숙소 + 실시간 지도 → 투어·픽업·eSIM → 원클릭 저장. */
+/** 예약 탭: 자동 입력 요약 + 숙소/객실 인라인 조절 → 항공 → 숙소 + 실시간 지도 → 2열 투어·이동·eSIM → 3열 준비물 → 저장. */
 export function BookTab({
-  r, q, onConfirmDraft, onGuestSave, onSaveDirect, savingDirect = false,
+  r, q, onConfirmDraft, onGuestSave, onSaveDirect, onPatchQuery, savingDirect = false,
 }: {
   r: RegionResult; q: RegionQuery; onConfirmDraft?: () => void; onGuestSave?: () => void;
-  onSaveDirect?: (booked: { flight: boolean; hotel: boolean }) => void; savingDirect?: boolean;
+  onSaveDirect?: (booked: { flight: boolean; hotel: boolean }) => void;
+  onPatchQuery?: (patch: Partial<RegionQuery>) => void;
+  savingDirect?: boolean;
 }) {
   const s = r.stay;
   const tier = q.stay;
@@ -64,6 +67,19 @@ export function BookTab({
         {s.partyTotalKrw != null && travelers > 1 && <span className="xs muted">{travelers}인 합계 약 {man(s.partyTotalKrw)}{s.infantExcludedCount > 0 ? ` (영아 ${s.infantExcludedCount}명 유아 운임 별도)` : ""}</span>}
       </div>
       <span className="book-autofill-pill">✓ {dates} · {s.nights}박 · {travelers}명 · {s.rooms}객실 {s.roomEstimated ? "가정" : "직접 선택"} 적용</span>
+      {onPatchQuery && <div className="grid-2" style={{ marginTop: 6 }}>
+        <label className="field"><span className="xs bold muted">숙소 수준</span>
+          <select className="input" aria-label="예약 숙소 수준" value={q.stay} onChange={(e) => onPatchQuery({ stay: e.target.value as StayTier })}>
+            {STAY_TIERS.map((st) => <option key={st} value={st}>{st}</option>)}
+          </select>
+        </label>
+        <label className="field"><span className="xs bold muted">객실 수</span>
+          <select className="input" aria-label="예약 객실 수" value={q.roomCount ?? "auto"} onChange={(e) => onPatchQuery({ roomCount: e.target.value === "auto" ? null : Number(e.target.value) })}>
+            <option value="auto">자동 ({s.rooms}객실 가정)</option>
+            {Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}개</option>)}
+          </select>
+        </label>
+      </div>}
       {roomScenarioNote(s) && <span className="xs muted">{roomScenarioNote(s)}</span>}
       {budgetCheckNote(s) && <span className="xs muted">{budgetCheckNote(s)}</span>}
     </div>
@@ -97,25 +113,51 @@ export function BookTab({
       {onSaveDirect && <label className="check-row"><input type="checkbox" checked={booked.hotel} onChange={(e) => setBooked((v) => ({ ...v, hotel: e.target.checked }))} />숙소 예약 완료 (직접 확인)</label>}
     </section>
     <section className="book-card book-extras" aria-label="현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM">
-      <div className="row"><Icon name="sparkle" size={20} /><b>현지 투어 · 공항 픽업 · 렌터카 · 여행 eSIM</b></div>
-      <div className="stack" style={{ gap: 8 }}>
-        <div className="grid-2">
-          <a className="btn btn-block" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>클룩 투어 <Icon name="link" /></a>
-          <a className="btn btn-block" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>KKday <Icon name="link" /></a>
-        </div>
-        <a className="btn btn-block" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} {...aff}>Welcome Pickups 공항 픽업 <Icon name="link" /></a>
-        <a className="btn btn-block" href={bookingCarsUrl()} data-usage-outbound="outbound" onClick={() => track("car", id)} {...(bookingComAffiliate() ? aff : ext)}>부킹닷컴 렌터카 <Icon name="link" /></a>
-        <EsimoaBookingCard country={r.region.country} regionId={id} compact />
+      <div className="row"><Icon name="sparkle" size={20} /><b>현지 투어 · 이동 · 여행 eSIM</b></div>
+      <div className="book-extra-grid">
+        <a className="book-extra-tile" href={klookSearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>
+          <span className="book-extra-ico" aria-hidden="true">🎟</span>
+          <b>클룩 투어</b>
+          <span className="xs muted">입장권·일일투어 ↗</span>
+        </a>
+        <a className="book-extra-tile" href={kkdaySearchUrl(r.region.searchName)} data-usage-outbound="outbound" onClick={() => track("tour", id)} {...aff}>
+          <span className="book-extra-ico" aria-hidden="true">🗺</span>
+          <b>KKday</b>
+          <span className="xs muted">현지 투어·패스 ↗</span>
+        </a>
+        <a className="book-extra-tile" href={welcomePickupsUrl()} data-usage-outbound="outbound" onClick={() => track("pickup", id)} {...aff}>
+          <span className="book-extra-ico" aria-hidden="true">🚐</span>
+          <b>공항 픽업</b>
+          <span className="xs muted">Welcome Pickups ↗</span>
+        </a>
+        <a className="book-extra-tile" href={bookingCarsUrl()} data-usage-outbound="outbound" onClick={() => track("car", id)} {...(bookingComAffiliate() ? aff : ext)}>
+          <span className="book-extra-ico" aria-hidden="true">🚗</span>
+          <b>부킹닷컴 렌터카</b>
+          <span className="xs muted">현지 차량 비교 ↗</span>
+        </a>
       </div>
+      <EsimoaBookingCard country={r.region.country} regionId={id} compact />
     </section>
     <section className="book-card book-extras" aria-label="여행 준비물">
-      <div className="row"><Icon name="sparkle" size={20} /><b>여행 준비물</b></div>
-      <p className="xs muted">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
-      <div className="stack" style={{ gap: 8 }}>
-        <a className="btn btn-block" href="https://link.coupang.com/a/jIhvqFT3Cu" data-usage-outbound="outbound" {...aff}>보조배터리 20000mAh <Icon name="link" /></a>
-        <a className="btn btn-block" href="https://link.coupang.com/a/jIhwqljH2a" data-usage-outbound="outbound" {...aff}>여행용 압축 파우치 <Icon name="link" /></a>
-        <a className="btn btn-block" href="https://link.coupang.com/a/jIhxq7iZ76" data-usage-outbound="outbound" {...aff}>해외여행용 멀티어댑터 <Icon name="link" /></a>
+      <div className="between">
+        <div className="row"><Icon name="sparkle" size={18} /><b>출발 전 여행 준비물</b></div>
+        <span className="xs faint">쿠팡 파트너스</span>
       </div>
+      <div className="book-prep-grid">
+        <a className="book-prep-tile" href="https://link.coupang.com/a/jIhvqFT3Cu" data-usage-outbound="outbound" {...aff}>
+          <span aria-hidden="true">🔋</span>
+          <b>보조배터리 20000mAh</b>
+        </a>
+        <a className="book-prep-tile" href="https://link.coupang.com/a/jIhwqljH2a" data-usage-outbound="outbound" {...aff}>
+          <span aria-hidden="true">🧳</span>
+          <b>여행용 압축 파우치</b>
+        </a>
+        <a className="book-prep-tile" href="https://link.coupang.com/a/jIhxq7iZ76" data-usage-outbound="outbound" {...aff}>
+          <span aria-hidden="true">🔌</span>
+          <b>해외용 멀티어댑터</b>
+        </a>
+      </div>
+      <p className="xs faint">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
     </section>
     <p className="book-footnote">예상 경비는 참고용이며 실제 요금은 예약처에서 확정돼요. 일부 링크는 제휴 파트너와 연결되어 추가 비용 없이 서비스 운영에 도움이 됩니다. <Link href="/guide#booking">예약 안내</Link></p>
     {onConfirmDraft

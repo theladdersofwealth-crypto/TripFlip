@@ -136,7 +136,7 @@ export function TripTools({ regionId, regionName, board, query, prefs, weather, 
   };
 
   return (
-    <section className="card-soft stack" style={{ marginTop: 16, gap: 10 }} aria-label="여행 도구">
+    <section id="trip-tools" className="card-soft stack" style={{ marginTop: 16, gap: 10, scrollMarginTop: 72 }} aria-label="여행 도구">
       <b>여행 도구</b>
       <div className="grid-2">
         <button type="button" className="btn" disabled={busy} onClick={() => void saveImage()}>{busy ? "만드는 중…" : "일정표 이미지 저장·공유"}</button>

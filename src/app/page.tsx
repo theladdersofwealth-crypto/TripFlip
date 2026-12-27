@@ -162,9 +162,11 @@ function HomeInner() {
   };
   const homeRegions=HOME_REGIONS.map(id=>ALL_REGIONS.find(r=>r.id===id)).filter((r):r is NonNullable<typeof r>=>!!r);
   return <main className="container page discovery-form home">
-    <section className="home-hero">
-      <img className="home-hero-photo" src={HERO_PHOTOS["home-hero"].src} alt="" aria-hidden="true" decoding="async" />
-      <div className="home-hero-scrim" aria-hidden="true" />
+    <section className={`home-hero${mode==="direct"?" is-direct":""}`}>
+      <div className="home-hero-bg" aria-hidden="true">
+        <img className="home-hero-photo" src={HERO_PHOTOS["home-hero"].src} alt="" decoding="async" />
+        <div className="home-hero-scrim" />
+      </div>
       <p className="home-eyebrow">나에게 맞는 여행을 발견하다</p>
       <h1>어디로 떠나볼까요?</h1>
       <div className="home-mode" role="group" aria-label="여행지 정하는 방법">
@@ -179,7 +181,7 @@ function HomeInner() {
         <DestinationSearch selectedId={directId} onSelect={(e)=>{setDirectId(e.id);setShow(true);}} />
         {directRegion && <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="calendar"/> {directRegion.name} 날짜·인원 정하기</button>}
       </div>}
-      <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 폰이 아닌 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 게스트 기록은 폰에 남지 않고 계정에만 저장돼요."}</p>
+      <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 비회원 기록은 이 기기에 7일 임시 보관돼요."}</p>
     </section>
     <nav className="home-links" aria-label="바로가기">
       <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행</b><small>{memberNick ? "저장한 일정 보기" : "로그인하고 저장한 일정 보기"}</small></span><Icon name="next" size={16}/></Link>
