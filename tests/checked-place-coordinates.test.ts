@@ -21,7 +21,7 @@ test("verified coordinate records match the original names and IDs", () => {
       assert.ok([
         "whc.unesco.org", "www.nps.gov", "edits.nationalmap.gov", "www.wikidata.org", "www.openstreetmap.org", "www.geonames.org",
         "geonames.nrcan.gc.ca", "apps.gov.bc.ca", "www.munitorresdelpaine.cl", "www.westjr.co.jp",
-        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org", "commons.wikimedia.org", "docs.overturemaps.org",
+        "www.nasjonaleturistveger.no", "www.parks.ca.gov", "www.volcanoteide.com", "en.wikivoyage.org", "commons.wikimedia.org", "docs.overturemaps.org", "southaustralia.com",
       ].includes(url.hostname), id);
       if (url.hostname === "www.openstreetmap.org") assert.match(revision ?? "", /^v[1-9]\d*$/, id);
       if (url.hostname === "docs.overturemaps.org") assert.match(revision ?? "", /^[0-9a-f-]{16,}@\d{4}-\d{2}-\d{2}\.\d+$/, id);
@@ -74,7 +74,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 67);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 68);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -503,4 +503,13 @@ test("December 26 Northeast Asia review fills only independently verified pins a
   assert.equal(CHECKED_PLACE_COORDINATES["jap-miyakojima-7"][5], "대표점");
   assert.equal(byId("mon-gobi-5")?.lat, undefined);
   assert.deepEqual([byId("chi-chongqing-3")?.lat, byId("chi-chongqing-3")?.lon], [29.5833399,106.4466489]);
+});
+
+
+test("December 28 Softfoot Farm keeps official tourism representative point", () => {
+  const p = byId("aus-adelaide-softfoot-farm");
+  assert.ok(p);
+  assert.equal(p.region, "aus-adelaide");
+  assert.deepEqual([p.lat, p.lon], [-35.4828905, 138.5627329]);
+  assert.equal(CHECKED_PLACE_COORDINATES[p.id][5], "대표점");
 });

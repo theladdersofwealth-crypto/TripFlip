@@ -7,6 +7,8 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-28: South Australian Tourism Commission public listing, GeoCoordinates representative point.
+  "aus-adelaide-softfoot-farm": ["aus-adelaide","소프트풋 팜",-35.4828905,138.5627329,"https://southaustralia.com/products/fleurieu-peninsula/tour/softfoot-alpaca-farm","대표점"],
   // 2026-12-26: independently checked Northeast Asia feature coordinates.
   "chi-kunming-daguan-park": ["chi-kunming","대관공원(대관루)",25.0263929,102.6724907,"https://www.openstreetmap.org/relation/13751688","대표점","v10"],
   "chi-chongqing-tc3": ["chi-chongqing","스바티(십팔제)",29.5537658,106.5696236,"https://www.openstreetmap.org/way/312090249","대표점","v17"],
@@ -2942,6 +2944,7 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"aus-adelaide-softfoot-farm","region":"aus-adelaide","name":"소프트풋 팜","en":"Softfoot Alpaca Farm","concepts":["관광","액티비티"],"tags":["체험","자연경관"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"힌드마시 밸리의 알파카 농장 관광 시설 대표점. 입구나 개별 체험 지점은 아님."},
   {"id":"chi-kunming-daguan-park","region":"chi-kunming","name":"대관공원(대관루)","en":"Daguan Park (Daguan Pavilion)","concepts":["관광"],"tags":["자연경관","역사·문화"],"travel":"방문 동선·소요시간 확인","penalty":0,"grade":null,"note":"대관루가 있는 공원 대표점. 누각이나 공원 출입구 좌표가 아님."},
   {"id":"aus-sydney-mrs-macquaries-point","region":"aus-sydney","name":"미세스 맥콰리 포인트","en":"Mrs Macquarie's Point","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"항만을 조망하는 곶 대표점. 입구 아님."},
   {"id":"aus-melbourne-st-pauls-cathedral","region":"aus-melbourne","name":"세인트 폴 대성당","en":"St Paul's Cathedral, Melbourne","concepts":["관광"],"tags":["역사·문화"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"성당 건물 대표점."},
