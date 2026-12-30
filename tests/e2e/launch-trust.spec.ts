@@ -56,7 +56,7 @@ test("가격 미확인 예산은 별도 후보로 열고 소계를 보여준다"
   await seedPreview(page, { ...guestSeed, totalBudgetKrw: 10000000, budgetMode: "cap" }, ["when", "who", "budget"]);
   await page.goto("/results?preview=1");
   const pending = page.getByRole("region", { name: "예산 확인 필요" });
-  const heading = pending.getByRole("heading");
+  const heading = pending.getByRole("heading", { level: 2 });
   await expect(heading).toHaveText(/^예산 확인 필요 · \d+곳$/);
   const count = Number((await heading.innerText()).match(/(\d+)곳/)![1]);
   expect(count).toBeGreaterThan(0);
@@ -76,6 +76,7 @@ test("추천 결과의 숙소 수준 필터는 지역 물가 선택과 독립적
   await page.route("https://**/*", r => r.abort());
   await page.goto("/");
   await quickRecommend(page);
+  await page.getByRole("region", { name: "실시간 조건 필터" }).getByText("필터", { exact: true }).click();
   const stay = page.getByRole("group", { name: "숙소 수준 필터" });
   await stay.getByRole("button", { name: "고급형", exact: true }).click();
   await expect(stay.getByRole("button", { name: "고급형", exact: true })).toHaveAttribute("aria-pressed", "true");

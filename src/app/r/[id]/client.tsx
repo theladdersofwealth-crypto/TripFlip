@@ -245,42 +245,32 @@ function BoardInner({ regionId }: { regionId?: string }) {
   return (
     <>
       {!embedded && <BackButton href={plan ? "/my-trips" : preview ? "/results?preview=1" : "/results"} label={plan ? "내 여행" : "추천 목록"} />}
-      {HERO_PHOTOS[id] && (
-        <figure className="region-photo-banner">
-          <img src={HERO_PHOTOS[id].src} alt={`${r.region.name} 풍경`} decoding="async" />
-          <figcaption className="region-photo-credit">
-            <a href={HERO_PHOTOS[id].link} target="_blank" rel="noopener noreferrer">
-              사진: {HERO_PHOTOS[id].credit} · {HERO_PHOTOS[id].license}
-            </a>
-          </figcaption>
-        </figure>
-      )}
-      <div className="between" style={{ marginTop: 4 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 900 }}>{r.region.name}</h1>
-          <p className="small muted">{r.region.country} · 동행 {comps.join(" · ")}</p>
+      <header className={`travel-heading region-heading${HERO_PHOTOS[id] ? " has-photo" : ""}`}>
+        <div className="region-heading-copy">
+          <p className="travel-heading-meta">{r.region.country}</p>
+          {embedded ? <h2 className="destination-title">{r.region.name}</h2> : <h1>{r.region.name}</h1>}
+          <p className="travel-heading-meta">{fmtDate(q.startDate)} ~ {fmtDate(q.endDate)} · {comps.join(" · ")}</p>
+          <div className="region-heading-facts" aria-label="여행지 핵심 요약">
+            <b>{r.stay.totalKrw != null ? `1인 예상 약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "경비는 예약에서 확인"}</b>
+            <span>{[
+              r.flightHours != null && `편도 약 ${r.flightHours}시간(거리 기준)`,
+              r.weather.judge !== "미확인" && `${r.weather.month}월 ${r.weather.judge}`,
+              `추천 ${Math.round(r.display)}점`,
+            ].filter(Boolean).join(" · ")}</span>
+            {gatewayNote(r.region.id) && <span>{gatewayNote(r.region.id)}</span>}
+          </div>
         </div>
-        <div style={{ textAlign: "right" }}>
-          <span className="rank-score" style={{ fontSize: 26 }}>{Math.round(r.display)}</span><span className="small muted">점</span>
-        </div>
-      </div>
-      <div className="region-quick-chips" aria-label="여행지 핵심 요약">
-        {r.flightHours != null && <span className="region-quick-chip">✈ 편도 약 {r.flightHours}시간(거리 기준)</span>}
-        {gatewayNote(r.region.id) && <span className="region-quick-chip">🚌 {gatewayNote(r.region.id)}</span>}
-        {r.weather.judge !== "미확인" && <span className="region-quick-chip">☀ {r.weather.month}월 {r.weather.judge}</span>}
-        <span className="region-quick-chip accent">
-          💰 1인 예상 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
-        </span>
-      </div>
+        {HERO_PHOTOS[id] && <img className="region-heading-photo" src={HERO_PHOTOS[id].src} alt={`${r.region.name} 풍경`} decoding="async" />}
+      </header>
       {!preview && (() => {
         const cheaper = cheaperDates(PILOT_TWIN_OF[id] ?? id, q.startDate, q.endDate, localToday());
         if (!cheaper.length) return null;
         const md = (d: string) => fmtDate(d);
-        return <div className="card-soft small" style={{ marginTop: 10 }} aria-label="더 싼 출발일">
-          <b>✈ 출발일만 옮기면 항공이 더 싸요</b>
+        return <details className="travel-disclosure region-note small" aria-label="더 싼 출발일">
+          <summary>더 저렴한 출발일 · {cheaper.length}개</summary>
           {cheaper.map((c) => <div key={c.start}>같은 {tripDays(q.startDate, q.endDate) - 1}박 · <b>{md(c.start)} ~ {md(c.end)}</b> 1인 직항 왕복 약 {Math.round(c.krw / 10000).toLocaleString()}만원 <span className="muted">({Math.round(c.saveKrw / 10000).toLocaleString()}만원↓)</span></div>)}
           <p className="xs muted" style={{ marginTop: 4 }}>최근 수집한 직항 왕복 표본과 {cheaper[0].refBasis === "date" ? "내 날짜 표본" : "출발월 참고가"}을 비교했어요. 예약 시점 가격은 달라질 수 있어요.</p>
-        </div>;
+        </details>;
       })()}
 
       {!embedded && q.destination?.regionId === id && (() => {
@@ -300,42 +290,23 @@ function BoardInner({ regionId }: { regionId?: string }) {
       {tab === "관광지" && <SightsTab r={r} />}
       {tab === "음식점" && <FoodTab r={r} />}
       {tab === "일정" && <>
-      {landmarks.length > 0 && <section className="landmark-strip" aria-label="대표 명소">
-        <div className="between" style={{ gap: 8 }}>
-          <h2 className="xs bold" style={{ margin: 0, color: "var(--navy)" }}>📍 대표 명소 {landmarks.length}곳</h2>
-          <button type="button" className="text-button xs" onClick={() => setTab("관광지")}>전체 보기 ›</button>
+      <div className="itinerary-heading">
+        <div>
+          <h2>여행 일정</h2>
+          <p className="travel-heading-meta">{board.days.length}일 · {coreInterests(schedule).join(" · ")}</p>
         </div>
-        <ul className="landmark-chips" aria-label="대표 명소 목록">
-          {landmarks.map((p) => (
-            <li key={p.id} className={`landmark-chip${p.day === null ? " unscheduled" : ""}`}>
-              <span>{p.name}</span>
-              <span className="muted">{p.day !== null ? ` · ${p.day}일차` : " · 미포함"}</span>
-            </li>
-          ))}
-        </ul>
-      </section>}
-      {isMember === false && !plan && !preview && (
-        <div className="guest-unsaved-strip" role="status">
-          <span>🔒 비회원 일정은 이 기기에 7일 임시 보관돼요</span>
-          <button type="button" className="guest-unsaved-btn" onClick={() => setGuestPromptOpen(true)}>계정에 영구 저장 ›</button>
-        </div>
-      )}
-      {isMember === true && !plan && !preview && (
-        <div className="guest-unsaved-strip" role="status">
-          <span>☁ 보고 계신 일정표를 내 계정에 바로 보관할 수 있어요</span>
-          <button type="button" className="guest-unsaved-btn" disabled={savingAccount} onClick={() => void saveDirectToAccount()}>
-            {savingAccount ? "계정에 저장 중…" : "내 계정에 저장 ›"}
-          </button>
-        </div>
-      )}
+        {!plan && !preview && isMember !== null && <button type="button" className="btn btn-primary btn-sm" disabled={savingAccount}
+          onClick={isMember ? () => void saveDirectToAccount() : () => setGuestPromptOpen(true)}>
+          {savingAccount ? "계정에 저장 중…" : "내 계정에 저장"}
+        </button>}
+      </div>
       {!preview && <div className="itinerary-quick-bar" aria-label="일정 빠른 도구">
-        <button type="button" className="quick-pill primary" onClick={reopt}><Icon name="sparkle" size={14} /> 다시 추천</button>
-        <button type="button" className="quick-pill" onClick={reset}>처음부터</button>
-        <button type="button" className="quick-pill" onClick={() => document.getElementById("trip-tools")?.scrollIntoView({ behavior: "smooth", block: "start" })}>📸 이미지·캘린더·N빵 ▾</button>
+        <button type="button" className="btn btn-sm" onClick={reopt}>일정 다시 추천</button>
+        <a href="#trip-tools" className="btn btn-sm">공유·캘린더·경비 분담</a>
       </div>}
-      {!preview ? <details className="card-soft itinerary-settings">
-        <summary>
-          <span>⚙ 맞춤 설정 · {coreInterests(schedule).join("+")} · {["", "여유", "보통", "알차게"][schedule.perDay]}{board.days.length > 1 ? ` · 귀국 ${board.order?.returnFlight ?? "13:30 기본"}` : ""}</span>
+      {!preview && <details className="travel-disclosure itinerary-settings">
+        <summary className="travel-disclosure-heading">
+          <span><b>일정 설정</b><small>{["", "여유", "보통", "알차게"][schedule.perDay]}{board.days.length > 1 && board.order?.returnFlight ? ` · 귀국편 ${board.order.returnFlight}` : ""}</small></span>
         </summary>
         <div className="stack" style={{ marginTop: 10, gap: 8 }}>
           {board.days.length > 1 && <div className="stack" style={{ gap: 4 }}>
@@ -366,12 +337,12 @@ function BoardInner({ regionId }: { regionId?: string }) {
               <option value="1">여유롭게 · 오전만</option><option value="2">보통 · 오전+오후</option><option value="3">알차게 · 밤까지</option>
             </select>
           </label>
-          <p className="xs muted">이 일정의 장소만 다시 정렬해요. 고정한 칸과 여행지 추천 순위는 그대로예요.</p>
+          <p className="xs muted">고정한 칸은 그대로 두고 나머지 일정을 다시 짜요.</p>
+          <button type="button" className="btn btn-sm itinerary-reset" onClick={reset}>일정 처음부터 다시 만들기</button>
         </div>
-      </details> : <p className="small" style={{ marginTop: 8 }}>일정 테마 · {coreInterests(q).join(" + ")}</p>}
-      <p className="xs muted" style={{ marginTop: 8 }}>{preview ? "일정을 수정하거나 저장하려면 이 조건을 확정해 주세요." : "일정 칸을 누르면 장소를 바꾸거나 고정할 수 있어요."}</p>
+      </details>}
+      {preview && <p className="small muted">일정을 수정하거나 저장하려면 이 조건을 확정해 주세요.</p>}
 
-      {id==="HK"&&<MacauDayTrip/>}
       <nav className="day-jump" aria-label="일차 바로가기">
         {board.days.map((d, di) => (
           <button key={d.date} type="button" onClick={() => document.getElementById(`day-${di + 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
@@ -384,9 +355,9 @@ function BoardInner({ regionId }: { regionId?: string }) {
         {board.days.map((d, di) => {
           const daySlots = slotsForDay(d, schedule);
           return (
-            <div key={d.date} id={`day-${di + 1}`} className="day-card">
-              <div className="between" style={{ width: "100%" }}>
-                <b>{di + 1}일차 <span className="muted small">· {fmtDate(d.date)}</span></b>
+            <section key={d.date} id={`day-${di + 1}`} aria-labelledby={`title-day-${di + 1}`} className="day-card">
+              <div className="day-card-heading">
+                <h3 id={`title-day-${di + 1}`}>{di + 1}일차 <span>{fmtDate(d.date)}</span></h3>
                 {!preview && <span className="row" style={{ gap: 10 }}>
                   <button type="button" className="xs" style={{ background: "none", border: 0, padding: 0, color: "var(--navy)", fontWeight: 700, cursor: "pointer" }}
                     aria-label={d.weather === "비" ? `${di + 1}일차 맑은 날 일정으로` : `${di + 1}일차 비 오면 실내 위주로`}
@@ -484,13 +455,36 @@ function BoardInner({ regionId }: { regionId?: string }) {
                   );
                 })}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
-      <p className="xs faint" style={{ marginTop: 8 }}>사진: 위키미디어 공용(작가·라이선스는 관광지 탭 &gt; 상세 보기). 사진 없는 곳은 색 블록으로 보여요.</p>
+      {landmarks.length > 0 && <section className="landmark-strip" aria-label="대표 명소">
+        <div className="between">
+          <h2>대표 명소</h2>
+          <button type="button" className="text-button small" onClick={() => setTab("관광지")}>전체 관광지 보기</button>
+        </div>
+        {[
+          { name: "일정에 포함", places: landmarks.filter(place => place.day !== null) },
+          { name: "이번 일정에 미포함", places: landmarks.filter(place => place.day === null) },
+        ].map(({ name, places }) => places.length > 0 && <div key={name} className="landmark-group">
+          <h3>{name}</h3>
+          <ul className="landmark-chips" aria-label={name}>
+            {places.map(place => <li key={place.id} className={`landmark-chip${place.day === null ? " unscheduled" : ""}`}>
+              {place.name}{place.day !== null && <span className="muted"> · {place.day}일차</span>}
+            </li>)}
+          </ul>
+        </div>)}
+      </section>}
+      {id === "HK" && <MacauDayTrip />}
       {!preview && <TripTools regionId={id} regionName={r.region.name} board={board} query={schedule} prefs={loadPrefs(id, plan)} weather={r.weather} storageKey={plan ?? board.key} />}
       </>}
+
+      <details className="travel-disclosure region-credits">
+        <summary>사진 출처</summary>
+        {HERO_PHOTOS[id] && <p><a href={HERO_PHOTOS[id].link} target="_blank" rel="noreferrer">{r.region.name} 대표 사진</a> · {HERO_PHOTOS[id].credit} · {HERO_PHOTOS[id].license}</p>}
+        <p>장소 사진의 작가와 라이선스는 관광지 탭의 상세 보기에서 확인할 수 있어요.</p>
+      </details>
 
       {tab !== "예약" && !plan && (
         <div className="sticky-conversion-bar">
@@ -502,7 +496,7 @@ function BoardInner({ regionId }: { regionId?: string }) {
               1인 {r.stay.totalKrw != null ? `약 ${Math.round(r.stay.totalKrw / 10000).toLocaleString()}만원` : "실시간 확인"}
             </b>
           </div>
-          <button type="button" className="btn btn-lime btn-sm sticky-conv-btn" onClick={() => setTab("예약")}>
+          <button type="button" className="btn btn-primary btn-sm sticky-conv-btn" onClick={() => setTab("예약")}>
             예약 보기 <Icon name="next" size={14} />
           </button>
         </div>
@@ -687,7 +681,7 @@ export function RegionBoard({ id }: { id: string }) {
 
 export default function BoardPage() {
   return (
-    <main className="container page" style={{ maxWidth: 560 }}>
+    <main className="container page itinerary-view">
       <Suspense>
         <PlaceBoundary><BoardInner /></PlaceBoundary>
       </Suspense>

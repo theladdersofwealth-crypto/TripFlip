@@ -90,25 +90,22 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
           const flightWarning = flightHasBasis ? `희망 비행시간 초과 (편도 약 ${r.flightHours}시간, 거리 기준)` : "비행시간 미확인";
           const warnings = [r.overFlight ? flightWarning : null, r.weather.judge === "스콜성 우기" ? `${r.weather.month}월 스콜성 우기` : null].filter(Boolean);
           return (
-          <article key={r.region.id} className={`rank-card reveal ${!pendingPrice && i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} style={{ animationDelay: `${i * 0.08}s` }} onClick={() => go(r.region.id)}>
-            <div className="rank-hero">
-              {photo ? (
-                <div className="rank-bg has-photo" aria-hidden="true">
-                  <img className="rank-photo" src={photo.src} alt="" loading="lazy" decoding="async" />
-                </div>
-              ) : (
-                <FlagBg country={r.region.country} en={r.region.searchName} fallback={heroBg(r.region.country)} />
-              )}
-              <div className="between" style={{ width: "100%" }}>
-                <span className="rank-pill">{pendingPrice ? "여행지 후보" : <>{i === 0 ? "🏆 " : ""}{r.rank}위 추천{!summary && r.weather.judge === "좋음" ? ` · ${r.weather.month}월 날씨 좋음` : ""}</>}</span>
-                <div className="row" style={{ gap: 6 }}>
-                  {photo && flag && <img className="rank-mini-flag" src={flag} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
+          <article key={r.region.id} className={`rank-card result-card ${!pendingPrice && i === 0 ? "first" : ""} ${selected === r.region.id ? "picked" : ""}`} aria-current={selected === r.region.id || undefined} onClick={() => go(r.region.id)}>
+            <div className="rank-hero rank-overview">
+              <div className="rank-overview-copy">
+                <div className="rank-overview-meta">
+                  <span className="rank-pill">{pendingPrice ? "여행지 후보" : `${r.rank}위 추천`}</span>
                   {!pendingPrice && Number.isFinite(r.display) && <span className="rank-match"><b className="rank-score">{Math.round(r.display)}</b>점 매칭</span>}
                 </div>
+                <h3 className="rank-hero-name">{r.region.name}</h3>
+                <div className="rank-hero-sub">{r.region.country}{r.flightHours != null && ` · 편도 약 ${r.flightHours}시간`}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
               </div>
-              <div className="rank-hero-name">{r.region.name}</div>
-              <div className="rank-hero-sub">{r.region.country}{r.flightHours != null ? ` · 편도 약 ${r.flightHours}시간` : ""}{!summary && ` · ${r.weather.judge === "미확인" ? "기후 미확인" : `${r.weather.month}월 ${r.weather.judge}`}`}</div>
-              {gatewayNote(r.region.id) && <div className="rank-hero-sub">✈ {gatewayNote(r.region.id)}</div>}
+              <div className="rank-overview-media" aria-hidden="true">
+                {photo ? <>
+                  <img className="rank-photo" src={photo.src} alt="" loading="lazy" decoding="async" />
+                  {flag && <img className="rank-mini-flag" src={flag} alt="" loading="lazy" decoding="async" />}
+                </> : <FlagBg country={r.region.country} fallback={heroBg(r.region.country)} />}
+              </div>
               {summary && <div className="rank-summary">
                 <span title="최근 5년의 월별 기후를 여행일수로 환산한 값이며 예보가 아니에요.">{summary.weather}</span>
                 <span title={summary.landmark}>{summary.landmark}</span>
@@ -134,6 +131,7 @@ export function RankCards({ ranked, themes, budget, travelers, selected, onSelec
             <PriceDetails stay={r.stay} />
             {pendingPrice && budgetCheckNote(r.stay) && <span className="xs muted">{budgetCheckNote(r.stay)}</span>}
             {warnings.length > 0 && <span className="xs warn">⚠ {warnings.join(" · ")}</span>}
+            {gatewayNote(r.region.id) && <span className="xs muted">{gatewayNote(r.region.id)}</span>}
             {r.region.id==="HK"&&<span className="xs muted">마카오 당일치기 별도 선택 · 홍콩 시내 일정에는 포함하지 않아요</span>}
             {r.admissionNeedsCheck && <span className="xs muted">일부 장소 입장 조건 확인 필요</span>}
             {r.sightseeing.relaxed && <span className="xs muted">여유로운 일정 중심</span>}

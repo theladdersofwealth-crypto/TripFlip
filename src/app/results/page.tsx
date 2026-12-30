@@ -3,13 +3,12 @@ import { usePlaceData } from "@/components/PlaceBoundary";
 import { regionBookingHref } from "@/lib/regionRoutes";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BackButton, NEXT_KEY } from "@/components/AppShell";
+import { NEXT_KEY } from "@/components/AppShell";
 import { RankCards } from "@/components/RankList";
 import { RegionBoard } from "@/app/r/[id]/client";
 import { useWide } from "@/lib/useWide";
 import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { useRouter } from "next/navigation";
-import { Icon } from "@/components/Icon";
 import { saveQuery, useFlowQuery, loadQuestionPreview, saveQuestionPreview, saveResultThemes, confirmQuestionPreview, confirmedDefaultLabels } from "@/lib/flow";
 import { decodeShare } from "@/lib/shareLink";
 import { ShareButton } from "@/components/ShareButton";
@@ -78,6 +77,8 @@ export default function ResultsPage() {
   // PC(넓은 화면): 왼쪽 추천 순위 + 오른쪽 권역 상세(예약·일정·관광지·음식점). 첫 화면 미리보기에서 고른 권역(?r=)부터 연다
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   useEffect(() => { const r = new URLSearchParams(location.search).get("r"); if (r) setSel(r); }, []);
   if(home?.requested&&!home.snapshot&&!shared?.q)return <main className="container page"><p role="status">이 탭의 추천 미리보기를 찾을 수 없어요. 기존 검색 결과는 변경되지 않았어요.</p><Link href="/" className="btn btn-primary">조건 이어서 고르기</Link></main>;
   if (q && waiting) return waiting;
@@ -128,17 +129,22 @@ export default function ResultsPage() {
   const days = tripDays(q.startDate, q.endDate);
   const members = membersOf(q);
   const who = [`성인 ${q.adults}명`, q.children.length ? `자녀 ${q.children.length}명` : "", q.pet ? "반려동물" : ""].filter(Boolean).join(" · ");
+  const budgetLabel = q.totalBudgetKrw != null
+    ? `1인 ${budgetManwon(perTravelerKrw(q.totalBudgetKrw, members.length))}만원${q.budgetMode === "cap" ? " 이하" : " 기준"}`
+    : "예산 제한 없음";
   return (
-    <main className={split ? "container page pc-split" : "container page"} style={split ? undefined : { maxWidth: 560 }}>
+    <main className={split ? "container page results-view pc-split" : "container page results-view"}>
       <div className="pc-list">
-      <BackButton href="/?resume=1" label="조건 선택" />
-      <div className="between">
-        <h1 tabIndex={-1} id="results-title" style={{ fontSize: 24, fontWeight: 900 }}>{direct ? "직접 고른 여행지" : "추천 여행지"}</h1>
-        <div className="row-wrap" style={{ gap: 6 }}>
+      <header className="travel-heading">
+        <div>
+          <h1 tabIndex={-1} id="results-title">{direct ? "직접 고른 여행지" : "추천 여행지"}</h1>
+          <p className="travel-heading-meta">{days - 1}박 {days}일 · {who} · 메인 {main}{shared?.q && !shared.applied && ` · ${q.stay} · ${budgetLabel}`}</p>
+        </div>
+        <div className="travel-heading-actions">
           {ranked.length > 0 && !previewOnly && <ShareButton query={q} title={`${days - 1}박 ${days}일 · ${who} · ${coreInterests(q).join("·")} 여행지 추천`} />}
           <Link href="/?resume=1" className="btn btn-sm">{draftPreview?"조건 이어서 고르기":"조건 수정"}</Link>
         </div>
-      </div>
+      </header>
       {priceStatus === "error" && <div className="card-soft small row-wrap" style={{ marginTop: 10 }}>
         <p role="status">수집 가격을 불러오지 못했어요. 기존 자료가 있으면 그대로 보여드려요.</p>
         <button type="button" className="btn btn-sm" onClick={retryLivePrices}>수집 가격 다시 불러오기</button>
@@ -154,123 +160,117 @@ export default function ResultsPage() {
       </div>}
       {shared?.bad && <div className="card-soft small muted" role="status" style={{ marginTop: 10 }}>공유 링크를 열 수 없어서(날짜가 지났거나 주소가 잘림) 내 조건으로 보여 드려요.</div>}
       {(!shared?.q || shared.applied) && <section className="live-filter-bar" aria-label="실시간 조건 필터">
-        <div className="between">
-          <b className="small">⚡ 실시간 필터</b>
-          <span className="xs muted">{days - 1}박 {days}일 · {who} · 메인 {main}</span>
-        </div>
-        <div className="filter-row">
-          <span className="filter-label">비행</span>
-          <div className="filter-chips-wrap">
-            <div className="filter-chips" role="group" aria-label="최대 비행시간">
-              {([
-                { label: "전체", v: null },
-                { label: "3시간 이내", v: 3 },
-                { label: "5시간 이내", v: 5 },
-                { label: "8시간 이내", v: 8 },
-                { label: "12시간 이내", v: 12 },
-              ] as const).map((f) => (
-                <button key={f.label} type="button" className={`filter-chip ${(q.maxFlightHours ?? null) === f.v ? "on" : ""}`} aria-pressed={(q.maxFlightHours ?? null) === f.v} onClick={() => patchQuery({ maxFlightHours: f.v })}>{f.label}</button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="filter-row">
-          <span className="filter-label">숙소</span>
-          <div className="filter-chips-wrap">
-            <div className="filter-chips" role="group" aria-label="숙소 수준 필터">
-              {(["실속형", "표준형", "고급형"] as StayTier[]).map((st) => (
-                <button key={st} type="button" className={`filter-chip ${q.stay === st ? "on" : ""}`} aria-pressed={q.stay === st} onClick={() => patchQuery({ stay: st })}>{st}</button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="filter-row">
-          <span className="filter-label">예산</span>
-          <div className="filter-chips-wrap">
-            <div className="filter-chips" role="group" aria-label="1인 예산 상한">
-              {([
-                { label: "제한 없음", man: null },
-                { label: "~80만원", man: 80 },
-                { label: "~120만원", man: 120 },
-                { label: "~200만원", man: 200 },
-                { label: "~300만원", man: 300 },
-              ] as const).map((b) => {
-                const curMan = q.totalBudgetKrw != null ? Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000) : null;
-                const active = b.man === null ? q.totalBudgetKrw == null : curMan === b.man && q.budgetMode === "cap";
-                return (
-                  <button key={b.label} type="button" className={`filter-chip ${active ? "on lime" : ""}`} aria-pressed={active}
-                    onClick={() => patchQuery(b.man == null ? { totalBudgetKrw: null } : { totalBudgetKrw: totalBudgetFromManwon(String(b.man), members.length), budgetMode: "cap" })}>
-                    {b.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        <details className="filter-more">
-          <summary>세부 필터 더보기 · 직접 예산 · 서브 테마{sub ? `(${sub})` : ""} · 지역{selectedAreas.length ? `(${selectedAreas.length})` : ""} · 일정 강도</summary>
-          <div className="stack" style={{ gap: 10, marginTop: 10 }}>
-            <div>
-              <div className="between">
-                <span className="xs bold muted">1인 예산 직접 설정</span>
-                <span className="xs bold" style={{ color: "var(--navy)" }}>
-                  {q.totalBudgetKrw != null ? `최대 ${Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000).toLocaleString()}만원` : "제한 없음"}
-                </span>
-              </div>
-              <input
-                type="range"
-                aria-label="1인 예산 직접 설정 (만원)"
-                min={50}
-                max={500}
-                step={10}
-                value={q.totalBudgetKrw != null ? Math.min(500, Math.max(50, Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000))) : 200}
-                onChange={(e) => patchQuery({ totalBudgetKrw: totalBudgetFromManwon(e.target.value, members.length), budgetMode: "cap" })}
-                className="budget-range"
-              />
-              <div className="between xs faint"><span>50만원</span><span>250만원</span><span>500만원</span></div>
-            </div>
-            <div>
-              <span className="xs bold muted">서브 테마 추가 (1개)</span>
-              <div className="chips" role="group" aria-label="서브 테마 선택" style={{ marginTop: 6 }}>
-                <button type="button" className={`toggle-chip ${sub === null ? "on" : ""}`} aria-pressed={sub === null} onClick={() => changeSub(null)}>없음</button>
-                {CONCEPTS.filter((c) => c !== main).map((c) =>
-                  <button key={c} type="button" className={`toggle-chip ${sub === c ? "on also" : ""}`} aria-pressed={sub === c} onClick={() => changeSub(c)}>{c}</button>
-                )}
+        <details className="travel-disclosure" open={filtersOpen} onToggle={e => setFiltersOpen(e.currentTarget.open)}>
+          <summary className="travel-disclosure-heading">
+            <span><b>필터</b><small>{q.maxFlightHours ? `비행 ${q.maxFlightHours}시간 이내` : "비행시간 전체"} · {q.stay} · {budgetLabel}</small></span>
+          </summary>
+          <div className="filter-body">
+            <div className="filter-row">
+              <span className="filter-label">비행</span>
+              <div className="filter-chips-wrap">
+                <div className="filter-chips" role="group" aria-label="최대 비행시간">
+                  {([
+                    { label: "전체", v: null },
+                    { label: "3시간 이내", v: 3 },
+                    { label: "5시간 이내", v: 5 },
+                    { label: "8시간 이내", v: 8 },
+                    { label: "12시간 이내", v: 12 },
+                  ] as const).map((f) => (
+                    <button key={f.label} type="button" className={`filter-chip ${(q.maxFlightHours ?? null) === f.v ? "on" : ""}`} aria-pressed={(q.maxFlightHours ?? null) === f.v} onClick={() => patchQuery({ maxFlightHours: f.v })}>{f.label}</button>
+                  ))}
+                </div>
               </div>
             </div>
-            <div>
-              <span className="xs bold muted">하루 일정 강도</span>
-              <div className="filter-chips" style={{ marginTop: 6 }}>
-                {([
-                  { v: 1 as IntensityV1, label: "여유 · 오전만" },
-                  { v: 2 as IntensityV1, label: "보통 · 오전+오후" },
-                  { v: 3 as IntensityV1, label: "알차게 · 밤까지" },
-                ]).map((it) => (
-                  <button key={it.v} type="button" className={`filter-chip ${q.perDay === it.v ? "on" : ""}`} aria-pressed={q.perDay === it.v} onClick={() => patchQuery({ perDay: it.v })}>{it.label}</button>
-                ))}
+            <div className="filter-row">
+              <span className="filter-label">숙소</span>
+              <div className="filter-chips-wrap">
+                <div className="filter-chips" role="group" aria-label="숙소 수준 필터">
+                  {(["실속형", "표준형", "고급형"] as StayTier[]).map((st) => (
+                    <button key={st} type="button" className={`filter-chip ${q.stay === st ? "on" : ""}`} aria-pressed={q.stay === st} onClick={() => patchQuery({ stay: st })}>{st}</button>
+                  ))}
+                </div>
               </div>
             </div>
-            <div>
-              <span className="xs bold muted">가고 싶은 지역</span>
-              <div className="chips" style={{ marginTop: 6 }}>
-                <button type="button" className={`toggle-chip ${selectedAreas.length === 0 ? "on" : ""}`} aria-pressed={selectedAreas.length === 0} onClick={() => patchQuery({ preferredAreas: undefined })}>전체</button>
-                {TRAVEL_AREAS.map((a) => (
-                  <button key={a.id} type="button" className={`toggle-chip ${selectedAreas.includes(a.id) ? "on" : ""}`} aria-pressed={selectedAreas.includes(a.id)} onClick={() => toggleArea(a.id)}>{a.label}</button>
-                ))}
+            <div className="filter-row">
+              <span className="filter-label">예산</span>
+              <div className="filter-chips-wrap">
+                <div className="filter-chips" role="group" aria-label="1인 예산 상한">
+                  {([
+                    { label: "제한 없음", man: null },
+                    { label: "~80만원", man: 80 },
+                    { label: "~120만원", man: 120 },
+                    { label: "~200만원", man: 200 },
+                    { label: "~300만원", man: 300 },
+                  ] as const).map((b) => {
+                    const curMan = q.totalBudgetKrw != null ? Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000) : null;
+                    const active = b.man === null ? q.totalBudgetKrw == null : curMan === b.man && q.budgetMode === "cap";
+                    return (
+                      <button key={b.label} type="button" className={`filter-chip ${active ? "on lime" : ""}`} aria-pressed={active}
+                        onClick={() => patchQuery(b.man == null ? { totalBudgetKrw: null } : { totalBudgetKrw: totalBudgetFromManwon(String(b.man), members.length), budgetMode: "cap" })}>
+                        {b.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+            <details className="filter-more" open={moreFiltersOpen} onToggle={e => setMoreFiltersOpen(e.currentTarget.open)}>
+              <summary>세부 필터 더보기{sub || selectedAreas.length ? ` · ${[sub, selectedAreas.length ? `지역 ${selectedAreas.length}곳` : null].filter(Boolean).join(" · ")}` : ""}</summary>
+              <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+                <div>
+                  <div className="between">
+                    <span className="xs bold muted">1인 예산 직접 설정</span>
+                    <span className="xs bold" style={{ color: "var(--navy)" }}>
+                      {q.totalBudgetKrw != null ? `최대 ${Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000).toLocaleString()}만원` : "제한 없음"}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="1인 예산 직접 설정 (만원)"
+                    min={50}
+                    max={500}
+                    step={10}
+                    value={q.totalBudgetKrw != null ? Math.min(500, Math.max(50, Math.round(perTravelerKrw(q.totalBudgetKrw, members.length) / 10000))) : 200}
+                    onChange={(e) => patchQuery({ totalBudgetKrw: totalBudgetFromManwon(e.target.value, members.length), budgetMode: "cap" })}
+                    className="budget-range"
+                  />
+                  <div className="between xs faint"><span>50만원</span><span>250만원</span><span>500만원</span></div>
+                </div>
+                <div>
+                  <span className="xs bold muted">서브 테마 추가 (1개)</span>
+                  <div className="chips" role="group" aria-label="서브 테마 선택" style={{ marginTop: 6 }}>
+                    <button type="button" className={`toggle-chip ${sub === null ? "on" : ""}`} aria-pressed={sub === null} onClick={() => changeSub(null)}>없음</button>
+                    {CONCEPTS.filter((c) => c !== main).map((c) =>
+                      <button key={c} type="button" className={`toggle-chip ${sub === c ? "on also" : ""}`} aria-pressed={sub === c} onClick={() => changeSub(c)}>{c}</button>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <span className="xs bold muted">하루 일정 강도</span>
+                  <div className="filter-chips" style={{ marginTop: 6 }}>
+                    {([
+                      { v: 1 as IntensityV1, label: "여유 · 오전만" },
+                      { v: 2 as IntensityV1, label: "보통 · 오전+오후" },
+                      { v: 3 as IntensityV1, label: "알차게 · 밤까지" },
+                    ]).map((it) => (
+                      <button key={it.v} type="button" className={`filter-chip ${q.perDay === it.v ? "on" : ""}`} aria-pressed={q.perDay === it.v} onClick={() => patchQuery({ perDay: it.v })}>{it.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="xs bold muted">가고 싶은 지역</span>
+                  <div className="chips" style={{ marginTop: 6 }}>
+                    <button type="button" className={`toggle-chip ${selectedAreas.length === 0 ? "on" : ""}`} aria-pressed={selectedAreas.length === 0} onClick={() => patchQuery({ preferredAreas: undefined })}>전체</button>
+                    {TRAVEL_AREAS.map((a) => (
+                      <button key={a.id} type="button" className={`toggle-chip ${selectedAreas.includes(a.id) ? "on" : ""}`} aria-pressed={selectedAreas.includes(a.id)} onClick={() => toggleArea(a.id)}>{a.label}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
         </details>
       </section>}
-      {shared?.q && !shared.applied && (
-        <div className="row-wrap" style={{ margin: "10px 0 14px" }}>
-          <span className="chip"><Icon name="calendar" />{days - 1}박 {days}일</span>
-          <span className="chip"><Icon name="users" />{who}</span>
-          <span className="chip">{coreInterests(q).join(" + ")}</span>
-          <span className="chip">{q.stay}</span>
-          {q.totalBudgetKrw != null && <span className="chip">1인 {budgetManwon(perTravelerKrw(q.totalBudgetKrw, members.length))}만원</span>}
-        </div>
-      )}
       {q.destination && !directRegion && <div className="card-soft small" role="status" style={{ marginTop: 10 }}>직접 고른 여행지를 찾을 수 없어 추천 목록만 보여 드려요. 다른 곳으로 바꾸지 않았어요.</div>}
       {direct && <section aria-labelledby="direct-pick-title" style={{ marginTop: 12 }}>
         <h2 id="direct-pick-title" className="bold" style={{ marginBottom: 8 }}>직접 고른 곳</h2>
@@ -280,13 +280,15 @@ export default function ResultsPage() {
       {direct && <h2 id="recommend-list" tabIndex={-1} className="bold" style={{ margin: "18px 0 8px" }}>추천 목록 · 조건이 비슷한 다른 곳</h2>}
       {members.some((m) => m.preferences.length) && <p className="xs muted" style={{ marginBottom: 12 }}>구성원별로 선택한 취향도 함께 반영했어요.</p>}
       {!ranked.length && !pendingBudget.length && <div className="card-soft stack" role="status"><b>현재 조건으로 보여드릴 추천이 없어요.</b><p className="small muted">예산이나 취향을 조정해 보세요. 데이터가 부족한 지역은 실제로 맞지 않는다고 단정하지 않아요.</p><Link href="/?resume=1" className="btn btn-sm">조건 다시 선택하기</Link></div>}
-      <div className="stack">
+      <div className="results-cards">
         <RankCards ranked={ranked} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={membersOf(q).length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} />
-        {others.map((r) => <div key={r.region.id} className="card-soft small muted">{r.region.name}: {r.status === "데이터 부족" ? "추천에 필요한 자료를 보강하고 있어요." : "등록된 자료에서 조건에 맞는 후보를 찾지 못했어요."}</div>)}
+        {others.length > 0 && <details className="travel-disclosure results-secondary"><summary>추천 판단이 어려운 여행지 · {others.length}곳</summary>
+          <ul>{others.map(r => <li key={r.region.id}><b>{r.region.name}</b> · {r.status}</li>)}</ul>
+        </details>}
       </div>
       {pendingBudget.length > 0 && <section className="card-soft stack" aria-label="예산 확인 필요" style={{ marginTop: 14 }}>
         <h2 className="bold">예산 확인 필요 · {pendingBudget.length}곳</h2>
-        <p className="small muted">출발월 직항 기준가 등 경비 자료가 부족하거나, 객실 정원 미확인(1실/2실에 따라 결과가 갈림)·항공 월 최저 참고가(하한)처럼 근거가 약해 예산 안에 드는지 확정하지 않았어요. 카드에서 사유를 확인하고 여행지를 둘러볼 수 있어요.</p>
+        <p className="small muted">출발월 직항 기준가나 객실 정원 정보가 부족해 예산 충족 여부를 확인하기 어려운 여행지예요. 카드에서 사유를 확인할 수 있어요.</p>
         <RankCards ranked={pendingBudget} themes={{ main, sub }} budget={q.totalBudgetKrw} travelers={members.length} selected={split ? picked : null} onSelect={split ? setSel : undefined} onOpen={open} previewOnly={sharedPreview} draftPreview={draftPreview} pendingPrice />
       </section>}
       {!member && ranked.length > 0 && (

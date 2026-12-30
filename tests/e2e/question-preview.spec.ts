@@ -13,9 +13,12 @@ test("퀵 시트 동행·날짜·테마 → 추천 결과에 반영되고, 결�
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await submitQuickSheet(page);
   const filters=page.getByRole("region",{name:"실시간 조건 필터"});
-  await expect(filters.getByText("5박 6일 · 성인 1명 · 메인 미식",{exact:true})).toBeVisible();
+  await expect(page.locator(".travel-heading").getByText("5박 6일 · 성인 1명 · 메인 미식",{exact:true})).toBeVisible();
+  await expect(filters.getByRole("group",{name:"1인 예산 상한"})).toBeHidden();
+  await filters.getByText("필터",{exact:true}).click();
   expect(await readSessionQuery(page)).toMatchObject({adults:1,startDate:"2027-05-10",endDate:"2027-05-15",main:"미식"});
   await filters.getByRole("group",{name:"1인 예산 상한"}).getByRole("button",{name:"~120만원",exact:true}).click();
+  await expect(filters.getByText(/1인 120만원 이하/)).toBeVisible();
   await expect.poll(async()=>(await readSessionQuery(page))?.totalBudgetKrw).toBe(1200000);
   expect(await readSessionQuery(page)).toMatchObject({budgetMode:"cap"});
 });

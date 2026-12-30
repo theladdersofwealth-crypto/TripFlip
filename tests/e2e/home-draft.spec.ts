@@ -11,9 +11,10 @@ test("로고로 홈·안내를 다녀와도 확정한 조건과 고정한 일정
   await page.goto("/");
   await quickRecommend(page, { dates: ["2027-05-07", "2027-05-21"], main: "휴양" });
   const filters = page.getByRole("region", { name: "실시간 조건 필터" });
-  await expect(filters.getByText("14박 15일 · 성인 2명 · 메인 휴양", { exact: true })).toBeVisible();
+  await filters.getByText("필터", { exact: true }).click();
+  await expect(page.locator(".travel-heading").getByText("14박 15일 · 성인 2명 · 메인 휴양", { exact: true })).toBeVisible();
   await filters.getByRole("group", { name: "숙소 수준 필터" }).getByRole("button", { name: "고급형", exact: true }).click();
-  await filters.locator("summary").click();
+  await filters.getByText(/^세부 필터 더보기/).click();
   await filters.getByRole("button", { name: "여유 · 오전만", exact: true }).click();
   await expect.poll(async () => (await readSessionQuery(page))?.perDay).toBe(1);
   const original = await readSessionQuery(page);
@@ -28,7 +29,7 @@ test("로고로 홈·안내를 다녀와도 확정한 조건과 고정한 일정
   await logo.click();
   expect(await readSessionQuery(page)).toEqual(original);
   await page.goto("/results");
-  await expect(filters.getByText("14박 15일 · 성인 2명 · 메인 휴양", { exact: true })).toBeVisible();
+  await expect(page.locator(".travel-heading").getByText("14박 15일 · 성인 2명 · 메인 휴양", { exact: true })).toBeVisible();
 
   // 일정 칸을 고정한 뒤 홈을 다녀와 같은 권역을 다시 열어도 고정한 칸이 보인다.
   const firstResult = page.getByRole("link", { name: DETAIL }).first();
