@@ -19,7 +19,7 @@ test("홍콩 야경 후보는 실제 일정판의 오픈된 오전·오후 칸�
   await expect(picker.getByText("조건에 맞는 후보가 없어요")).toBeVisible();
 });
 
-test("모바일 홈 설명은 세 아이콘 한 줄, 내 여행은 한 장만 표시한다", async ({ page }) => {
+test("작은 모바일에서도 홈 설명과 바로가기 세 개를 한 줄에 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.route("https://**/*", (route) => route.abort());
   await page.goto("/");
@@ -28,8 +28,9 @@ test("모바일 홈 설명은 세 아이콘 한 줄, 내 여행은 한 장만 �
   const rects = await how.locator(".home-how-icon").evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top));
   expect(new Set(rects).size).toBe(1);
   const links = page.getByRole("navigation", { name: "바로가기" });
-  await expect(links.getByRole("link")).toHaveCount(1);
-  await expect(links.getByRole("link")).toContainText("내 여행");
+  await expect(links.getByRole("link")).toHaveText(["여행지 둘러보기", "내 여행", "이용 안내"]);
+  const linkTops = await links.getByRole("link").evaluateAll(items => items.map(el => el.getBoundingClientRect().top));
+  expect(new Set(linkTops).size).toBe(1);
   await expect(links).not.toContainText("계정 전용");
   await expect(page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "안내", exact: true })).toBeVisible();
 });

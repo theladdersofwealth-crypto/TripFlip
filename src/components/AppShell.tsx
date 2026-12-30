@@ -77,15 +77,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <MemberUsageTracker path={path} />
       <AffiliateSubId />
-      <header className="header">
+      <header className={path === "/" ? "header header-home" : "header"}>
         <div className="container header-inner">
           <Link href="/" className="header-logo" aria-label="TripFlip 홈">
             <span className="header-wordmark" aria-hidden="true">Trip<em>Flip.</em></span>
           </Link>
           <div className="header-right">
-            <nav className="header-nav">
+            <nav className="header-nav" aria-label="주 메뉴">
               {NAV.map((n) => (
-                <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""}>{n.label}</Link>
+                <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""} aria-current={path === n.href ? "page" : undefined}>{n.label}</Link>
               ))}
             </nav>
             {!path.startsWith("/admin") && <Link href="/account" className="header-account">{nick ? `${nick} 님` : "로그인"}</Link>}
@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       <nav className="bottom-nav" aria-label="주요 메뉴">
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""}>
+          <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""} aria-current={path === n.href ? "page" : undefined}>
             <Icon name={n.icon} />
             {n.label}
           </Link>

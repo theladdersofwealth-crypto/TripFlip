@@ -6,7 +6,7 @@ import { DEFAULT_PREFS, DEFAULT_QUERY } from "../src/lib/flow";
 import type { RegionQuery } from "../src/services/regionScore";
 
 // 귀국일 비행 시각(12/27): 넣으면 마지막 날을 그 시각에 맞춰 채운다. 안 넣으면 13:30 공항 이동(기존).
-const q: RegionQuery = { ...DEFAULT_QUERY, startDate: "2027-01-14", endDate: "2027-01-19", children: [{ band: "유아" }], main: "관광", subs: ["휴양"] };
+const q: RegionQuery = { ...DEFAULT_QUERY, startDate: "2027-01-14", endDate: "2027-01-19", children: [{ band: "유아", height: null }], main: "관광", subs: ["휴양"] };
 const lastDay = (flight?: string) => {
   const b = optimize({ ...emptyBoard("NT", q), order: { returnFlight: flight } }, "NT", q);
   const d = b.days[b.days.length - 1];

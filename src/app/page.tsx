@@ -15,7 +15,7 @@ import { AUTH_EVENT, loadAuth } from "@/lib/account";
 import { membersOf, normalizeParty } from "@/lib/travelParty";
 import { calendarDays, travelDateError } from "@/lib/travelDates";
 import { track } from "@/lib/analytics";
-import { FlagBg, flagSrc } from "@/components/FlagBg";
+import { FlagBg } from "@/components/FlagBg";
 import { HERO_PHOTOS } from "@/data/heroPhotos";
 import { ALL_REGIONS, estimateFlightHours } from "@/services/regions";
 import type { RegionQuery } from "@/services/regionScore";
@@ -27,15 +27,14 @@ import { HomeExamples } from "@/components/HomeExamples";
 const PRICE_STEP = QUESTIONS.indexOf("price");
 const STAY_STEP = QUESTIONS.indexOf("stay");
 
-// 첫 화면 콘텐츠(11/27 형님: "맨 처음 버전처럼 뭐가 좀 있어야"). 10/27 첫 버전 구성(대표 문구·큰 시작 버튼·넘겨보는 여행지·테마로 시작하기)을 기준으로 채운다.
-// 여행지 카드는 '인기' 순위 데이터가 없어서 순위를 매기지 않고, 앱에 있는 권역 중 가까운 곳 위주로 고정 노출. 비행시간은 기존 추정값(estimateFlightHours).
-const HOME_REGIONS = ["NT", "DN", "OS", "HK", "PQ", "tha-bangkok", "jap-tokyo", "tai-taipei"];
-const THEMES: { c: Concept; icon: string; sub: string }[] = [
-  { c: "관광", icon: "compass", sub: "명소·랜드마크 중심" },
-  { c: "휴양", icon: "umbrella", sub: "리조트·해변에서 쉬기" },
-  { c: "액티비티", icon: "sparkles", sub: "체험·투어·물놀이" },
-  { c: "미식", icon: "utensils", sub: "확인된 식당 기준 맛집" },
-  { c: "쇼핑", icon: "card", sub: "시장·쇼핑 거리" },
+// 홈에서 예시로 보여 주는 여행지입니다. 인기 순위는 적용하지 않습니다.
+const HOME_REGIONS = ["jap-tokyo", "DN", "tai-taipei", "sin-singapore", "OS", "tha-bangkok", "jap-sapporo", "vie-hoian"];
+const THEMES: { c: Concept; icon: string }[] = [
+  { c: "관광", icon: "compass" },
+  { c: "휴양", icon: "umbrella" },
+  { c: "액티비티", icon: "sparkles" },
+  { c: "미식", icon: "utensils" },
+  { c: "쇼핑", icon: "card" },
 ];
 const HOW = [
   { t: "조건 선택", d: "동행·날짜·테마", icon: "calendar" },
@@ -57,7 +56,7 @@ function HomeInner() {
   const [prefilled,setPrefilled]=useState<Question[]>([]);
   // 첫 화면은 홈. 질문 팝업은 사용자가 시작 버튼을 누르거나 추천 미리보기에서 돌아올 때만 연다.
   const [show,setShow]=useState(false);
-  const [memberNick, setMemberNick] = useState<string | null>(null);
+  const [showAllRegions, setShowAllRegions] = useState(false);
   // 직접 고르기 / 추천받기. 전환해도 같은 조건(q: 날짜·인원·객실·예산·취향)을 그대로 쓴다.
   const [mode, setMode] = useState<"recommend" | "direct">("recommend");
   const [directId, setDirectId] = useState<string | null>(null);
@@ -68,7 +67,6 @@ function HomeInner() {
     purgeLegacyPhoneStorage();
     const syncHome = (resumeFlag: boolean) => {
       const auth = loadAuth();
-      setMemberNick(auth?.nick ?? null);
       if (!auth) {
         try {
           if (!sessionStorage.getItem(GUEST_TAB_KEY)) {
@@ -161,67 +159,91 @@ function HomeInner() {
     setSlide(0);setShow(true);
   };
   const homeRegions=HOME_REGIONS.map(id=>ALL_REGIONS.find(r=>r.id===id)).filter((r):r is NonNullable<typeof r>=>!!r);
-  return <main className="container page discovery-form home">
-    <section className={`home-hero${mode==="direct"?" is-direct":""}`}>
-      <div className="home-hero-bg" aria-hidden="true">
-        <img className="home-hero-photo" src={HERO_PHOTOS["home-hero"].src} alt="" decoding="async" />
-        <div className="home-hero-scrim" />
-      </div>
-      <p className="home-eyebrow">나에게 맞는 여행을 발견하다</p>
-      <h1>어디로 떠나볼까요?</h1>
-      <div className="home-mode" role="group" aria-label="여행지 정하는 방법">
-        <button type="button" className={`home-mode-btn ${mode==="direct"?"on":""}`} aria-pressed={mode==="direct"} onClick={()=>switchMode("direct")}>직접 고르기</button>
-        <button type="button" className={`home-mode-btn ${mode==="recommend"?"on":""}`} aria-pressed={mode==="recommend"} onClick={()=>switchMode("recommend")}>추천받기</button>
-      </div>
-      {mode==="recommend" ? <>
-        <p className="home-intro">언제·누구와·어떤 분위기인지 딱 3가지만 고르면 갈 만한 여행지를 순위로 추천하고 사진 일정표까지 바로 짜 드려요.</p>
-        <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="plane"/> 여행지 추천 받기</button>
-      </> : <div className="home-direct card-soft">
-        <p className="home-intro">가고 싶은 곳이 있다면 바로 찾아 날짜·인원만 정하고 일정표를 만들어요.</p>
-        <DestinationSearch selectedId={directId} onSelect={(e)=>{setDirectId(e.id);setShow(true);}} />
-        {directRegion && <button type="button" className="btn btn-primary btn-lg btn-block home-cta" onClick={()=>setShow(true)}><Icon name="calendar"/> {directRegion.name} 날짜·인원 정하기</button>}
-      </div>}
-      <p className="home-cta-note">{memberNick ? `마음에 드는 일정표는 ${memberNick} 님 계정에 안전하게 저장돼요.` : "가입 없이 358개 여행지 추천 · 비회원 기록은 이 기기에 7일 임시 보관돼요."}</p>
-    </section>
-    <nav className="home-links" aria-label="바로가기">
-      <Link href="/my-trips" className="home-link"><Icon name="suitcase"/><span><b>내 여행</b><small>{memberNick ? "저장한 일정 보기" : "로그인하고 저장한 일정 보기"}</small></span><Icon name="next" size={16}/></Link>
-    </nav>
-    <HomeExamples />
-    <section className="home-sec" aria-labelledby="home-how">
-      <h2 id="home-how">이렇게 추천해요</h2>
-      <ol className="home-how">{HOW.map((h)=><li key={h.t}><span className="home-how-icon"><Icon name={h.icon} size={18}/></span><b>{h.t}</b><p>{h.d}</p></li>)}</ol>
-    </section>
-    <section className="home-sec" aria-labelledby="home-dest">
-      <div className="between"><h2 id="home-dest">넘겨보며 발견하기</h2><span className="xs muted">누르면 일정과 실시간 숙소 가격을 바로 확인해요 · 비행은 편도 기준</span></div>
-      <div className="home-dest">{homeRegions.map(r=>{
-        const h=estimateFlightHours(r.id);
-        const photo=HERO_PHOTOS[r.id];
-        const flag=flagSrc(r.country);
-        const inner=<>
-          <div className="home-dest-media">
-            {photo
-              ? <img className="home-dest-photo" src={photo.src} alt="" loading="lazy" decoding="async" aria-hidden="true" />
-              : <FlagBg country={r.country} en={r.searchName} fallback={r.tone}/>}
-            {photo && flag && <img className="rank-flag home-dest-flag" src={flag} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
-            <span className="home-dest-pill" aria-hidden="true">{r.country}</span>
+  const hero = HERO_PHOTOS["home-hero"];
+  return <main className="page discovery-form home">
+    <section className="home-hero" aria-labelledby="home-title">
+      <div className="container home-hero-inner">
+        <div className="home-hero-copy">
+          <h1 id="home-title">어디로 떠나볼까요?</h1>
+          <p className="home-intro">동행과 날짜에 맞는 여행지를 찾고<br /> 나만의 일정을 만들어 보세요.</p>
+          <div className="home-mode" role="group" aria-label="여행지 정하는 방법">
+            <button type="button" className="home-mode-btn" aria-pressed={mode === "recommend"} onClick={() => switchMode("recommend")}>추천받기</button>
+            <button type="button" className="home-mode-btn" aria-pressed={mode === "direct"} onClick={() => switchMode("direct")}>직접 고르기</button>
           </div>
-          <div className="home-dest-body">
-            <span className="home-dest-name">{r.name}</span>
-            <span className="home-dest-sub">{r.country}{h!=null?` · 인천에서 약 ${h}시간`:""}</span>
-            <span className="home-dest-foot" aria-hidden="true">
-              <span>일정·예상 경비 보기</span>
-              <span>→</span>
-            </span>
-          </div>
-        </>;
-        return <Link key={r.id} href={`/r/${r.id}`} className="home-dest-card">{inner}</Link>;
-      })}</div>
-      <p className="xs faint home-photo-credit">배경 사진: <Link href="/guide#sources">위키미디어 공용</Link> (CC BY / CC0)</p>
+          {mode === "recommend"
+            ? <button type="button" className="btn btn-primary home-cta" onClick={() => setShow(true)}>여행지 추천 받기 <Icon name="next" size={16} /></button>
+            : <div className="home-direct">
+                <DestinationSearch selectedId={directId} onSelect={entry => { setDirectId(entry.id); setShow(true); }} />
+                {directRegion && <button type="button" className="btn btn-primary home-cta" onClick={() => setShow(true)}>{directRegion.name} 날짜·인원 정하기</button>}
+              </div>}
+        </div>
+        <figure className="home-hero-figure">
+          <img className="home-hero-photo" src={hero.src} alt="해질 무렵 프라하와 블타바강" fetchPriority="high" decoding="async" />
+          <figcaption>체코 프라하</figcaption>
+        </figure>
+      </div>
     </section>
-    <section className="home-sec" aria-labelledby="home-theme">
-      <h2 id="home-theme">테마로 시작하기</h2>
-      <div className="home-themes">{THEMES.map(t=><button key={t.c} type="button" className="home-theme" onClick={()=>openWithTheme(t.c)}><Icon name={t.icon} size={22}/><b>{t.c}</b><small>{t.sub}</small></button>)}</div>
-    </section>
+
+    <div className="container home-content">
+      <nav className="home-links" aria-label="바로가기">
+        <a href="#home-dest" className="home-link"><span className="home-shortcut-icon"><Icon name="compass" /></span>여행지 둘러보기</a>
+        <Link href="/my-trips" className="home-link"><span className="home-shortcut-icon"><Icon name="suitcase" /></span>내 여행</Link>
+        <Link href="/guide" className="home-link"><span className="home-shortcut-icon"><Icon name="info" /></span>이용 안내</Link>
+      </nav>
+
+      <section className="home-sec" aria-labelledby="home-dest">
+        <div className="home-section-head">
+          <h2 id="home-dest">여행지 둘러보기</h2>
+          <button type="button" className="btn home-more" aria-expanded={showAllRegions} aria-controls="home-dest-grid" onClick={() => setShowAllRegions(value => !value)}>
+            {showAllRegions ? "접기" : "더 보기"} <span aria-hidden="true">{showAllRegions ? "−" : "+"}</span>
+          </button>
+        </div>
+        <div className="home-dest" id="home-dest-grid">
+          {homeRegions.slice(0, showAllRegions ? homeRegions.length : 4).map(region => {
+            const hours = estimateFlightHours(region.id);
+            const photo = HERO_PHOTOS[region.id];
+            return <Link key={region.id} href={`/r/${region.id}`} className="home-dest-card">
+              <div className="home-dest-media">
+                {photo ? <img className="home-dest-photo" src={photo.src} alt="" loading="lazy" decoding="async" />
+                  : <FlagBg country={region.country} en={region.searchName} fallback={region.tone} />}
+              </div>
+              <div className="home-dest-body">
+                <span className="home-dest-name">{region.name}</span>
+                <Icon name="next" size={16} />
+                <span className="home-dest-sub">{region.country}{hours != null && ` · 편도 약 ${hours}시간`}</span>
+              </div>
+            </Link>;
+          })}
+        </div>
+        <details className="home-photo-credit">
+          <summary>사진 출처</summary>
+          <ul>
+            <li><a href={hero.link} target="_blank" rel="noreferrer">프라하</a> <span>{hero.credit} · {hero.license}</span></li>
+            {homeRegions.slice(0, showAllRegions ? homeRegions.length : 4).map(region => {
+              const photo = HERO_PHOTOS[region.id];
+              return photo && <li key={region.id}><a href={photo.link} target="_blank" rel="noreferrer">{region.name}</a> <span>{photo.credit} · {photo.license}</span></li>;
+            })}
+          </ul>
+        </details>
+      </section>
+
+      <section className="home-sec" aria-labelledby="home-theme">
+        <h2 id="home-theme">테마로 시작하기</h2>
+        <div className="home-themes">{THEMES.map(theme => <button key={theme.c} type="button" className="home-theme" onClick={() => openWithTheme(theme.c)}>
+          <span className="home-shortcut-icon"><Icon name={theme.icon} size={22} /></span>
+          <b>{theme.c}</b>
+        </button>)}</div>
+      </section>
+
+      <HomeExamples />
+      <section className="home-sec home-process" aria-labelledby="home-how">
+        <h2 id="home-how">이렇게 추천해요</h2>
+        <ol className="home-how">{HOW.map(step => <li key={step.t}>
+          <span className="home-how-icon"><Icon name={step.icon} size={20} /></span>
+          <b>{step.t}</b><p>{step.d}</p>
+        </li>)}</ol>
+      </section>
+    </div>
     {show && <dialog ref={dialog} className="question-dialog quick-dialog" aria-labelledby="slide-title" onCancel={e=>{e.preventDefault();setShow(false);}}>
       <div className="question-panel">
         <header className="question-head">
