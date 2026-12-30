@@ -9,7 +9,7 @@ test("비회원도 전체 추천이 선명하게 보이고, 로그인 안내는 
   await expect(page.locator(".guest-blur")).toHaveCount(0);
   const cards = page.locator(".rank-card");
   await expect.poll(() => cards.count()).toBeGreaterThan(3);
-  await expect(cards.locator(".rank-pill").first()).toHaveText(/^🏆 1위 추천/);
+  await expect(cards.locator(".rank-pill").first()).toHaveText(/^1위 추천/);
   await expect(cards.locator(".rank-pill").nth(3)).toHaveText(/^4위 추천/);
   await expect(page.getByText("○○○○")).toHaveCount(0);
   await expect(cards.first().locator(".rank-brief b")).toContainText(/1인 (예상 경비 (약 [\d,]+만원|미확인)|숙소·식비 약 [\d,]+만원)/);

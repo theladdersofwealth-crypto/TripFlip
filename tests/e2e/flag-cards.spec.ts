@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { quickRecommend } from "./helpers";
 
-// 추천 카드 윗배경: 대표 사진이 있으면 사진 + 작은 국기, 없으면 원본 깃발 SVG가 카드 윗부분 안에 잘리지 않고 통째로 들어간다.
+// 추천 카드 사진 영역: 대표 사진이 없으면 원본 깃발이 잘리지 않고 들어간다.
 for (const width of [320, 390, 1440]) {
   test(`추천 결과 카드 사진·깃발이 카드 안에 제대로 보인다 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -24,7 +24,7 @@ for (const width of [320, 390, 1440]) {
       await expect.poll(() => flag.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
       await expect(flag).toHaveCSS("object-fit", "contain");
       await expect(flag).toHaveCSS("object-position", "50% 50%");
-      const box = await hero.boundingBox();
+      const box = await hero.locator(".rank-overview-media").boundingBox();
       // 그려진 깃발 영역(object-fit: contain)이 카드 윗부분 안에 모두 들어간다
       const drawn = await flag.evaluate((el: HTMLImageElement) => {
         const r = el.getBoundingClientRect();
