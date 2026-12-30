@@ -11,8 +11,18 @@ for (const vp of [{ name: "모바일", width: 390, height: 844 }, { name: "PC", 
     // 1) 첫 화면은 홈. 질문 시트는 자동으로 뜨지 않는다.
     await expect(page.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    for (const h of ["실제 추천 결과 미리보기", "이렇게 추천해요", "넘겨보며 발견하기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    for (const h of ["실제 추천 결과 미리보기", "이렇게 추천해요", "여행지 둘러보기", "테마로 시작하기"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    await expect(page.locator(".home-dest-card")).toHaveCount(4);
+    await page.getByRole("button", { name: "더 보기" }).click();
     await expect(page.locator(".home-dest-card")).toHaveCount(8);
+    await page.getByRole("button", { name: "접기" }).click();
+    await expect(page.locator(".home-dest-card")).toHaveCount(4);
+    const credits = page.locator(".home-photo-credit");
+    await expect(credits.getByRole("link", { name: "프라하" })).toBeHidden();
+    await credits.getByText("사진 출처", { exact: true }).click();
+    await expect(credits.getByRole("link", { name: "프라하" })).toBeVisible();
+    await credits.getByText("사진 출처", { exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(vp.width);
     // 예시 카드: 빌드 때 엔진으로 만든 실제 1위 여행지와 2일차 일정
     const example = page.locator(".home-example-card");
     await expect(example.locator(".home-example-name")).not.toBeEmpty();
@@ -20,7 +30,7 @@ for (const vp of [{ name: "모바일", width: 390, height: 844 }, { name: "PC", 
     await page.getByRole("tab", { name: "커플" }).click();
     await expect(page.getByRole("tab", { name: "커플" })).toHaveAttribute("aria-selected", "true");
     await expect(example).toContainText("커플 2명");
-    await expect(page.locator(".home-dest-card .rank-flag").first()).toHaveAttribute("src", "/flags/vn.svg");
+    await expect(page.locator(".home-dest-card img").first()).toHaveAttribute("src", "/hero/jap-tokyo.webp");
     await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
     const sheet = await openQuickSheet(page);
     // 2) 동행·날짜·메인 테마 3가지를 한 장에서 고른다. 신규 방문자 기본값은 성인 2명.
