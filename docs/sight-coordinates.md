@@ -204,3 +204,12 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 
 - 기존 미확인 소프트풋 팜 1곳 신규 추가. [남호주 공식 관광 안내](https://southaustralia.com/products/fleurieu-peninsula/tour/softfoot-alpaca-farm)의 공개 GeoCoordinates와 [지역 관광 안내](https://fleurieupeninsula.com.au/products/fleurieu-peninsula/tour/softfoot-alpaca-farm)의 좌표 및 [빅터 하버 관광 안내](https://visitvictorharbor.com/venue/softfoot-alpaca-farm/)의 594 Sawpit Road 주소를 대조했다. 시설 대표점이며 입구는 아니다.
 - 23곳 기존 좌표 유지, 6곳 보류(기자 대피라미드는 기존 피라미드 단지와 중첩, 테이블 마운틴은 하부 관광 안내 지점과 정상 대표점이 다름, 그 외 미확인 4곳은 단일 방문지 좌표 미확정).
+
+
+## 2026-12-31 일일 검수표 대조
+
+- 30건 검수 (793–817번 및 기존 미확인 5건). 골드코스트/브리즈번은 기존 `aus-goldcoast`, 괌은 `gua-tumon` 권역으로 대응하며 새 권역을 만들지 않았다.
+- 기존 ID 3곳 교정: [서퍼스 파라다이스](https://www.goldcoast.qld.gov.au/Things-to-do/Gold-Coast-beaches/Beach-locations/Surfers-Paradise)는 해변 대신 내륙 주거지 중심점이었던 것을 해변 대표점으로, [투몬 비치](https://www.visitguam.com/listing/tumon-beach/5619/)는 만의 수면 좌표 대신 해변 대표점으로, [에이번강 펀팅](https://www.christchurchattractions.nz/punting/)은 하류 강 좌표 대신 연중 운행하는 Antigua Boat Sheds(2 Cambridge Terrace) 대표점으로 교정. 계절별 다른 승선장도 있어 입구로 단정하지 않는다.
+- 기존 좌표 누락 1곳: [이나라한 자연풀장](https://www.visitguam.com/listing/inal%C3%A5han-pools/5610/)은 Route 4의 자연풀장 안내 지점(OSM 정보 표지, 인근 캠프장 이름과 대조)을 시설 대표점으로만 등록. 물속 좌표/입수 위치나 안전을 보장하지 않는다.
+- 신규 2곳: [스토리 브리지](https://heritage.brisbane.qld.gov.au/heritage-places/2054) 및 [브리즈번 시청](https://www.brisbane.qld.gov.au/libraries-venues-and-facilities/venue-and-places/brisbane-city-hall-and-king-george-square). 시청의 원 검수표는 시계탑이므로 건물 자체 OSM way 10836280 v35로 확인했다. 미평가 등급 유지.
+- 기존 18곳 유지. 레드우드 숲은 기존 광역 숲 좌표와 새 숲 대표점이 다르나, [공식 안내](https://redwoods.co.nz/info/how-to-get-there/)에 여러 접근로가 있어 방문자 센터가 아닌 숲 중심점으로 교체하지 않았다(보류). 기존 미확인 4곳(Moore River Estuary Lookout, Ashi cruise, Batam mangrove forest, Aurora Village) 보류. 12/28 소프트풋 팜은 기존 PR #192로 처리하여 중복 추가하지 않았다. 검수표는 수정하지 않음.

@@ -74,7 +74,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 68);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 70);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -512,4 +512,22 @@ test("December 28 Softfoot Farm keeps official tourism representative point", ()
   assert.equal(p.region, "aus-adelaide");
   assert.deepEqual([p.lat, p.lon], [-35.4828905, 138.5627329]);
   assert.equal(CHECKED_PLACE_COORDINATES[p.id][5], "대표점");
+});
+
+test("December 31 Oceania pins use the named visitor attraction instead of mismatched legacy points", () => {
+  for (const [id, lat, lon] of [
+    ["aus-goldcoast-267", -27.9972571, 153.4315176],
+    ["gua-tumon-961", 13.5148850, 144.8044003],
+    ["gua-tumon-tc3", 13.2717724, 144.7481469],
+    ["new-christchurch-384", -43.5338898, 172.6279534],
+    ["aus-goldcoast-story-bridge", -27.4637061, 153.0357452],
+    ["aus-goldcoast-brisbane-city-hall", -27.4689738, 153.0234885],
+  ] as const) {
+    const p = byId(id);
+    assert.ok(p, id);
+    assert.deepEqual([p.lat, p.lon], [lat, lon], id);
+    assert.equal(CHECKED_PLACE_COORDINATES[id][5], "대표점");
+    const newerPin = { ...p, lat: lat + 0.0001, lon };
+    assert.equal(applyCheckedPlaceCoordinates(newerPin), newerPin, id);
+  }
 });
