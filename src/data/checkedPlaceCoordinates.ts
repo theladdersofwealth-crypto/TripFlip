@@ -7,6 +7,13 @@ import type { PlaceV1 } from "./regionsV1";
 type PinScope = "장소" | "대표점" | "입구";
 type Location = readonly [region: string, name: string, lat: number, lon: number, source: string, scope?: PinScope, sourceRevision?: string];
 export const CHECKED_PLACE_COORDINATES: Readonly<Record<string, Location>> = {
+  // 2026-12-31: independently checked attraction features; representative points are not access guarantees.
+  "aus-goldcoast-267": ["aus-goldcoast","서퍼스 파라다이스",-27.9972571,153.4315176,"https://www.openstreetmap.org/way/986840445","대표점","v17"],
+  "gua-tumon-961": ["gua-tumon","투몬 비치",13.5148850,144.8044003,"https://www.openstreetmap.org/node/358671622","대표점","v6"],
+  "gua-tumon-tc3": ["gua-tumon","이나라한 자연풀장",13.2717724,144.7481469,"https://www.openstreetmap.org/node/4317140694","대표점","v2"],
+  "new-christchurch-384": ["new-christchurch","에이번강 펀팅",-43.5338898,172.6279534,"https://www.openstreetmap.org/way/54035481","대표점","v13"],
+  "aus-goldcoast-story-bridge": ["aus-goldcoast","스토리 브리지",-27.4637061,153.0357452,"https://www.openstreetmap.org/way/507264554","대표점","v10"],
+  "aus-goldcoast-brisbane-city-hall": ["aus-goldcoast","브리즈번 시청",-27.4689738,153.0234885,"https://www.openstreetmap.org/way/10836280","대표점","v35"],
   // 2026-12-28: South Australian Tourism Commission public listing, GeoCoordinates representative point.
   "aus-adelaide-softfoot-farm": ["aus-adelaide","소프트풋 팜",-35.4828905,138.5627329,"https://southaustralia.com/products/fleurieu-peninsula/tour/softfoot-alpaca-farm","대표점"],
   // 2026-12-26: independently checked Northeast Asia feature coordinates.
@@ -2937,13 +2944,20 @@ export function applyCheckedPlaceCoordinates(p: PlaceV1): PlaceV1 {
   const supersededBlueLagoon = p.id === "lao-vangvieng-515" && p.lat === 18.92667 && p.lon === 102.44944;
   // Existing named visitor attractions had generic island, promenade, or mountain pins.
   const supersededOceaniaPin = (p.id === "aus-melbourne-985" && p.lat === -38.48333 && p.lon === 145.23333) || (p.id === "aus-cairns-281" && p.lat === -16.91301 && p.lon === 145.76977) || (p.id === "new-queenstown-x13" && p.lat === -45.1286 && p.lon === 168.56);
-  const superseded = supersededOceaniaPin || supersededBlueLagoon || supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
+  // Legacy suburb, bay and downstream river pins did not match the named visitor attractions.
+  const supersededDecember31Pin =
+    (p.id === "aus-goldcoast-267" && p.lat === -28 && p.lon === 153.41667) ||
+    (p.id === "gua-tumon-961" && p.lat === 13.51389 && p.lon === 144.79639) ||
+    (p.id === "new-christchurch-384" && p.lat === -43.528 && p.lon === 172.726);
+  const superseded = supersededDecember31Pin || supersededOceaniaPin || supersededBlueLagoon || supersededLakeLouisePin || supersededHuanglongPin || supersededKolsaiPin || supersededKamariPin || supersededAkrotiriPin;
   if (!superseded && (p.lat != null || p.lon != null)) return p;
   return { ...p, lat: row[2], lon: row[3] };
 }
 
 // These previously unlinked named places have stable IDs; no assessed quality grade, hours, or pricing.
 export const CHECKED_SUPPLEMENTAL_SIGHTS: PlaceV1[] = [
+  {"id":"aus-goldcoast-story-bridge","region":"aus-goldcoast","name":"스토리 브리지","en":"Story Bridge","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"브리즈번강의 교량 대표점. 보행 출입구·정차 위치나 브리지 클라임 집결지는 아님."},
+  {"id":"aus-goldcoast-brisbane-city-hall","region":"aus-goldcoast","name":"브리즈번 시청","en":"Brisbane City Hall","concepts":["관광"],"tags":["역사·문화","명소"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"시청 건물 대표점. 시계탑이나 투어 접수처 입구와 구분."},
   {"id":"aus-adelaide-softfoot-farm","region":"aus-adelaide","name":"소프트풋 팜","en":"Softfoot Alpaca Farm","concepts":["관광","액티비티"],"tags":["체험","자연경관"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"힌드마시 밸리의 알파카 농장 관광 시설 대표점. 입구나 개별 체험 지점은 아님."},
   {"id":"chi-kunming-daguan-park","region":"chi-kunming","name":"대관공원(대관루)","en":"Daguan Park (Daguan Pavilion)","concepts":["관광"],"tags":["자연경관","역사·문화"],"travel":"방문 동선·소요시간 확인","penalty":0,"grade":null,"note":"대관루가 있는 공원 대표점. 누각이나 공원 출입구 좌표가 아님."},
   {"id":"aus-sydney-mrs-macquaries-point","region":"aus-sydney","name":"미세스 맥콰리 포인트","en":"Mrs Macquarie's Point","concepts":["관광"],"tags":["명소","사진촬영"],"travel":"현지 교통편·소요시간 확인","penalty":0,"grade":null,"note":"항만을 조망하는 곶 대표점. 입구 아님."},
