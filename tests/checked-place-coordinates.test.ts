@@ -74,7 +74,7 @@ test("checked corrections reach the planner without accepting unverified candida
 
 test("supplemental place IDs reach the planner without inventing grades or replacing places", () => {
   const base = new Set([...WORLD_PLACES, ...EXTRA_SIGHTS].map(p => p.id));
-  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 70);
+  assert.equal(CHECKED_SUPPLEMENTAL_SIGHTS.length, 71);
   for (const sight of CHECKED_SUPPLEMENTAL_SIGHTS) {
     assert.ok(!base.has(sight.id), sight.id);
     assert.equal(ALL_PLACES.filter(p => p.id === sight.id).length, 1, sight.id);
@@ -530,4 +530,18 @@ test("December 31 Oceania pins use the named visitor attraction instead of misma
     const newerPin = { ...p, lat: lat + 0.0001, lon };
     assert.equal(applyCheckedPlaceCoordinates(newerPin), newerPin, id);
   }
+});
+
+
+test("January 2 Mactan Shrine is a distinct verified memorial park, not island hopping", () => {
+  const id = "phi-cebucity-mactan-shrine";
+  const p = byId(id);
+  assert.ok(p);
+  assert.equal(p.region, "phi-cebucity");
+  assert.equal(p.grade, null);
+  assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1);
+  assert.deepEqual([p.lat, p.lon], [10.31096, 124.01527]);
+  assert.deepEqual(CHECKED_PLACE_COORDINATES[id].slice(4), ["Q46509377", "대표점", "2571122483"]);
+  assert.ok(Number.isFinite(travelMin(p)));
+  assert.deepEqual([byId("phi-cebucity-822")?.lat, byId("phi-cebucity-822")?.lon], [10.3, 123.96667]);
 });
