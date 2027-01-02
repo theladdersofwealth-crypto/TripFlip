@@ -213,3 +213,10 @@ Reviewed 30 sheet entries (rows 84, 87, 117, 118, 121 and 443–467). Rechecked 
 - 기존 좌표 누락 1곳: [이나라한 자연풀장](https://www.visitguam.com/listing/inal%C3%A5han-pools/5610/)은 Route 4의 자연풀장 안내 지점(OSM 정보 표지, 인근 캠프장 이름과 대조)을 시설 대표점으로만 등록. 물속 좌표/입수 위치나 안전을 보장하지 않는다.
 - 신규 2곳: [스토리 브리지](https://heritage.brisbane.qld.gov.au/heritage-places/2054) 및 [브리즈번 시청](https://www.brisbane.qld.gov.au/libraries-venues-and-facilities/venue-and-places/brisbane-city-hall-and-king-george-square). 시청의 원 검수표는 시계탑이므로 건물 자체 OSM way 10836280 v35로 확인했다. 미평가 등급 유지.
 - 기존 18곳 유지. 레드우드 숲은 기존 광역 숲 좌표와 새 숲 대표점이 다르나, [공식 안내](https://redwoods.co.nz/info/how-to-get-there/)에 여러 접근로가 있어 방문자 센터가 아닌 숲 중심점으로 교체하지 않았다(보류). 기존 미확인 4곳(Moore River Estuary Lookout, Ashi cruise, Batam mangrove forest, Aurora Village) 보류. 12/28 소프트풋 팜은 기존 PR #192로 처리하여 중복 추가하지 않았다. 검수표는 수정하지 않음.
+
+
+### 2027-01-02 Southeast Asia review (30 rows)
+
+- Added the distinct [Mactan Shrine (Liberty Shrine)](https://philhistoricsites.nhcp.gov.ph/registry_database/site-of-the-battle-of-mactan-liberty-shrine/) in the existing Cebu region, using Wikidata Q46509377 Earth P625 (CC0, revision 2571122483), corroborated by the park mapping [OSM way 538178017 v6](https://www.openstreetmap.org/way/538178017). The point represents the memorial park, not an entrance or an individual statue; separate from the existing island-hopping activity.
+- Retained 24 existing pins, including Cudugnon Cave's verified entrance. Resolved sheet region aliases (Nha Trang → NT, Cebu → phi-cebucity, Bali → ind-ubud). Existing valid representative pins are not replaced by different feature points.
+- Held five: Istana Negara's submitted point is the restricted palace grounds, not a verified public photo/visitor stop ([Tourism Malaysia](https://ebrochures.malaysia.travel/en/kuala-lumpur/04-12-doing-the-sights/)); 17END, Tibetan refugee camp, Kandyan dance centre and Napoleon Square lack a unique verified visitor location. No photo GPS or sheet modifications.

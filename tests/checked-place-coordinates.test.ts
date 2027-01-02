@@ -531,3 +531,17 @@ test("December 31 Oceania pins use the named visitor attraction instead of misma
     assert.equal(applyCheckedPlaceCoordinates(newerPin), newerPin, id);
   }
 });
+
+
+test("January 2 Mactan Shrine is a distinct verified memorial park, not island hopping", () => {
+  const id = "phi-cebucity-mactan-shrine";
+  const p = byId(id);
+  assert.ok(p);
+  assert.equal(p.region, "phi-cebucity");
+  assert.equal(p.grade, null);
+  assert.equal(ALL_PLACES.filter(place => place.id === id).length, 1);
+  assert.deepEqual([p.lat, p.lon], [10.31096, 124.01527]);
+  assert.deepEqual(CHECKED_PLACE_COORDINATES[id].slice(4), ["Q46509377", "대표점", "2571122483"]);
+  assert.ok(Number.isFinite(travelMin(p)));
+  assert.deepEqual([byId("phi-cebucity-822")?.lat, byId("phi-cebucity-822")?.lon], [10.3, 123.96667]);
+});
